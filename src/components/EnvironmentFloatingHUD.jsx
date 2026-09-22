@@ -113,7 +113,7 @@ export default function EnvironmentFloatingHUD({
       </div>
 
       {/* Top-Right Floating Scope View (Oscilloscope on Laptop) */}
-      <div className="absolute top-4 right-8 z-20 w-64 bg-slate-900/85 backdrop-blur-md rounded-2xl border border-slate-700/70 p-3 shadow-2xl text-xs select-none">
+      <div className="absolute top-4 right-4 z-20 w-52 max-w-[40vw] bg-slate-900/85 backdrop-blur-md rounded-2xl border border-slate-700/70 p-3 shadow-2xl text-xs select-none">
         <div className="flex items-center justify-between border-b border-slate-800 pb-1.5 mb-2">
           <div className="flex items-center gap-1.5 text-slate-200 font-bold">
             <TrendingUp className="w-3.5 h-3.5 text-sky-400" />

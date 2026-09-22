@@ -215,66 +215,46 @@ export default function CircuitBuilderProteus({
 
   return (
     <div className="w-full h-full flex flex-col bg-[#141923] text-slate-200 select-none overflow-hidden font-mono">
-      {/* Proteus Top Menu / Toolbar */}
-      <div className="h-11 bg-[#1e2638] border-b border-[#2d3a54] px-3 flex items-center justify-between text-xs">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 font-bold text-sky-400">
-            <span className="w-2.5 h-2.5 rounded-sm bg-sky-400"></span>
-            <span>PROTEUS ISIS SCHEMATIC CAPTURE (v8.16 Professional)</span>
-          </div>
-          <div className="hidden md:flex items-center gap-1 text-[11px] text-slate-400 bg-[#10141f] px-2.5 py-1 rounded border border-[#2d3a54]">
-            <span>Netlist: <b className="text-emerald-400">{wires.length} Wires</b></span>
-            <span className="mx-1">|</span>
-            <span>Parts: <b className="text-amber-400">{placedComponents.length} Devices</b></span>
-          </div>
-        </div>
 
-        {/* Toolbar Controls */}
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleRotate}
-            disabled={!selectedCompId}
-            title="Rotate Component (90°)"
-            className="flex items-center gap-1 px-2.5 py-1 bg-[#253046] hover:bg-[#32415e] disabled:opacity-40 text-slate-200 rounded border border-[#3b4c6e] text-[11px]"
-          >
-            <RotateCw className="w-3.5 h-3.5" />
-            <span>Rotate (R)</span>
-          </button>
-          <button
-            onClick={handleDelete}
-            disabled={!selectedCompId}
-            title="Delete Selected Component"
-            className="flex items-center gap-1 px-2.5 py-1 bg-rose-950/60 hover:bg-rose-900/80 disabled:opacity-40 text-rose-300 rounded border border-rose-800 text-[11px]"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Delete (Del)</span>
-          </button>
-          <button
-            onClick={handleClear}
-            className="px-2.5 py-1 bg-[#253046] hover:bg-[#32415e] text-slate-300 rounded border border-[#3b4c6e] text-[11px]"
-          >
-            Clear Sheet
-          </button>
-          <button
-            onClick={handleLoadSolarSample}
-            className="px-2.5 py-1 bg-[#253046] hover:bg-[#32415e] text-amber-300 rounded border border-[#3b4c6e] text-[11px]"
-          >
-            Load Solar Sample
-          </button>
-
-          {/* Big Execute in 3D Button */}
-          <button
-            onClick={onExecuteIn3D}
-            className="flex items-center gap-2 px-3.5 py-1 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs rounded shadow-lg shadow-emerald-500/20 active:scale-95 transition"
-          >
-            <Play className="w-3.5 h-3.5 fill-current" />
-            <span>EXECUTE IN 3D WORLD →</span>
-          </button>
+      {/* ── Proteus Toolbar Row 1: Title + Stats ── */}
+      <div className="h-9 shrink-0 bg-[#1a2235] border-b border-[#2d3a54] px-3 flex items-center gap-3 text-xs">
+        <span className="w-2 h-2 rounded-sm bg-sky-400 shrink-0" />
+        <span className="font-bold text-sky-400 shrink-0">PROTEUS ISIS SCHEMATIC CAPTURE</span>
+        <div className="flex items-center gap-2 text-[11px] text-slate-400 bg-[#10141f] px-2 py-0.5 rounded border border-[#2d3a54] shrink-0">
+          <span>Netlist: <b className="text-emerald-400">{wires.length} Wires</b></span>
+          <span className="mx-0.5">|</span>
+          <span>Parts: <b className="text-amber-400">{placedComponents.length} Devices</b></span>
         </div>
       </div>
 
-      {/* Main Split Layout: Left Catalog Picker | Right Proteus Blueprint Canvas */}
-      <div className="flex-1 flex overflow-hidden">
+      {/* ── Proteus Toolbar Row 2: Action Buttons ── */}
+      <div className="h-9 shrink-0 bg-[#1e2638] border-b border-[#2d3a54] px-3 flex items-center gap-2 text-xs">
+        <button onClick={handleRotate} disabled={!selectedCompId}
+          className="shrink-0 flex items-center gap-1 px-2.5 py-1 bg-[#253046] hover:bg-[#32415e] disabled:opacity-40 text-slate-200 rounded border border-[#3b4c6e]">
+          <RotateCw className="w-3.5 h-3.5" /><span>Rotate</span>
+        </button>
+        <button onClick={handleDelete} disabled={!selectedCompId}
+          className="shrink-0 flex items-center gap-1 px-2.5 py-1 bg-rose-950/60 hover:bg-rose-900/80 disabled:opacity-40 text-rose-300 rounded border border-rose-800">
+          <Trash2 className="w-3.5 h-3.5" /><span>Delete</span>
+        </button>
+        <button onClick={handleClear}
+          className="shrink-0 px-2.5 py-1 bg-[#253046] hover:bg-[#32415e] text-slate-300 rounded border border-[#3b4c6e]">
+          Clear
+        </button>
+        <button onClick={handleLoadSolarSample}
+          className="shrink-0 px-2.5 py-1 bg-[#253046] hover:bg-[#32415e] text-amber-300 rounded border border-[#3b4c6e]">
+          Load Solar Sample
+        </button>
+        <div className="flex-1 min-w-0" />
+        <button onClick={onExecuteIn3D}
+          className="shrink-0 flex items-center gap-2 px-4 py-1 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold rounded shadow-lg shadow-emerald-500/20 active:scale-95 transition">
+          <Play className="w-3.5 h-3.5 fill-current" />
+          <span>EXECUTE IN 3D WORLD →</span>
+        </button>
+      </div>
+
+      {/* ── Main Split: Left Device Library | Right Schematic Canvas ── */}
+      <div className="flex-1 flex overflow-hidden min-h-0">
         {/* Left Component Library Drawer (Proteus Device Selector) */}
         <div className="w-64 bg-[#182030] border-r border-[#2d3a54] flex flex-col">
           <div className="p-2 bg-[#1b2436] border-b border-[#2d3a54] text-[11px] font-bold text-slate-300">
