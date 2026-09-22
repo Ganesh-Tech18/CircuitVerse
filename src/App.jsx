@@ -1,237 +1,210 @@
 import React, { useState, useEffect } from 'react';
-import ThreeCanvas from './components/ThreeCanvas';
-import EnvironmentControls from './components/EnvironmentControls';
-import CircuitPanel from './components/CircuitPanel';
-import CodeEditor from './components/CodeEditor';
-import MetricsDashboard from './components/MetricsDashboard';
-import { Layers, Activity, Sparkles, HelpCircle, ExternalLink, Award } from 'lucide-react';
+import OpenWorldNav from './components/OpenWorldNav';
+import LeftIconToolbar from './components/LeftIconToolbar';
+import ComponentPalette from './components/ComponentPalette';
+import CircuitBuilder2D from './components/CircuitBuilder2D';
+import ThreeCanvasFPP from './components/ThreeCanvasFPP';
+import EnvironmentFloatingHUD from './components/EnvironmentFloatingHUD';
+import BottomToolbar from './components/BottomToolbar';
 
 export default function App() {
-  // Environmental States
-  const [sunAngle, setSunAngle] = useState(85); // 0 to 180 degrees
-  const [temperature, setTemperature] = useState(32); // Celsius
-  const [gasLevel, setGasLevel] = useState(140); // PPM
-  const [isRaining, setIsRaining] = useState(false);
+  // Navigation & Layers
+  const [activeScene, setActiveScene] = useState('house'); // 'house' | 'farm' | 'factory' | 'road'
+  const [activeLayer, setActiveLayer] = useState('3d');    // '2d' | '3d'
+  const [activeTool, setActiveTool] = useState('select');
+  const [activeWeather, setActiveWeather] = useState('Sunny');
 
-  // Closed Loop Simulated MCU States
-  const [servoAngle, setServoAngle] = useState(85);
-  const [ldrLeft, setLdrLeft] = useState(620);
-  const [ldrRight, setLdrRight] = useState(610);
-  const [buzzerActive, setBuzzerActive] = useState(false);
-  const [ledStatus, setLedStatus] = useState(true);
-  const [hilConnected, setHilConnected] = useState(false);
+  // Environmental Parameters
+  const [sunlight, setSunlight] = useState(800); // W/m^2
+  const [temperature, setTemperature] = useState(32); // °C
+  const [clouds, setClouds] = useState(0); // %
+  const [timeOfDay, setTimeOfDay] = useState('10:30 AM');
+  const [isRunning, setIsRunning] = useState(true);
 
-  // Solar Metrics
+  // Electrical Telemetry
   const [voltage, setVoltage] = useState(4.98);
-  const [current, setCurrent] = useState(321.4);
-  const [power, setPower] = useState(1600);
-  const [efficiency, setEfficiency] = useState(94.2);
-  const [voltageHistory, setVoltageHistory] = useState([4.9, 4.92, 4.95, 4.98, 4.97, 4.98]);
+  const [current, setCurrent] = useState(0.48);
+  const [power, setPower] = useState(2.50);
+  const [history, setHistory] = useState([4.1, 4.3, 4.6, 4.8, 4.95, 4.98, 4.97, 4.98]);
 
-  // Active View Tab on Right Panel
-  const [activeTab, setActiveTab] = useState('environment'); // 'environment' | 'code'
+  // 2D Circuit Components & Wires State
+  const [placedComponents, setPlacedComponents] = useState([
+    { id: 'solar_1', type: 'solar', label: 'Solar Panel (10W)', x: 60, y: 120 },
+    { id: 'ctrl_1', type: 'controller', label: 'Charge Controller', x: 260, y: 140 },
+    { id: 'led_1', type: 'led', label: 'Indicator LED', x: 440, y: 160 },
+    { id: 'meter_1', type: 'multimeter', label: 'Digital Multimeter', x: 570, y: 120 }
+  ]);
+  const [wires, setWires] = useState([
+    { id: 'w1', from: 'solar_1:pin1', to: 'ctrl_1:pin1', color: '#ef4444' },
+    { id: 'w2', from: 'solar_1:pin2', to: 'ctrl_1:pin2', color: '#000000' },
+    { id: 'w3', from: 'ctrl_1:pin1', to: 'led_1:pin1', color: '#ef4444' },
+    { id: 'w4', from: 'ctrl_1:pin2', to: 'led_1:pin2', color: '#000000' },
+    { id: 'w5', from: 'led_1:pin1', to: 'meter_1:pin1', color: '#ef4444' },
+    { id: 'w6', from: 'led_1:pin2', to: 'meter_1:pin2', color: '#000000' }
+  ]);
+  const [selectedComp, setSelectedComp] = useState(null);
 
-  // Presets
-  const applyScenario = (type) => {
-    if (type === 'clear-noon') {
-      setSunAngle(90);
-      setTemperature(35);
-      setGasLevel(120);
-      setIsRaining(false);
-    } else if (type === 'rain-storm') {
-      setSunAngle(110);
-      setTemperature(22);
-      setIsRaining(true);
-      setGasLevel(180);
-    } else if (type === 'gas-leak') {
-      setGasLevel(780);
-      setTemperature(42);
-    } else if (type === 'sunset') {
-      setSunAngle(160);
-      setTemperature(26);
-      setIsRaining(false);
-    }
-  };
-
-  // Closed-loop Simulation Physics Engine (runs in real-time)
+  // Handle weather preset selection
   useEffect(() => {
+    if (activeWeather === 'Sunny') {
+      setSunlight(850);
+      setClouds(0);
+      setTemperature(32);
+      setTimeOfDay('10:30 AM');
+    } else if (activeWeather === 'Cloudy') {
+      setSunlight(420);
+      setClouds(65);
+      setTemperature(24);
+      setTimeOfDay('01:30 PM');
+    } else if (activeWeather === 'Evening') {
+      setSunlight(250);
+      setClouds(15);
+      setTemperature(26);
+      setTimeOfDay('05:45 PM');
+    } else if (activeWeather === 'Rainy') {
+      setSunlight(120);
+      setClouds(90);
+      setTemperature(19);
+      setTimeOfDay('11:00 AM');
+    } else if (activeWeather === 'Night') {
+      setSunlight(0);
+      setClouds(10);
+      setTemperature(18);
+      setTimeOfDay('09:30 PM');
+    }
+  }, [activeWeather]);
+
+  // Live simulation tick (Photovoltaic curve calculation)
+  useEffect(() => {
+    if (!isRunning) return;
     const interval = setInterval(() => {
-      // 1. Calculate LDR light intensities based on sun angle relative to panel orientation
-      // Solar panel is currently oriented at `servoAngle`
-      // Maximum light when sunAngle === servoAngle
-      const angleDiff = sunAngle - servoAngle;
-      
-      // Left LDR receives more light if sun is further left (lower angle)
-      // Right LDR receives more light if sun is further right (higher angle)
-      const baseIllumination = Math.max(0, Math.sin((sunAngle * Math.PI) / 180));
-      const rainFactor = isRaining ? 0.35 : 1.0;
-
-      const calculatedLeft = Math.min(1023, Math.max(50, Math.round((baseIllumination * 850 - angleDiff * 5) * rainFactor)));
-      const calculatedRight = Math.min(1023, Math.max(50, Math.round((baseIllumination * 850 + angleDiff * 5) * rainFactor)));
-
-      setLdrLeft(calculatedLeft);
-      setLdrRight(calculatedRight);
-
-      // 2. MCU Closed-Loop Servo Controller (Mimicking real Arduino code)
-      const delta = calculatedRight - calculatedLeft;
-      if (Math.abs(delta) > 8) {
-        setServoAngle((prev) => {
-          const step = delta > 0 ? 0.8 : -0.8;
-          const next = prev + step;
-          return Math.max(15, Math.min(165, next));
-        });
-      }
-
-      // 3. Hazard Alarm Trigger
-      if (gasLevel > 400) {
-        setBuzzerActive(true);
-      } else {
-        setBuzzerActive(false);
-      }
-
-      // 4. Photovoltaic Output Calculation
-      const alignmentCosine = Math.max(0, Math.cos(((sunAngle - servoAngle) * Math.PI) / 180));
-      const calcV = Math.max(0.4, (alignmentCosine * 5.12 * rainFactor));
-      const calcI = Math.max(10, calcV * 65);
-      const calcP = calcV * calcI;
-      const calcEff = Math.min(99.2, alignmentCosine * 95 * (isRaining ? 0.4 : 1.0));
+      // Calculate voltage based on sunlight and clouds
+      const effectiveSun = Math.max(0, sunlight * (1 - clouds / 120));
+      const calcV = Number(Math.max(0.2, (effectiveSun / 800) * 5.21).toFixed(2));
+      const calcI = Number(Math.max(0.02, calcV * 0.096).toFixed(2));
+      const calcP = Number((calcV * calcI).toFixed(2));
 
       setVoltage(calcV);
       setCurrent(calcI);
       setPower(calcP);
-      setEfficiency(calcEff);
-
-      setVoltageHistory((prev) => [...prev.slice(-25), calcV]);
-      setLedStatus((prev) => !prev);
-    }, 100);
+      setHistory((prev) => [...prev.slice(-25), calcV]);
+    }, 400);
 
     return () => clearInterval(interval);
-  }, [sunAngle, servoAngle, isRaining, gasLevel]);
+  }, [isRunning, sunlight, clouds]);
+
+  // Add component from right sidebar drawer to 2D canvas
+  const handleAddComponent = (type, label) => {
+    const id = `${type}_${Date.now()}`;
+    const newComp = {
+      id,
+      type,
+      label,
+      x: 180 + (placedComponents.length % 3) * 120,
+      y: 130 + Math.floor(placedComponents.length / 3) * 90
+    };
+    setPlacedComponents((prev) => [...prev, newComp]);
+    setSelectedComp(newComp);
+  };
+
+  const handleReset = () => {
+    setSunlight(800);
+    setTemperature(32);
+    setClouds(0);
+    setTimeOfDay('10:30 AM');
+    setActiveWeather('Sunny');
+    setVoltage(4.98);
+  };
+
+  const handleScreenshot = () => {
+    alert('📸 Captured high-resolution snapshot of CircuitVerse Open-World Lab!');
+  };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-sky-500/30">
+    <div className="h-screen w-screen overflow-hidden bg-slate-950 text-slate-100 flex flex-col font-sans select-none">
       {/* Top Navbar */}
-      <header className="h-16 border-b border-slate-800 bg-slate-900/80 backdrop-blur-md px-6 flex items-center justify-between sticky top-0 z-50">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center font-bold text-lg shadow-lg shadow-sky-500/20">
-            ⚡
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-extrabold text-lg tracking-tight bg-gradient-to-r from-sky-400 via-indigo-300 to-purple-400 bg-clip-text text-transparent">
-                CircuitVerse
-              </span>
-              <span className="text-[10px] uppercase font-bold tracking-widest bg-sky-500/20 text-sky-400 px-2 py-0.5 rounded-full border border-sky-500/30">
-                SIH 2026 • PS ID: SIH26207
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-400">
-              Open-World Electronics Simulation & Hardware-in-the-Loop Lab
-            </p>
-          </div>
-        </div>
+      <OpenWorldNav
+        activeScene={activeScene}
+        setActiveScene={setActiveScene}
+        activeLayer={activeLayer}
+        setActiveLayer={setActiveLayer}
+        temperature={temperature}
+        timeOfDay={timeOfDay}
+      />
 
-        <div className="flex items-center gap-3">
-          <div className="hidden md:flex items-center gap-2 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/60 text-xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="text-slate-300 font-medium">Physics Engine: <span className="text-emerald-400 font-mono">60 FPS</span></span>
-          </div>
+      {/* Main Workspace Frame */}
+      <div className="flex-1 flex relative overflow-hidden">
+        {/* Left Toolbar */}
+        <LeftIconToolbar
+          activeTool={activeTool}
+          setActiveTool={(tool) => {
+            setActiveTool(tool);
+            if (tool === 'wiring' || tool === 'components') {
+              setActiveLayer('2d');
+            }
+          }}
+        />
 
-          <a
-            href="https://sih.gov.in"
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-lg shadow-indigo-600/20 transition"
-          >
-            <Award className="w-3.5 h-3.5" />
-            <span>Smart Education Theme</span>
-          </a>
-        </div>
-      </header>
+        {/* Center Viewport Area (Switchable between 3D FPP World & 2D Builder) */}
+        <div className="flex-1 relative overflow-hidden bg-slate-950">
+          {activeLayer === '3d' ? (
+            <>
+              {/* 3D Rooftop First Person World */}
+              <ThreeCanvasFPP
+                sunlightIntensity={sunlight}
+                temperature={temperature}
+                clouds={clouds}
+                timeOfDay={timeOfDay}
+                voltage={voltage}
+                current={current}
+                power={power}
+              />
 
-      {/* Main Workspace Layout */}
-      <main className="flex-1 p-5 grid grid-cols-1 lg:grid-cols-12 gap-5 max-w-[1750px] w-full mx-auto">
-        {/* Left Column: 3D Viewport + Oscilloscope (7 cols) */}
-        <div className="lg:col-span-7 flex flex-col gap-5">
-          <div className="flex-1 min-h-[440px] relative">
-            <ThreeCanvas
-              sunAngle={sunAngle}
-              isRaining={isRaining}
-              gasLevel={gasLevel}
-              servoAngle={servoAngle}
-              temperature={temperature}
-            />
-          </div>
-          <MetricsDashboard
-            voltage={voltage}
-            current={current}
-            power={power}
-            efficiency={efficiency}
-            history={voltageHistory}
-          />
-        </div>
-
-        {/* Right Column: Controls, Circuit Monitor & Firmware Editor (5 cols) */}
-        <div className="lg:col-span-5 flex flex-col gap-5">
-          {/* Mode Switcher Tabs */}
-          <div className="flex bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
-            <button
-              onClick={() => setActiveTab('environment')}
-              className={`flex-1 py-2 rounded-lg transition ${
-                activeTab === 'environment'
-                  ? 'bg-gradient-to-r from-sky-600 to-indigo-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              1. Live Environment & Sliders
-            </button>
-            <button
-              onClick={() => setActiveTab('code')}
-              className={`flex-1 py-2 rounded-lg transition ${
-                activeTab === 'code'
-                  ? 'bg-gradient-to-r from-sky-600 to-indigo-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              2. Embedded Firmware (C++)
-            </button>
-          </div>
-
-          {/* Conditional Display: Environment or Code */}
-          {activeTab === 'environment' ? (
-            <EnvironmentControls
-              sunAngle={sunAngle}
-              setSunAngle={setSunAngle}
-              temperature={temperature}
-              setTemperature={setTemperature}
-              gasLevel={gasLevel}
-              setGasLevel={setGasLevel}
-              isRaining={isRaining}
-              setIsRaining={setIsRaining}
-              applyScenario={applyScenario}
-            />
+              {/* Floating Environment HUD & Laptop Scope View */}
+              <EnvironmentFloatingHUD
+                sunlight={sunlight}
+                setSunlight={setSunlight}
+                temperature={temperature}
+                setTemperature={setTemperature}
+                clouds={clouds}
+                setClouds={setClouds}
+                timeOfDay={timeOfDay}
+                setTimeOfDay={setTimeOfDay}
+                voltage={voltage}
+                current={current}
+                history={history}
+              />
+            </>
           ) : (
-            <CodeEditor />
+            /* 2D Schematic & Breadboard Assembly Layer */
+            <div className="p-4 h-full flex flex-col">
+              <CircuitBuilder2D
+                placedComponents={placedComponents}
+                setPlacedComponents={setPlacedComponents}
+                wires={wires}
+                setWires={setWires}
+                onExecuteIn3D={() => setActiveLayer('3d')}
+              />
+            </div>
           )}
 
-          {/* Virtual MCU & Pin Monitor (Always visible) */}
-          <CircuitPanel
-            ldrLeft={ldrLeft}
-            ldrRight={ldrRight}
-            servoAngle={servoAngle}
-            gasLevel={gasLevel}
-            buzzerActive={buzzerActive}
-            ledStatus={ledStatus}
-            hilConnected={hilConnected}
-            setHilConnected={setHilConnected}
+          {/* Bottom Toolbar with Weather Presets & Run/Reset */}
+          <BottomToolbar
+            activeWeather={activeWeather}
+            setActiveWeather={setActiveWeather}
+            isRunning={isRunning}
+            setIsRunning={setIsRunning}
+            onReset={handleReset}
+            onScreenshot={handleScreenshot}
           />
         </div>
-      </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-800/80 bg-slate-950 px-6 py-3 text-center text-xs text-slate-500">
-        CircuitVerse • Problem Statement ID SIH26207 • Built for Smart India Hackathon 2026 Evaluation
-      </footer>
+        {/* Right Sidebar Component Drawer & Properties */}
+        <ComponentPalette
+          onAddComponent={handleAddComponent}
+          selectedComponent={selectedComp}
+        />
+      </div>
     </div>
   );
 }
