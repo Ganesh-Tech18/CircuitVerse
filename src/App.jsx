@@ -13,8 +13,9 @@ import {
 export default function App() {
   // Mode: 'proteus' (2D schematic) | 'world3d' (3D FPP world) | 'code' (Arduino Compiler)
   const [activeMode, setActiveMode] = useState('proteus');
-  const [activeScene, setActiveScene] = useState('house'); // 'house' | 'farm' | 'factory' | 'road'
+  const [activeScene, setActiveScene] = useState('house');
   const [activeCategory, setActiveCategory] = useState('All');
+  const [activeTool, setActiveTool] = useState('select'); // Dedicated state to fix left toolbar highlight bug!
 
   // Environmental Parameters
   const [sunlight, setSunlight] = useState(800);
@@ -83,21 +84,61 @@ export default function App() {
     alert('📸 Screenshot captured! Saved to report.');
   };
 
-  // Left tools list matching screenshot
+  // Left tools list with direct dedicated state updates
   const leftTools = [
-    { id: 'select', label: 'Select', icon: MousePointer, action: () => setActiveMode('proteus') },
-    { id: 'components', label: 'Components', icon: Cpu, action: () => { setActiveMode('proteus'); setActiveCategory('Passives'); } },
-    { id: 'sensors', label: 'Sensors', icon: Radio, action: () => { setActiveMode('proteus'); setActiveCategory('Sensors'); } },
-    { id: 'actuators', label: 'Actuators', icon: Cog, action: () => { setActiveMode('proteus'); setActiveCategory('Actuators'); } },
-    { id: 'instruments', label: 'Instruments', icon: Gauge, action: () => { setActiveMode('proteus'); setActiveCategory('Instruments'); } },
-    { id: 'wiring', label: 'Wiring', icon: Activity, action: () => setActiveMode('proteus') },
-    { id: 'environment', label: 'Environment', icon: SunMedium, action: () => setActiveMode('world3d') },
-    { id: 'code', label: 'Code', icon: Code, action: () => setActiveMode('code') },
+    { 
+      id: 'select', 
+      label: 'Select', 
+      icon: MousePointer, 
+      action: () => { setActiveTool('select'); setActiveMode('proteus'); setActiveCategory('All'); } 
+    },
+    { 
+      id: 'components', 
+      label: 'Components', 
+      icon: Cpu, 
+      action: () => { setActiveTool('components'); setActiveMode('proteus'); setActiveCategory('Passives'); } 
+    },
+    { 
+      id: 'sensors', 
+      label: 'Sensors', 
+      icon: Radio, 
+      action: () => { setActiveTool('sensors'); setActiveMode('proteus'); setActiveCategory('Sensors'); } 
+    },
+    { 
+      id: 'actuators', 
+      label: 'Actuators', 
+      icon: Cog, 
+      action: () => { setActiveTool('actuators'); setActiveMode('proteus'); setActiveCategory('Actuators'); } 
+    },
+    { 
+      id: 'instruments', 
+      label: 'Instruments', 
+      icon: Gauge, 
+      action: () => { setActiveTool('instruments'); setActiveMode('proteus'); setActiveCategory('Instruments'); } 
+    },
+    { 
+      id: 'wiring', 
+      label: 'Wiring', 
+      icon: Activity, 
+      action: () => { setActiveTool('wiring'); setActiveMode('proteus'); } 
+    },
+    { 
+      id: 'environment', 
+      label: 'Environment', 
+      icon: SunMedium, 
+      action: () => { setActiveTool('environment'); setActiveMode('world3d'); } 
+    },
+    { 
+      id: 'code', 
+      label: 'Code', 
+      icon: Code, 
+      action: () => { setActiveTool('code'); setActiveMode('code'); } 
+    },
   ];
 
   return (
     <div className="w-full h-full min-h-screen max-w-full overflow-hidden bg-[#090d16] text-slate-100 flex flex-col font-sans select-none">
-      {/* ── Top Navbar (Matches Screenshot 1 Exactly) ── */}
+      {/* ── Top Navbar ── */}
       <header className="h-12 shrink-0 bg-[#0f1422] border-b border-[#1e273a] px-3 flex items-center justify-between text-xs overflow-hidden z-40">
         {/* Brand */}
         <div className="flex items-center gap-2.5 shrink-0">
@@ -140,7 +181,7 @@ export default function App() {
         {/* Mode Switcher Tabs (2D Proteus / 3D World / Code) */}
         <div className="flex items-center bg-[#090d16] p-0.5 rounded-lg border border-sky-500/30 text-xs font-semibold gap-0.5 shrink-0">
           <button
-            onClick={() => setActiveMode('proteus')}
+            onClick={() => { setActiveMode('proteus'); setActiveTool('select'); }}
             className={`flex items-center gap-1 px-2.5 py-1 rounded transition ${
               activeMode === 'proteus'
                 ? 'bg-sky-600 text-white font-bold shadow'
@@ -151,7 +192,7 @@ export default function App() {
             <span>2D Circuit Layer</span>
           </button>
           <button
-            onClick={() => setActiveMode('world3d')}
+            onClick={() => { setActiveMode('world3d'); setActiveTool('environment'); }}
             className={`flex items-center gap-1 px-2.5 py-1 rounded transition ${
               activeMode === 'world3d'
                 ? 'bg-emerald-600 text-white font-bold shadow'
@@ -162,7 +203,7 @@ export default function App() {
             <span>3D World (FPP)</span>
           </button>
           <button
-            onClick={() => setActiveMode('code')}
+            onClick={() => { setActiveMode('code'); setActiveTool('code'); }}
             className={`flex items-center gap-1 px-2.5 py-1 rounded transition ${
               activeMode === 'code'
                 ? 'bg-amber-600 text-white font-bold shadow'
@@ -193,14 +234,11 @@ export default function App() {
 
       {/* ── Main Body: Left Vertical Icon Toolbar + Center Workspace ── */}
       <div className="flex-1 flex overflow-hidden min-h-0 w-full max-w-full">
-        {/* Left Toolbar (Matches Screenshot 1 Left Icon Strip) */}
+        {/* Left Toolbar */}
         <aside className="w-14 shrink-0 bg-[#0d121c] border-r border-[#1e273a] flex flex-col items-center py-2 gap-1.5 z-30 select-none">
           {leftTools.map((tool) => {
             const Icon = tool.icon;
-            const isToolActive = 
-              (tool.id === 'select' && activeMode === 'proteus') ||
-              (tool.id === 'environment' && activeMode === 'world3d') ||
-              (tool.id === 'code' && activeMode === 'code');
+            const isToolActive = activeTool === tool.id;
 
             return (
               <button
@@ -230,7 +268,7 @@ export default function App() {
                 setPlacedComponents={setPlacedComponents}
                 wires={wires}
                 setWires={setWires}
-                onExecuteIn3D={() => setActiveMode('world3d')}
+                onExecuteIn3D={() => { setActiveMode('world3d'); setActiveTool('environment'); }}
                 activeCategory={activeCategory}
                 setActiveCategory={setActiveCategory}
               />
@@ -244,9 +282,13 @@ export default function App() {
                 sunlight={sunlight}
                 temperature={temperature}
                 clouds={clouds}
+                timeOfDay={timeOfDay}
+                activeWeather={activeWeather}
                 voltage={voltage}
                 current={current}
                 power={power}
+                placedComponents={placedComponents}
+                wires={wires}
               />
               <EnvironmentFloatingHUD
                 sunlight={sunlight}
