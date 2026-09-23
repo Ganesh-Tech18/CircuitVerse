@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Move, Eye, Sparkles, X, CheckCircle, Info, Zap, Moon, Sun, CloudRain } from 'lucide-react';
 
 export default function ThreeCharacterWorld({
+  activeScene = 'classroom', // 'classroom' | 'house' | 'farm' | 'factory' | 'road'
   sunlight = 800,
   temperature = 32,
   clouds = 0,
@@ -28,19 +29,20 @@ export default function ThreeCharacterWorld({
   const rainRef = useRef(null);
   const sunRaysRef = useRef(null);
 
-  // Table Work Lamp Bulbs (mounted above table)
-  const lampBulb1MatRef = useRef(null);
-  const lampBulb2MatRef = useRef(null);
-  const lampLight1Ref = useRef(null);
-  const lampLight2Ref = useRef(null);
+  // Table Lighting References
+  const tableSpotLightRef = useRef(null);
+  const tableFillLightRef = useRef(null);
+  const tableBulbsMeshRef = useRef([]);
 
+  // Environment Group reference for dynamic scene switching
+  const envGroupRef = useRef(null);
   const componentsGroupRef = useRef(null);
   const wiresGroupRef = useRef(null);
   const componentsList = useRef([]);
 
   // Player Character Physics
   const player = useRef({
-    position: new THREE.Vector3(0, 1.6, 3.2),
+    position: new THREE.Vector3(0, 1.6, 2.8),
     velocity: new THREE.Vector3(),
     rotation: new THREE.Euler(0, 0, 0, 'YXZ'),
     isGrounded: true,
@@ -79,7 +81,7 @@ export default function ThreeCharacterWorld({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.15;
     currentMount.appendChild(renderer.domElement);
 
     // 4. Directional Sun Light
@@ -116,7 +118,7 @@ export default function ThreeCharacterWorld({
     scene.add(moonMesh);
     moonMeshRef.current = moonMesh;
 
-    // Volumetric Sun Rays (Cones)
+    // Volumetric Sun Rays
     const raysGroup = new THREE.Group();
     for (let i = -1; i <= 1; i++) {
       const rayGeo = new THREE.CylinderGeometry(0.015, 0.05, 7, 8);
@@ -130,7 +132,7 @@ export default function ThreeCharacterWorld({
     scene.add(raysGroup);
     sunRaysRef.current = raysGroup;
 
-    // Night Starfield (1800 twinkling stars)
+    // Night Starfield (1800 stars)
     const starCount = 1800;
     const starGeo = new THREE.BufferGeometry();
     const starPositions = new Float32Array(starCount * 3);
@@ -162,107 +164,81 @@ export default function ThreeCharacterWorld({
     scene.add(rainField);
     rainRef.current = rainField;
 
-    // 5. Rooftop Floor & Walls
-    const floorGeo = new THREE.PlaneGeometry(40, 40);
-    const floorMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8, metalness: 0.1 });
-    const floor = new THREE.Mesh(floorGeo, floorMat);
-    floor.rotation.x = -Math.PI / 2;
-    floor.receiveShadow = true;
-    scene.add(floor);
+    // 5. Environment Group (Replaced dynamically when user switches Classroom/House/Farm/Factory/Road)
+    const envGroup = new THREE.Group();
+    scene.add(envGroup);
+    envGroupRef.current = envGroup;
 
-    const wallMat = new THREE.MeshStandardMaterial({ color: 0xcfd8dc, roughness: 0.85 });
-    const wallNorth = new THREE.Mesh(new THREE.BoxGeometry(40, 1.4, 0.5), wallMat);
-    wallNorth.position.set(0, 0.7, -10);
-    wallNorth.castShadow = true;
-    wallNorth.receiveShadow = true;
-    scene.add(wallNorth);
-
-    // City Skyline
-    for (let i = 0; i < 15; i++) {
-      const bh = 5 + Math.random() * 8;
-      const bldg = new THREE.Mesh(
-        new THREE.BoxGeometry(3.2, bh, 3.2),
-        new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 })
-      );
-      bldg.position.set(-20 + i * 2.8, bh / 2 - 1.5, -16 - Math.random() * 6);
-      scene.add(bldg);
-    }
-
-    // 6. Workbench (Table)
-    const tableMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.4, metalness: 0.2 });
+    // 6. Workbench (Table) - Always anchored in front of the player
+    const tableGroup = new THREE.Group();
+    const tableMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.3 });
     const tableTop = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.08, 2.2), tableMat);
     tableTop.position.set(0, 0.85, 0.4);
     tableTop.castShadow = true;
     tableTop.receiveShadow = true;
-    scene.add(tableTop);
+    tableGroup.add(tableTop);
 
+    // Table legs with chrome trim
     for (const [lx, lz] of [[-2.0, -0.5], [2.0, -0.5], [-2.0, 1.3], [2.0, 1.3]]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.85, 12), tableMat);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.85, 16), tableMat);
       leg.position.set(lx, 0.425, lz);
       leg.castShadow = true;
-      scene.add(leg);
+      tableGroup.add(leg);
+    }
+    scene.add(tableGroup);
+
+    // 7. POWERFUL OVERHEAD TABLE LIGHTING (Floods entire table with warm light at night!)
+    // Overhead light bar spanning above table
+    const overBarMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.2 });
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 3.6, 12), overBarMat);
+    bar.rotation.z = Math.PI / 2;
+    bar.position.set(0, 2.1, 0.4);
+    scene.add(bar);
+
+    // 2 Support poles holding the overhead bar
+    for (const px of [-1.8, 1.8]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.3, 12), overBarMat);
+      pole.position.set(px, 1.45, 0.4);
+      scene.add(pole);
     }
 
-    // 7. REALISTIC WORK TABLE LIGHT BULBS & LAMPS (Left & Right of Table!)
-    // Lamp 1 (Left): Gooseneck stand + lamp shade + incandescent light bulb
-    const lampMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9, roughness: 0.2 });
-
-    const createTableLamp = (xPos) => {
-      const lampGroup = new THREE.Group();
-      lampGroup.position.set(xPos, 0.89, -0.4);
-
-      // Base clamp
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.06, 16), lampMat);
-      lampGroup.add(base);
-
-      // Vertical arm
-      const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.8, 12), lampMat);
-      arm1.position.set(0, 0.4, 0);
-      lampGroup.add(arm1);
-
-      // Angled arm extending over table
-      const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.45, 12), lampMat);
-      arm2.rotation.z = xPos < 0 ? -0.7 : 0.7;
-      arm2.position.set(xPos < 0 ? 0.15 : -0.15, 0.88, 0.2);
-      lampGroup.add(arm2);
-
-      // Conical lampshade
-      const shadeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.3 });
-      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.16, 16, 1, true), shadeMat);
+    // 3 Hanging Warm Light Bulbs with Lamp shades directly above table
+    tableBulbsMeshRef.current = [];
+    for (const bx of [-1.2, 0, 1.2]) {
+      const shade = new THREE.Mesh(
+        new THREE.ConeGeometry(0.14, 0.12, 16, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 })
+      );
       shade.rotation.x = Math.PI;
-      shade.position.set(xPos < 0 ? 0.3 : -0.3, 0.98, 0.35);
-      lampGroup.add(shade);
+      shade.position.set(bx, 2.05, 0.4);
+      scene.add(shade);
 
-      // Glowing Light Bulb (Sphere)
-      const bulbMat = new THREE.MeshStandardMaterial({ 
-        color: 0xffedd5, 
-        emissive: 0xffb703, 
-        emissiveIntensity: 0.0 
+      const bulbMat = new THREE.MeshStandardMaterial({
+        color: 0xffedd5,
+        emissive: 0xfbbf24,
+        emissiveIntensity: 0.0
       });
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 16), bulbMat);
-      bulb.position.set(xPos < 0 ? 0.3 : -0.3, 0.94, 0.35);
-      lampGroup.add(bulb);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), bulbMat);
+      bulb.position.set(bx, 1.98, 0.4);
+      scene.add(bulb);
+      tableBulbsMeshRef.current.push(bulbMat);
+    }
 
-      // Spotlight illuminating the breadboard and table
-      const spot = new THREE.SpotLight(0xffedd5, 0.0, 6, Math.PI / 3, 0.4, 1.2);
-      spot.position.set(xPos < 0 ? 0.3 : -0.3, 0.94, 0.35);
-      spot.target.position.set(0, 0.89, 0.4);
-      spot.castShadow = true;
-      spot.shadow.bias = -0.001;
-      lampGroup.add(spot);
-      lampGroup.add(spot.target);
+    // High-intensity downward spotlight pointing straight down at center of tabletop
+    const tableSpot = new THREE.SpotLight(0xffedd5, 0.0, 8, Math.PI / 2.5, 0.2, 1.0);
+    tableSpot.position.set(0, 2.2, 0.4);
+    tableSpot.target.position.set(0, 0.85, 0.4);
+    tableSpot.castShadow = true;
+    tableSpot.shadow.bias = -0.0005;
+    scene.add(tableSpot);
+    scene.add(tableSpot.target);
+    tableSpotLightRef.current = tableSpot;
 
-      scene.add(lampGroup);
-      return { bulbMat, spot };
-    };
-
-    const lamp1 = createTableLamp(-1.8);
-    const lamp2 = createTableLamp(1.8);
-
-    lampBulb1MatRef.current = lamp1.bulbMat;
-    lampBulb2MatRef.current = lamp2.bulbMat;
-    lampLight1Ref.current = lamp1.spot;
-    lampLight2Ref.current = lamp2.spot;
+    // Broad tabletop warm fill light directly illuminating all circuits on table
+    const tableFill = new THREE.PointLight(0xffedd5, 0.0, 5, 1.2);
+    tableFill.position.set(0, 1.3, 0.4);
+    scene.add(tableFill);
+    tableFillLightRef.current = tableFill;
 
     // Groups for 2D-to-3D components and wires
     const compGroup = new THREE.Group();
@@ -358,8 +334,8 @@ export default function ThreeCharacterWorld({
       if (keys.current.a) player.current.position.addScaledVector(right, -moveSpeed);
       if (keys.current.d) player.current.position.addScaledVector(right, moveSpeed);
 
-      player.current.position.x = Math.max(-10, Math.min(10, player.current.position.x));
-      player.current.position.z = Math.max(-8, Math.min(8, player.current.position.z));
+      player.current.position.x = Math.max(-12, Math.min(12, player.current.position.x));
+      player.current.position.z = Math.max(-10, Math.min(10, player.current.position.z));
 
       camera.position.copy(player.current.position);
 
@@ -412,7 +388,270 @@ export default function ThreeCharacterWorld({
     };
   }, []);
 
-  // 10. REAL-TIME CONTINUOUS ATMOSPHERE ENGINE (Responds directly to Time of Day & Clouds Sliders!)
+  // 10. DYNAMIC 3D ENVIRONMENT BUILDER (Classroom, House, Farm, Factory, Road)
+  useEffect(() => {
+    if (!envGroupRef.current) return;
+    const env = envGroupRef.current;
+    while (env.children.length > 0) env.remove(env.children[0]);
+
+    if (activeScene === 'classroom') {
+      // 🎓 HIGH-TECH ELECTRONICS CLASSROOM / LAB
+      // Polished lab floor tiles
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(36, 36),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.1 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      env.add(floor);
+
+      // Back Classroom Wall with Big Chalkboard / Whiteboard
+      const backWall = new THREE.Mesh(
+        new THREE.BoxGeometry(36, 6, 0.4),
+        new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 })
+      );
+      backWall.position.set(0, 3, -8);
+      backWall.receiveShadow = true;
+      env.add(backWall);
+
+      // Large Magnetic Whiteboard / Circuit Board
+      const boardFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(10, 3.2, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8 })
+      );
+      boardFrame.position.set(0, 3.2, -7.75);
+      env.add(boardFrame);
+
+      const whiteboard = new THREE.Mesh(
+        new THREE.PlaneGeometry(9.6, 2.9),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2 })
+      );
+      whiteboard.position.set(0, 3.2, -7.68);
+      env.add(whiteboard);
+
+      // Left & Right Classroom Walls with Windows
+      const leftWall = new THREE.Mesh(
+        new THREE.BoxGeometry(0.4, 6, 36),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 })
+      );
+      leftWall.position.set(-14, 3, 0);
+      env.add(leftWall);
+
+      // Glass Windows looking outside
+      for (let wz = -4; wz <= 4; wz += 4) {
+        const windowPane = new THREE.Mesh(
+          new THREE.BoxGeometry(0.1, 3, 3),
+          new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35, roughness: 0.1 })
+        );
+        windowPane.position.set(-13.8, 3.2, wz);
+        env.add(windowPane);
+      }
+
+      // Ceiling with Fluorescent Strip Lights
+      const ceiling = new THREE.Mesh(
+        new THREE.PlaneGeometry(36, 36),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 })
+      );
+      ceiling.rotation.x = Math.PI / 2;
+      ceiling.position.y = 6;
+      env.add(ceiling);
+
+      for (let ly of [-4, 0, 4]) {
+        const lightStrip = new THREE.Mesh(
+          new THREE.BoxGeometry(8, 0.1, 0.4),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.2 })
+        );
+        lightStrip.position.set(ly, 5.9, 0);
+        env.add(lightStrip);
+      }
+
+      // Additional Student Desks in Background
+      for (const dx of [-6, 6]) {
+        const studentDesk = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, 0.08, 1.4),
+          new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4 })
+        );
+        studentDesk.position.set(dx, 0.85, 0.4);
+        studentDesk.castShadow = true;
+        env.add(studentDesk);
+      }
+
+    } else if (activeScene === 'house') {
+      // 🏠 RESIDENTIAL ROOFTOP / TERRACE
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(40, 40),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      env.add(floor);
+
+      // Concrete Parapet perimeter
+      const wall = new THREE.Mesh(
+        new THREE.BoxGeometry(40, 1.3, 0.5),
+        new THREE.MeshStandardMaterial({ color: 0xcfd8dc, roughness: 0.8 })
+      );
+      wall.position.set(0, 0.65, -10);
+      env.add(wall);
+
+      // Water Tank on stand
+      const tank = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.2, 1.2, 2.5, 20),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.6 })
+      );
+      tank.position.set(-6, 2.5, -6);
+      tank.castShadow = true;
+      env.add(tank);
+
+      // HVAC Air Conditioner unit
+      const hvac = new THREE.Mesh(
+        new THREE.BoxGeometry(1.8, 1.2, 1.0),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.4 })
+      );
+      hvac.position.set(6, 0.6, -5);
+      hvac.castShadow = true;
+      env.add(hvac);
+
+      // City Skyline in background
+      for (let i = 0; i < 14; i++) {
+        const bh = 5 + Math.random() * 8;
+        const bldg = new THREE.Mesh(
+          new THREE.BoxGeometry(3.5, bh, 3.5),
+          new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 })
+        );
+        bldg.position.set(-20 + i * 3.0, bh / 2 - 1.5, -16 - Math.random() * 5);
+        env.add(bldg);
+      }
+
+    } else if (activeScene === 'farm') {
+      // 🌱 SMART FARM / GREENHOUSE TERRAIN
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(45, 45),
+        new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.9 }) // Lush green pasture
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      env.add(ground);
+
+      // Crop Soil Patches
+      for (let cz = -8; cz <= -3; cz += 2) {
+        const soil = new THREE.Mesh(
+          new THREE.BoxGeometry(18, 0.08, 1.2),
+          new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.95 })
+        );
+        soil.position.set(0, 0.04, cz);
+        env.add(soil);
+      }
+
+      // Wooden Perimeter Fence
+      for (let fx = -16; fx <= 16; fx += 3.2) {
+        const post = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.06, 0.06, 1.4, 8),
+          new THREE.MeshStandardMaterial({ color: 0x92400e })
+        );
+        post.position.set(fx, 0.7, -9);
+        env.add(post);
+      }
+
+      // Farm Windmill in background
+      const tower = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.4, 0.9, 12, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.8 })
+      );
+      tower.position.set(-8, 6, -14);
+      env.add(tower);
+
+      const blades = new THREE.Mesh(
+        new THREE.BoxGeometry(6, 0.2, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
+      );
+      blades.position.set(-8, 12, -13.5);
+      blades.rotation.z = 0.6;
+      env.add(blades);
+
+    } else if (activeScene === 'factory') {
+      // 🏭 INDUSTRIAL AUTOMATION FACTORY
+      const floor = new THREE.Mesh(
+        new THREE.PlaneGeometry(45, 45),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3, metalness: 0.4 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.receiveShadow = true;
+      env.add(floor);
+
+      // Yellow Warning Safety Strip around table area
+      const stripe = new THREE.Mesh(
+        new THREE.RingGeometry(2.4, 2.7, 32),
+        new THREE.MeshBasicMaterial({ color: 0xeab308, side: THREE.DoubleSide })
+      );
+      stripe.rotation.x = -Math.PI / 2;
+      stripe.position.set(0, 0.02, 0.4);
+      env.add(stripe);
+
+      // Steel Structural I-Beams (Yellow & Grey)
+      for (const cx of [-7, 7]) {
+        for (const cz of [-6, 6]) {
+          const col = new THREE.Mesh(
+            new THREE.BoxGeometry(0.5, 9, 0.5),
+            new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.8, roughness: 0.2 })
+          );
+          col.position.set(cx, 4.5, cz);
+          col.castShadow = true;
+          env.add(col);
+        }
+      }
+
+      // Overhead Air Ventilation Ducts
+      const duct = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.6, 0.6, 30, 20),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 })
+      );
+      duct.rotation.z = Math.PI / 2;
+      duct.position.set(0, 7.5, -4);
+      env.add(duct);
+
+    } else if (activeScene === 'road') {
+      // 🛣️ SMART HIGHWAY / ROADWAY
+      const asphalt = new THREE.Mesh(
+        new THREE.PlaneGeometry(45, 45),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 })
+      );
+      asphalt.rotation.x = -Math.PI / 2;
+      asphalt.receiveShadow = true;
+      env.add(asphalt);
+
+      // White Highway Lane Dividers
+      for (let rx = -18; rx <= 18; rx += 5) {
+        const line = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.5, 0.25),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(rx, 0.02, -4);
+        env.add(line);
+      }
+
+      // Solar-powered Street LED Light Poles along roadway
+      for (const lx of [-8, 0, 8]) {
+        const pole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.12, 6.5, 12),
+          new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8 })
+        );
+        pole.position.set(lx, 3.25, -6.5);
+        pole.castShadow = true;
+        env.add(pole);
+
+        const luminaire = new THREE.Mesh(
+          new THREE.BoxGeometry(0.8, 0.1, 0.4),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.5 })
+        );
+        luminaire.position.set(lx, 6.5, -6.2);
+        env.add(luminaire);
+      }
+    }
+  }, [activeScene]);
+
+  // 11. CONTINUOUS REAL-TIME ATMOSPHERE & FLOODLIGHT ENGINE
   useEffect(() => {
     if (!sceneRef.current || !sunLightRef.current || !ambientLightRef.current) return;
 
@@ -425,7 +664,6 @@ export default function ThreeCharacterWorld({
     const rain = rainRef.current;
     const sunRays = sunRaysRef.current;
 
-    // Parse timeOfDay string (e.g. "6:30 PM", "10:30 AM", "09:30 PM") into decimal 24-hr format
     let hour = 12.0;
     try {
       const parts = timeOfDay.trim().split(' ');
@@ -442,10 +680,8 @@ export default function ThreeCharacterWorld({
 
     const cloudFraction = Math.max(0, Math.min(1, clouds / 100));
 
-    // Calculate Sun's position along an arc across the sky
-    // 6:00 AM (East horizon) -> 12:00 PM (Zenith 90°) -> 6:00 PM / 18:00 (West horizon)
-    const dayProgress = (hour - 6.0) / 12.0; // 0 at 6am, 0.5 at noon, 1.0 at 6pm
-    const sunAngle = dayProgress * Math.PI; // 0 to PI
+    const dayProgress = (hour - 6.0) / 12.0;
+    const sunAngle = dayProgress * Math.PI;
     const sunRadius = 24.0;
     const sunX = -Math.cos(sunAngle) * sunRadius;
     const sunY = Math.sin(sunAngle) * sunRadius;
@@ -454,10 +690,9 @@ export default function ThreeCharacterWorld({
     const isDayTime = hour >= 5.5 && hour < 19.5;
     const isSunset = hour >= 17.0 && hour <= 19.8; // 5:00 PM to 7:45 PM (covers 6:30 PM!)
     const isSunrise = hour >= 5.0 && hour <= 7.0;
-    const isNight = hour >= 20.0 || hour < 5.0;
+    const isNight = hour >= 20.0 || hour < 5.0 || activeWeather === 'Night';
 
-    // 1. Position Sun & Moon
-    if (isDayTime) {
+    if (isDayTime && activeWeather !== 'Night') {
       sunLight.position.set(sunX, Math.max(sunY, 1.5), sunZ);
       if (sunMesh) {
         sunMesh.visible = cloudFraction < 0.85;
@@ -466,29 +701,26 @@ export default function ThreeCharacterWorld({
       if (moonMesh) moonMesh.visible = false;
       if (stars) stars.visible = false;
     } else {
-      // Night time
       if (sunMesh) sunMesh.visible = false;
       if (moonMesh) moonMesh.visible = true;
       if (stars) stars.visible = true;
     }
 
-    // 2. Sky Color & Atmospheric Fog
     let skyColor = new THREE.Color(0x38bdf8);
     let fogColor = new THREE.Color(0xbbe1fa);
 
-    if (isNight || activeWeather === 'Night') {
-      skyColor.setHex(0x020617); // Deep black night sky
+    if (isNight) {
+      skyColor.setHex(0x020617);
       fogColor.setHex(0x020617);
       sunLight.intensity = 0.0;
-      ambientLight.intensity = 0.25;
+      ambientLight.intensity = 0.35;
       ambientLight.color.setHex(0x1e293b);
       if (sunRays) sunRays.visible = false;
     } else if (isSunset || activeWeather === 'Evening') {
-      // 6:30 PM DRAMATIC SUNSET: Crimson & Golden Orange
-      skyColor.setHex(0xc2410c); // Rich burnt orange
+      skyColor.setHex(0xc2410c);
       fogColor.setHex(0x9a3412);
       sunLight.intensity = Math.max(0.4, 2.2 * (1 - cloudFraction));
-      sunLight.color.setHex(0xf97316); // Golden orange sunlight
+      sunLight.color.setHex(0xf97316);
       ambientLight.intensity = 0.85;
       ambientLight.color.setHex(0x9a3412);
       if (sunMesh) sunMesh.material.color.setHex(0xea580c);
@@ -497,14 +729,12 @@ export default function ThreeCharacterWorld({
         sunRays.children.forEach(r => r.material.color.setHex(0xf97316));
       }
     } else if (isSunrise) {
-      // Sunrise Dawn: Pinkish Amber
       skyColor.setHex(0xf472b6);
       fogColor.setHex(0xfbcfe8);
       sunLight.intensity = 1.8 * (1 - cloudFraction);
       sunLight.color.setHex(0xfde047);
       ambientLight.intensity = 0.9;
     } else {
-      // Normal Day: Clear Blue to Overcast Grey based on Cloud Slider!
       const clearSky = new THREE.Color(0x38bdf8);
       const overcastSky = new THREE.Color(0x64748b);
       skyColor.lerpColors(clearSky, overcastSky, cloudFraction);
@@ -525,24 +755,25 @@ export default function ThreeCharacterWorld({
     scene.background = skyColor;
     scene.fog.color = fogColor;
 
-    // 3. Rain Activation (Triggered if activeWeather === 'Rainy' OR clouds > 80%)
     if (rain) {
       rain.visible = activeWeather === 'Rainy' || cloudFraction > 0.8;
     }
 
-    // 4. WORKBENCH LIGHT BULBS: Turn ON automatically in Evening/Night or when dark!
-    const needsBulbs = isNight || isSunset || cloudFraction > 0.75 || activeWeather === 'Night' || activeWeather === 'Evening';
-    const lampIntensity = needsBulbs ? 3.5 : 0.0;
-    const bulbEmissive = needsBulbs ? 1.5 : 0.0;
+    // FLOODLIGHT TABLE ILLUMINATION AT NIGHT (Bright warm light directly covering tabletop!)
+    const needsLight = isNight || isSunset || cloudFraction > 0.75 || activeWeather === 'Night' || activeWeather === 'Evening';
+    const spotIntensity = needsLight ? 6.0 : 0.0;
+    const fillIntensity = needsLight ? 4.5 : 0.0;
+    const bulbGlow = needsLight ? 2.5 : 0.0;
 
-    if (lampLight1Ref.current) lampLight1Ref.current.intensity = lampIntensity;
-    if (lampLight2Ref.current) lampLight2Ref.current.intensity = lampIntensity;
-    if (lampBulb1MatRef.current) lampBulb1MatRef.current.emissiveIntensity = bulbEmissive;
-    if (lampBulb2MatRef.current) lampBulb2MatRef.current.emissiveIntensity = bulbEmissive;
+    if (tableSpotLightRef.current) tableSpotLightRef.current.intensity = spotIntensity;
+    if (tableFillLightRef.current) tableFillLightRef.current.intensity = fillIntensity;
+    tableBulbsMeshRef.current.forEach(b => {
+      b.emissiveIntensity = bulbGlow;
+    });
 
   }, [timeOfDay, clouds, sunlight, activeWeather]);
 
-  // 11. DYNAMIC COMPONENT SYNCHRONIZATION: Copy 2D Placed Components & Wires onto the 3D Table!
+  // 12. DYNAMIC COMPONENT SYNCHRONIZATION: 2D Placed Components & Wires onto Table
   useEffect(() => {
     if (!componentsGroupRef.current || !wiresGroupRef.current) return;
 
@@ -554,8 +785,7 @@ export default function ThreeCharacterWorld({
     componentsList.current = [];
 
     if (placedComponents.length === 0) {
-      // Empty Table Marker
-      const holoGeo = new THREE.BoxGeometry(2.0, 0.02, 1.0);
+      const holoGeo = new THREE.BoxGeometry(2.2, 0.02, 1.1);
       const holoMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true });
       const holo = new THREE.Mesh(holoGeo, holoMat);
       holo.position.set(0, 0.92, 0.4);
@@ -563,7 +793,7 @@ export default function ThreeCharacterWorld({
       return;
     }
 
-    // Breadboard base
+    // Breadboard
     const bbMesh = new THREE.Mesh(
       new THREE.BoxGeometry(1.6, 0.04, 0.65),
       new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
@@ -736,7 +966,7 @@ export default function ThreeCharacterWorld({
       <div className="absolute top-4 left-4 z-20 flex flex-col gap-1.5 bg-slate-900/90 backdrop-blur-md px-3.5 py-2.5 rounded-xl border border-slate-700/80 text-xs shadow-2xl text-slate-200">
         <div className="flex items-center gap-2 font-bold text-sky-400">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
-          <span>Playable Character Mode</span>
+          <span className="capitalize">{activeScene} Environment (Playable)</span>
         </div>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px] text-slate-300">
           <span><b className="text-amber-300">W, A, S, D</b> : Walk</span>
