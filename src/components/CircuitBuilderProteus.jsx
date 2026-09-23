@@ -1,7 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { 
-  Play, Trash2, RotateCw, ZoomIn, ZoomOut, Maximize2, Zap, 
-  Info, Cpu, AlertCircle, CheckCircle, ArrowRight, CornerDownRight 
+  Play, Trash2, RotateCw, Cpu, CheckCircle2, ArrowRight
 } from 'lucide-react';
 
 export const COMPONENT_CATALOG = [
@@ -75,21 +74,20 @@ export default function CircuitBuilderProteus({
   setPlacedComponents,
   wires,
   setWires,
-  onExecuteIn3D
+  onExecuteIn3D,
+  activeCategory,
+  setActiveCategory
 }) {
   const [selectedCompId, setSelectedCompId] = useState(null);
   const [wiringStart, setWiringStart] = useState(null);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
-  const [activeCategory, setActiveCategory] = useState('All');
-  const [zoom, setZoom] = useState(1);
   const [draggedComp, setDraggedComp] = useState(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
 
   const canvasRef = useRef(null);
 
-  // Clear all components and wires
   const handleClear = () => {
-    if (window.confirm('Clear entire schematic canvas?')) {
+    if (window.confirm('Clear all placed components?')) {
       setPlacedComponents([]);
       setWires([]);
       setSelectedCompId(null);
@@ -97,7 +95,6 @@ export default function CircuitBuilderProteus({
     }
   };
 
-  // Add component to canvas
   const handleAddComponent = (catalogItem) => {
     const id = `${catalogItem.type}_${Date.now()}`;
     const newComponent = {
@@ -106,8 +103,8 @@ export default function CircuitBuilderProteus({
       label: catalogItem.label,
       category: catalogItem.category,
       pins: catalogItem.pins,
-      x: 100 + (placedComponents.length % 5) * 50,
-      y: 80 + (placedComponents.length % 5) * 40,
+      x: 60 + (placedComponents.length % 4) * 60,
+      y: 60 + (placedComponents.length % 4) * 40,
       rotation: 0,
       val: catalogItem.val || ''
     };
@@ -115,7 +112,6 @@ export default function CircuitBuilderProteus({
     setSelectedCompId(id);
   };
 
-  // Handle pin click to start / complete orthogonal wiring
   const handlePinClick = (compId, pinId, pinX, pinY, e) => {
     e.stopPropagation();
     const comp = placedComponents.find((c) => c.id === compId);
@@ -125,10 +121,8 @@ export default function CircuitBuilderProteus({
     const absY = comp.y + pinY;
 
     if (!wiringStart) {
-      // Start wire
       setWiringStart({ compId, pinId, x: absX, y: absY });
     } else {
-      // Finish wire if different component or pin
       if (wiringStart.compId !== compId || wiringStart.pinId !== pinId) {
         const newWire = {
           id: `wire_${Date.now()}`,
@@ -136,7 +130,7 @@ export default function CircuitBuilderProteus({
           fromPin: wiringStart.pinId,
           toComp: compId,
           toPin: pinId,
-          color: '#22c55e' // Proteus green net
+          color: '#22c55e'
         };
         setWires((prev) => [...prev, newWire]);
       }
@@ -144,19 +138,17 @@ export default function CircuitBuilderProteus({
     }
   };
 
-  // Canvas Mouse Move for dragging components & rubberbanding wires
   const handleCanvasMouseMove = (e) => {
     if (!canvasRef.current) return;
     const rect = canvasRef.current.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / zoom;
-    const y = (e.clientY - rect.top) / zoom;
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
     setMousePos({ x, y });
 
     if (draggedComp) {
       setPlacedComponents((prev) =>
         prev.map((c) => {
           if (c.id === draggedComp) {
-            // Snap to 10px Proteus grid
             const snappedX = Math.round((x - dragOffset.x) / 10) * 10;
             const snappedY = Math.round((y - dragOffset.y) / 10) * 10;
             return { ...c, x: Math.max(10, snappedX), y: Math.max(10, snappedY) };
@@ -171,7 +163,6 @@ export default function CircuitBuilderProteus({
     setDraggedComp(null);
   };
 
-  // Rotate selected component by 90 deg
   const handleRotate = () => {
     if (!selectedCompId) return;
     setPlacedComponents((prev) =>
@@ -179,7 +170,6 @@ export default function CircuitBuilderProteus({
     );
   };
 
-  // Delete selected component and its attached wires
   const handleDelete = () => {
     if (!selectedCompId) return;
     setPlacedComponents((prev) => prev.filter((c) => c.id !== selectedCompId));
@@ -187,17 +177,16 @@ export default function CircuitBuilderProteus({
     setSelectedCompId(null);
   };
 
-  // Quick Starter Preset (Load when user wants reference)
   const handleLoadSolarSample = () => {
     const p1 = COMPONENT_CATALOG.find(c => c.type === 'solar');
     const p2 = COMPONENT_CATALOG.find(c => c.type === 'controller');
     const p3 = COMPONENT_CATALOG.find(c => c.type === 'led');
     const p4 = COMPONENT_CATALOG.find(c => c.type === 'multimeter');
 
-    const c1 = { id: 'sol_1', type: p1.type, label: p1.label, category: p1.category, pins: p1.pins, x: 60, y: 120, rotation: 0 };
-    const c2 = { id: 'ctrl_1', type: p2.type, label: p2.label, category: p2.category, pins: p2.pins, x: 260, y: 110, rotation: 0 };
-    const c3 = { id: 'led_1', type: p3.type, label: p3.label, category: p3.category, pins: p3.pins, x: 480, y: 125, rotation: 0 };
-    const c4 = { id: 'm_1', type: p4.type, label: p4.label, category: p4.category, pins: p4.pins, x: 620, y: 90, rotation: 0 };
+    const c1 = { id: 'sol_1', type: p1.type, label: p1.label, category: p1.category, pins: p1.pins, x: 50, y: 90, rotation: 0 };
+    const c2 = { id: 'ctrl_1', type: p2.type, label: p2.label, category: p2.category, pins: p2.pins, x: 230, y: 90, rotation: 0 };
+    const c3 = { id: 'led_1', type: p3.type, label: p3.label, category: p3.category, pins: p3.pins, x: 420, y: 100, rotation: 0 };
+    const c4 = { id: 'm_1', type: p4.type, label: p4.label, category: p4.category, pins: p4.pins, x: 550, y: 70, rotation: 0 };
 
     setPlacedComponents([c1, c2, c3, c4]);
     setWires([
@@ -211,64 +200,81 @@ export default function CircuitBuilderProteus({
   };
 
   const categories = ['All', 'Passives', 'Semiconductors', 'Power', 'Sensors', 'Actuators', 'Instruments', 'Microcontrollers'];
-  const filteredCatalog = COMPONENT_CATALOG.filter(c => activeCategory === 'All' || c.category === activeCategory);
+  const filteredCatalog = COMPONENT_CATALOG.filter(c => !activeCategory || activeCategory === 'All' || c.category === activeCategory);
 
   return (
     <div className="w-full h-full flex flex-col bg-[#141923] text-slate-200 select-none overflow-hidden font-mono">
+      {/* ── Single Compact Action Bar ── */}
+      <div className="h-10 shrink-0 bg-[#1a2235] border-b border-[#2d3a54] px-3 flex items-center justify-between text-xs overflow-hidden">
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="w-2 h-2 rounded-sm bg-sky-400 shrink-0" />
+          <span className="font-bold text-sky-400 shrink-0 text-xs">PROTEUS ISIS SCHEMATIC</span>
+          <div className="hidden sm:flex items-center gap-1.5 text-[10px] text-slate-400 bg-[#10141f] px-2 py-0.5 rounded border border-[#2d3a54]">
+            <span>Netlist: <b className="text-emerald-400">{wires.length}</b></span>
+            <span>|</span>
+            <span>Parts: <b className="text-amber-400">{placedComponents.length}</b></span>
+          </div>
+        </div>
 
-      {/* ── Proteus Toolbar Row 1: Title + Stats ── */}
-      <div className="h-9 shrink-0 bg-[#1a2235] border-b border-[#2d3a54] px-3 flex items-center gap-3 text-xs">
-        <span className="w-2 h-2 rounded-sm bg-sky-400 shrink-0" />
-        <span className="font-bold text-sky-400 shrink-0">PROTEUS ISIS SCHEMATIC CAPTURE</span>
-        <div className="flex items-center gap-2 text-[11px] text-slate-400 bg-[#10141f] px-2 py-0.5 rounded border border-[#2d3a54] shrink-0">
-          <span>Netlist: <b className="text-emerald-400">{wires.length} Wires</b></span>
-          <span className="mx-0.5">|</span>
-          <span>Parts: <b className="text-amber-400">{placedComponents.length} Devices</b></span>
+        {/* Toolbar Controls */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            onClick={handleRotate}
+            disabled={!selectedCompId}
+            className="flex items-center gap-1 px-2 py-1 bg-[#253046] hover:bg-[#32415e] disabled:opacity-40 text-slate-200 rounded border border-[#3b4c6e] text-[11px]"
+          >
+            <RotateCw className="w-3 h-3" />
+            <span>Rotate</span>
+          </button>
+          <button
+            onClick={handleDelete}
+            disabled={!selectedCompId}
+            className="flex items-center gap-1 px-2 py-1 bg-rose-950/60 hover:bg-rose-900/80 disabled:opacity-40 text-rose-300 rounded border border-rose-800 text-[11px]"
+          >
+            <Trash2 className="w-3 h-3" />
+            <span>Delete</span>
+          </button>
+          <button
+            onClick={handleClear}
+            className="px-2 py-1 bg-[#253046] hover:bg-[#32415e] text-slate-300 rounded border border-[#3b4c6e] text-[11px]"
+          >
+            Clear
+          </button>
+          <button
+            onClick={handleLoadSolarSample}
+            className="px-2 py-1 bg-[#253046] hover:bg-[#32415e] text-amber-300 rounded border border-[#3b4c6e] text-[11px]"
+          >
+            Sample
+          </button>
+
+          {/* Prominent Execute Button */}
+          <button
+            onClick={onExecuteIn3D}
+            className="flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs rounded shadow transition active:scale-95 ml-1"
+          >
+            <Play className="w-3.5 h-3.5 fill-current" />
+            <span>EXECUTE IN 3D →</span>
+          </button>
         </div>
       </div>
 
-      {/* ── Proteus Toolbar Row 2: Action Buttons ── */}
-      <div className="h-9 shrink-0 bg-[#1e2638] border-b border-[#2d3a54] px-3 flex items-center gap-2 text-xs">
-        <button onClick={handleRotate} disabled={!selectedCompId}
-          className="shrink-0 flex items-center gap-1 px-2.5 py-1 bg-[#253046] hover:bg-[#32415e] disabled:opacity-40 text-slate-200 rounded border border-[#3b4c6e]">
-          <RotateCw className="w-3.5 h-3.5" /><span>Rotate</span>
-        </button>
-        <button onClick={handleDelete} disabled={!selectedCompId}
-          className="shrink-0 flex items-center gap-1 px-2.5 py-1 bg-rose-950/60 hover:bg-rose-900/80 disabled:opacity-40 text-rose-300 rounded border border-rose-800">
-          <Trash2 className="w-3.5 h-3.5" /><span>Delete</span>
-        </button>
-        <button onClick={handleClear}
-          className="shrink-0 px-2.5 py-1 bg-[#253046] hover:bg-[#32415e] text-slate-300 rounded border border-[#3b4c6e]">
-          Clear
-        </button>
-        <button onClick={handleLoadSolarSample}
-          className="shrink-0 px-2.5 py-1 bg-[#253046] hover:bg-[#32415e] text-amber-300 rounded border border-[#3b4c6e]">
-          Load Solar Sample
-        </button>
-        <div className="flex-1 min-w-0" />
-        <button onClick={onExecuteIn3D}
-          className="shrink-0 flex items-center gap-2 px-4 py-1 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold rounded shadow-lg shadow-emerald-500/20 active:scale-95 transition">
-          <Play className="w-3.5 h-3.5 fill-current" />
-          <span>EXECUTE IN 3D WORLD →</span>
-        </button>
-      </div>
-
-      {/* ── Main Split: Left Device Library | Right Schematic Canvas ── */}
+      {/* ── Main Split: Left Catalog | Right Blueprint Canvas ── */}
       <div className="flex-1 flex overflow-hidden min-h-0">
-        {/* Left Component Library Drawer (Proteus Device Selector) */}
-        <div className="w-64 bg-[#182030] border-r border-[#2d3a54] flex flex-col">
-          <div className="p-2 bg-[#1b2436] border-b border-[#2d3a54] text-[11px] font-bold text-slate-300">
-            DEVICE SELECTOR / LIBRARIES
+        {/* Left Component Library Drawer (w-56 shrink-0) */}
+        <div className="w-56 shrink-0 bg-[#182030] border-r border-[#2d3a54] flex flex-col overflow-hidden">
+          <div className="p-2 bg-[#1b2436] border-b border-[#2d3a54] text-[10px] font-bold text-slate-300 flex justify-between items-center">
+            <span>DEVICE LIBRARIES</span>
+            <span className="text-sky-400">{filteredCatalog.length} Parts</span>
           </div>
 
           {/* Category Filter Pills */}
-          <div className="p-1.5 border-b border-[#2d3a54] flex flex-wrap gap-1 bg-[#10141f]">
+          <div className="p-1 border-b border-[#2d3a54] flex flex-wrap gap-1 bg-[#10141f] shrink-0">
             {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
-                className={`px-1.5 py-0.5 text-[10px] rounded transition ${
-                  activeCategory === cat ? 'bg-sky-600 text-white font-bold' : 'text-slate-400 hover:text-slate-200'
+                className={`px-1.5 py-0.5 text-[9px] rounded transition ${
+                  (activeCategory || 'All') === cat ? 'bg-sky-600 text-white font-bold' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 {cat}
@@ -277,62 +283,58 @@ export default function CircuitBuilderProteus({
           </div>
 
           {/* Component List */}
-          <div className="flex-1 overflow-y-auto p-1.5 space-y-1">
+          <div className="flex-1 overflow-y-auto p-1 space-y-1">
             {filteredCatalog.map((item) => (
               <div
                 key={item.type}
                 onClick={() => handleAddComponent(item)}
-                className="p-2 rounded bg-[#101522] hover:bg-[#253046] border border-[#232c40] hover:border-sky-500/60 cursor-pointer transition group"
+                className="p-1.5 rounded bg-[#101522] hover:bg-[#253046] border border-[#232c40] hover:border-sky-500/60 cursor-pointer transition group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-xs text-sky-300 group-hover:text-white">{item.label}</span>
-                  <span className="text-[9px] bg-[#1e2638] px-1 py-0.2 rounded text-slate-400">{item.pins.length}P</span>
+                  <span className="font-bold text-[11px] text-sky-300 group-hover:text-white truncate">{item.label}</span>
+                  <span className="text-[8px] bg-[#1e2638] px-1 py-0.2 rounded text-slate-400">{item.pins.length}P</span>
                 </div>
-                <div className="text-[10px] text-slate-500 font-sans mt-0.5 flex justify-between">
+                <div className="text-[9px] text-slate-500 font-sans mt-0.5 flex justify-between">
                   <span>{item.category}</span>
-                  <span className="text-emerald-400 group-hover:underline">+ Add Part</span>
+                  <span className="text-emerald-400 group-hover:underline">+ Add</span>
                 </div>
               </div>
             ))}
           </div>
 
-          {/* Pin Legend Info */}
-          <div className="p-2.5 bg-[#10141f] border-t border-[#2d3a54] text-[10px] text-slate-400 font-sans">
-            <div className="font-bold text-slate-300 font-mono mb-1">Wiring Instructions:</div>
-            <div>• Click on any pin terminal (red dot)</div>
-            <div>• Move mouse to target pin & click to connect net</div>
-            <div>• Drag parts to arrange schematic layout</div>
+          {/* Instructions */}
+          <div className="p-2 bg-[#10141f] border-t border-[#2d3a54] text-[9px] text-slate-400 font-sans shrink-0">
+            <div>• Click pin (red dot) to wire</div>
+            <div>• Drag parts to arrange</div>
           </div>
         </div>
 
-        {/* Right Proteus Canvas Grid */}
+        {/* Right Proteus Canvas Grid (flex-1 min-w-0 overflow-hidden) */}
         <div
           ref={canvasRef}
           onMouseMove={handleCanvasMouseMove}
           onMouseUp={handleCanvasMouseUp}
           onClick={() => { setSelectedCompId(null); setWiringStart(null); }}
-          className="flex-1 relative overflow-hidden bg-[#10141f] cursor-crosshair"
+          className="flex-1 min-w-0 relative overflow-hidden bg-[#10141f] cursor-crosshair"
           style={{
             backgroundImage: `
               radial-gradient(circle, #384b6e 1px, transparent 1px),
               linear-gradient(to right, rgba(45, 58, 84, 0.2) 1px, transparent 1px),
               linear-gradient(to bottom, rgba(45, 58, 84, 0.2) 1px, transparent 1px)
             `,
-            backgroundSize: '20px 20px, 100px 100px, 100px 100px',
-            transform: `scale(${zoom})`,
-            transformOrigin: '0 0'
+            backgroundSize: '20px 20px, 100px 100px, 100px 100px'
           }}
         >
           {/* Canvas Title Watermark */}
-          <div className="absolute top-3 left-4 text-[#2d3a54] font-mono text-sm font-bold pointer-events-none select-none">
-            PROTEUS SCHEMATIC WORKBENCH • SHEET 1 (A4)
+          <div className="absolute top-2 left-3 text-[#2d3a54] font-mono text-xs font-bold pointer-events-none select-none">
+            PROTEUS SCHEMATIC WORKBENCH • SHEET 1
           </div>
 
           {/* Render All Components */}
           {placedComponents.map((comp) => {
             const isSelected = selectedCompId === comp.id;
-            const w = comp.pins.length > 4 ? 150 : 100;
-            const h = comp.pins.length > 4 ? 90 : 50;
+            const w = comp.pins.length > 4 ? 140 : 95;
+            const h = comp.pins.length > 4 ? 85 : 45;
 
             return (
               <div
@@ -343,8 +345,8 @@ export default function CircuitBuilderProteus({
                   setDraggedComp(comp.id);
                   const rect = canvasRef.current.getBoundingClientRect();
                   setDragOffset({
-                    x: (e.clientX - rect.left) / zoom - comp.x,
-                    y: (e.clientY - rect.top) / zoom - comp.y
+                    x: e.clientX - rect.left - comp.x,
+                    y: e.clientY - rect.top - comp.y
                   });
                 }}
                 className={`absolute rounded transition-shadow select-none ${
@@ -361,13 +363,13 @@ export default function CircuitBuilderProteus({
                 }}
               >
                 {/* Component Label Header */}
-                <div className="px-1.5 py-0.5 bg-[#253247] border-b border-[#3b4c6e] text-[10px] font-bold text-sky-200 truncate flex justify-between items-center">
-                  <span>{comp.label}</span>
-                  {comp.val && <span className="text-amber-300 font-mono">{comp.val}</span>}
+                <div className="px-1.5 py-0.5 bg-[#253247] border-b border-[#3b4c6e] text-[9px] font-bold text-sky-200 truncate flex justify-between items-center">
+                  <span className="truncate">{comp.label}</span>
+                  {comp.val && <span className="text-amber-300 font-mono text-[8px]">{comp.val}</span>}
                 </div>
 
-                {/* Body Schematic Symbol / Identifier */}
-                <div className="flex-1 flex items-center justify-center p-1 text-slate-400 text-[10px] font-bold uppercase tracking-wider">
+                {/* Body Schematic Symbol */}
+                <div className="flex-1 flex items-center justify-center p-1 text-slate-400 text-[9px] font-bold uppercase tracking-wider">
                   {comp.type === 'resistor' && '—[ R ]—'}
                   {comp.type === 'capacitor' && '—||—'}
                   {comp.type === 'transistor_npn' && 'NPN ⇥'}
@@ -390,7 +392,6 @@ export default function CircuitBuilderProteus({
                     style={{ left: `${pin.x - 5}px`, top: `${pin.y - 5}px` }}
                     title={`Pin: ${pin.name}`}
                   >
-                    {/* Terminal Red Dot */}
                     <div className="w-2.5 h-2.5 rounded-full bg-rose-500 border border-white hover:bg-emerald-400 hover:scale-150 transition-transform cursor-pointer shadow" />
                     <span className="absolute -top-3 left-3 text-[8px] bg-black/80 px-1 rounded text-slate-300 opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-30">
                       {pin.name}
@@ -417,13 +418,11 @@ export default function CircuitBuilderProteus({
               const x2 = toComp.x + toPin.x;
               const y2 = toComp.y + toPin.y;
 
-              // Orthogonal Manhattan step (horizontal then vertical)
               const midX = (x1 + x2) / 2;
               const pathD = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
 
               return (
                 <g key={wire.id}>
-                  {/* Proteus Green Net Trace */}
                   <path
                     d={pathD}
                     fill="none"
@@ -431,7 +430,6 @@ export default function CircuitBuilderProteus({
                     strokeWidth="2"
                     strokeLinecap="square"
                   />
-                  {/* Terminal Node Junction Dots */}
                   <circle cx={x1} cy={y1} r="3" fill="#22c55e" />
                   <circle cx={x2} cy={y2} r="3" fill="#22c55e" />
                 </g>
@@ -452,13 +450,13 @@ export default function CircuitBuilderProteus({
             )}
           </svg>
 
-          {/* Empty Canvas Friendly Call-to-action */}
+          {/* Empty Sheet Placeholder */}
           {placedComponents.length === 0 && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-500 pointer-events-none">
-              <Cpu className="w-12 h-12 mb-3 text-[#2d3a54]" />
-              <h3 className="text-base font-bold text-slate-400">Blank Schematic Sheet</h3>
-              <p className="text-xs max-w-sm text-center mt-1 text-slate-500 font-sans">
-                Click any component on the left library to place it on the board, or click "Load Solar Sample" above. Connect pins with wires, then click "EXECUTE IN 3D WORLD"!
+            <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-500 pointer-events-none p-4">
+              <Cpu className="w-10 h-10 mb-2 text-[#2d3a54]" />
+              <h3 className="text-sm font-bold text-slate-400">Blank Schematic Sheet</h3>
+              <p className="text-[11px] max-w-xs text-center mt-1 text-slate-500 font-sans">
+                Click any part in the library to place it, or click "Sample" above. Connect pins with wires, then click "EXECUTE IN 3D"!
               </p>
             </div>
           )}
