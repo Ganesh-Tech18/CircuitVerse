@@ -1,25 +1,26 @@
 import React from 'react';
-import { Play, RotateCcw, Camera, Sun, Cloud, Moon, CloudRain, Sunset } from 'lucide-react';
+import { Sun, Cloud, Sunset, CloudRain, Moon, Play, RotateCcw, Camera, Printer } from 'lucide-react';
 
 export default function BottomToolbar({
-  activeWeather,
+  activeWeather = 'Sunny',
   setActiveWeather,
-  isRunning,
+  isRunning = true,
   setIsRunning,
   onReset,
-  onScreenshot
+  onScreenshot,
+  onOpenPrintModal
 }) {
   const weatherPresets = [
-    { id: 'Sunny', label: 'Sunny', icon: Sun, bg: 'from-amber-600/40 to-yellow-500/20' },
-    { id: 'Cloudy', label: 'Cloudy', icon: Cloud, bg: 'from-slate-600/40 to-sky-700/20' },
-    { id: 'Evening', label: 'Evening', icon: Sunset, bg: 'from-orange-700/40 to-rose-900/20' },
-    { id: 'Rainy', label: 'Rainy', icon: CloudRain, bg: 'from-blue-900/40 to-slate-900/20' },
-    { id: 'Night', label: 'Night', icon: Moon, bg: 'from-indigo-950/60 to-purple-950/20' },
+    { id: 'Sunny', label: 'Sunny', icon: Sun },
+    { id: 'Cloudy', label: 'Cloudy', icon: Cloud },
+    { id: 'Evening', label: 'Evening', icon: Sunset },
+    { id: 'Rainy', label: 'Rainy', icon: CloudRain },
+    { id: 'Night', label: 'Night', icon: Moon },
   ];
 
   return (
     <div className="absolute bottom-4 left-4 right-4 z-30 flex items-end justify-between gap-3 select-none pointer-events-auto flex-wrap">
-      {/* Weather Preset Cards (Matches Bottom-Left of Screenshot) */}
+      {/* Weather Preset Cards */}
       <div className="flex items-center gap-2 bg-slate-900/85 backdrop-blur-md p-1.5 rounded-2xl border border-slate-700/70 shadow-2xl">
         {weatherPresets.map((w) => {
           const Icon = w.icon;
@@ -35,24 +36,24 @@ export default function BottomToolbar({
               }`}
             >
               <Icon className="w-4 h-4 mb-0.5 group-hover:scale-110 transition-transform" />
-              <span className="text-[10px] font-medium">{w.label}</span>
+              <span className="text-[11px] font-semibold">{w.label}</span>
             </button>
           );
         })}
       </div>
 
-      {/* Action Buttons: Run Simulation, Reset, Screenshot (Matches Bottom-Center of Screenshot) */}
-      <div className="flex items-center gap-3 bg-slate-900/85 backdrop-blur-md px-4 py-2 rounded-2xl border border-slate-700/70 shadow-2xl">
+      {/* Play / Pause, Reset, Screenshot, Print Guide */}
+      <div className="flex items-center gap-2.5 bg-slate-900/85 backdrop-blur-md px-4 py-2 rounded-2xl border border-slate-700/70 shadow-2xl">
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs shadow-lg transition active:scale-95 ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl font-bold text-xs shadow-lg transition active:scale-95 ${
             isRunning
               ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-500/20'
               : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
           }`}
         >
           <Play className={`w-3.5 h-3.5 ${isRunning ? 'fill-current' : ''}`} />
-          <span>{isRunning ? 'Simulation Running' : 'Run Simulation'}</span>
+          <span>{isRunning ? 'Running' : 'Run'}</span>
         </button>
 
         <button
@@ -64,11 +65,20 @@ export default function BottomToolbar({
         </button>
 
         <button
+          onClick={onOpenPrintModal}
+          className="flex items-center gap-1.5 px-3 py-2 bg-sky-950/80 hover:bg-sky-900 text-sky-300 rounded-xl text-xs font-semibold border border-sky-700/60 transition active:scale-95 shadow"
+          title="Print Real-Life Breadboard Connection Guide & Pinouts"
+        >
+          <Printer className="w-3.5 h-3.5 text-sky-400" />
+          <span>Print Guide</span>
+        </button>
+
+        <button
           onClick={onScreenshot}
           className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold border border-slate-700 transition active:scale-95"
         >
           <Camera className="w-3.5 h-3.5" />
-          <span>Screenshot</span>
+          <span>Capture</span>
         </button>
       </div>
     </div>

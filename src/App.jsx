@@ -4,10 +4,11 @@ import ThreeCharacterWorld from './components/ThreeCharacterWorld';
 import CodeCompilerView from './components/CodeCompilerView';
 import EnvironmentFloatingHUD from './components/EnvironmentFloatingHUD';
 import BottomToolbar from './components/BottomToolbar';
+import PrintWiringGuideModal from './components/PrintWiringGuideModal';
 import { 
   GraduationCap, Home, Sprout, Factory, Navigation, 
   MousePointer, Cpu, Radio, Cog, Gauge, Activity, SunMedium, Code, 
-  Layers, Box, Sun, Cloud, MapPin, Zap, Settings 
+  Layers, Box, Sun, Cloud, MapPin, Zap, Settings, Printer 
 } from 'lucide-react';
 
 export default function App() {
@@ -16,6 +17,7 @@ export default function App() {
   const [activeScene, setActiveScene] = useState('classroom'); // Default to Classroom Lab!
   const [activeCategory, setActiveCategory] = useState('All');
   const [activeTool, setActiveTool] = useState('select');
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
 
   // Environmental Parameters
   const [sunlight, setSunlight] = useState(800);
@@ -271,6 +273,7 @@ export default function App() {
                 onExecuteIn3D={() => { setActiveMode('world3d'); setActiveTool('environment'); }}
                 activeCategory={activeCategory}
                 setActiveCategory={setActiveCategory}
+                onOpenPrintModal={() => setIsPrintModalOpen(true)}
               />
             </div>
           )}
@@ -311,6 +314,7 @@ export default function App() {
                 setIsRunning={setIsRunning}
                 onReset={handleReset}
                 onScreenshot={handleScreenshot}
+                onOpenPrintModal={() => setIsPrintModalOpen(true)}
               />
             </div>
           )}
@@ -323,6 +327,14 @@ export default function App() {
           )}
         </main>
       </div>
+
+      {/* Real-Life Hardware Connection Guide & Printable Manual Modal */}
+      <PrintWiringGuideModal
+        isOpen={isPrintModalOpen}
+        onClose={() => setIsPrintModalOpen(false)}
+        placedComponents={placedComponents}
+        wires={wires}
+      />
     </div>
   );
 }

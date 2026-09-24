@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { 
-  Play, Trash2, RotateCw, Cpu, CheckCircle2, ArrowRight
+  Play, Trash2, RotateCw, Cpu, CheckCircle2, ArrowRight, Printer
 } from 'lucide-react';
 
 export const COMPONENT_CATALOG = [
@@ -76,7 +76,8 @@ export default function CircuitBuilderProteus({
   setWires,
   onExecuteIn3D,
   activeCategory,
-  setActiveCategory
+  setActiveCategory,
+  onOpenPrintModal
 }) {
   const [selectedCompId, setSelectedCompId] = useState(null);
   const [wiringStart, setWiringStart] = useState(null);
@@ -245,6 +246,14 @@ export default function CircuitBuilderProteus({
             className="px-2 py-1 bg-[#253046] hover:bg-[#32415e] text-amber-300 rounded border border-[#3b4c6e] text-[11px]"
           >
             Sample
+          </button>
+          <button
+            onClick={onOpenPrintModal}
+            className="flex items-center gap-1 px-2.5 py-1 bg-sky-950/80 hover:bg-sky-900 text-sky-300 rounded border border-sky-700/60 text-[11px] shadow transition active:scale-95"
+            title="Print Real-Life Breadboard Connection Manual & Pinouts"
+          >
+            <Printer className="w-3 h-3 text-sky-400" />
+            <span>Print Guide</span>
           </button>
 
           {/* Prominent Execute Button */}
