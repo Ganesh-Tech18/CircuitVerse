@@ -5,7 +5,7 @@ import CodeCompilerView from './components/CodeCompilerView';
 import EnvironmentFloatingHUD from './components/EnvironmentFloatingHUD';
 import BottomToolbar from './components/BottomToolbar';
 import { 
-  Home, Sprout, Factory, Navigation, 
+  GraduationCap, Home, Sprout, Factory, Navigation, 
   MousePointer, Cpu, Radio, Cog, Gauge, Activity, SunMedium, Code, 
   Layers, Box, Sun, Cloud, MapPin, Zap, Settings 
 } from 'lucide-react';
@@ -13,9 +13,9 @@ import {
 export default function App() {
   // Mode: 'proteus' (2D schematic) | 'world3d' (3D FPP world) | 'code' (Arduino Compiler)
   const [activeMode, setActiveMode] = useState('proteus');
-  const [activeScene, setActiveScene] = useState('house');
+  const [activeScene, setActiveScene] = useState('classroom'); // Default to Classroom Lab!
   const [activeCategory, setActiveCategory] = useState('All');
-  const [activeTool, setActiveTool] = useState('select'); // Dedicated state to fix left toolbar highlight bug!
+  const [activeTool, setActiveTool] = useState('select');
 
   // Environmental Parameters
   const [sunlight, setSunlight] = useState(800);
@@ -84,7 +84,6 @@ export default function App() {
     alert('📸 Screenshot captured! Saved to report.');
   };
 
-  // Left tools list with direct dedicated state updates
   const leftTools = [
     { 
       id: 'select', 
@@ -153,9 +152,10 @@ export default function App() {
           </div>
         </div>
 
-        {/* Location Selectors */}
+        {/* Location Selectors (Classroom, House, Farm, Factory, Road) */}
         <div className="hidden lg:flex items-center gap-1 bg-[#090d16] p-0.5 rounded-lg border border-[#1e273a]">
           {[
+            { id: 'classroom', label: 'Classroom', icon: GraduationCap },
             { id: 'house', label: 'House', icon: Home },
             { id: 'farm', label: 'Farm', icon: Sprout },
             { id: 'factory', label: 'Factory', icon: Factory },
@@ -166,12 +166,12 @@ export default function App() {
             return (
               <button
                 key={loc.id}
-                onClick={() => setActiveScene(loc.id)}
+                onClick={() => { setActiveScene(loc.id); setActiveMode('world3d'); }}
                 className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs transition ${
                   isActive ? 'bg-[#1e273a] text-sky-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Icon className="w-3 h-3" />
+                <Icon className="w-3.5 h-3.5" />
                 <span>{loc.label}</span>
               </button>
             );
@@ -279,6 +279,7 @@ export default function App() {
           {activeMode === 'world3d' && (
             <div className="w-full h-full relative overflow-hidden">
               <ThreeCharacterWorld
+                activeScene={activeScene}
                 sunlight={sunlight}
                 temperature={temperature}
                 clouds={clouds}
