@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Move, Eye, Sparkles, X, CheckCircle, Info, Zap, Moon, Sun, CloudRain } from 'lucide-react';
+import { generateProceduralTabletopSnapshot } from '../utils/tabletopSnapshotGenerator';
 
 export default function ThreeCharacterWorld({
   activeScene = 'classroom', // 'classroom' | 'house' | 'farm' | 'factory' | 'road'
@@ -12,11 +13,13 @@ export default function ThreeCharacterWorld({
   voltage = 4.98,
   current = 0.48,
   power = 2.50,
+  isRunning = true,
   placedComponents = [],
   wires = []
 }) {
   const mountRef = useRef(null);
   const [interactTarget, setInteractTarget] = useState(null);
+  const interactTargetRef = useRef(null);
   const [activeModal, setActiveModal] = useState(null);
 
   // Scene references
@@ -96,27 +99,41 @@ export default function ThreeCharacterWorld({
 
     // Tabletop Camera Snapshot function (Angles directly onto the laboratory benchtop)
     const captureTabletopPhoto = () => {
-      if (!renderer || !scene) return null;
       try {
-        const renW = renderer.domElement.width || 1280;
-        const renH = renderer.domElement.height || 720;
-        const tableCam = new THREE.PerspectiveCamera(40, renW / renH, 0.1, 100);
-        // Positioned 2.3m up, angled 45 degrees downward at the workbench center
-        tableCam.position.set(0, 2.35, 1.95);
-        tableCam.lookAt(0, 0.88, 0.35);
+        if (renderer && scene) {
+          const renW = renderer.domElement.width || 1280;
+          const renH = renderer.domElement.height || 720;
+          const tableCam = new THREE.PerspectiveCamera(40, renW / renH, 0.1, 100);
+          // Positioned 2.35m up, angled 45 degrees downward at the workbench center
+          tableCam.position.set(0, 2.35, 1.95);
+          tableCam.lookAt(0, 0.88, 0.35);
 
-        renderer.render(scene, tableCam);
-        const dataUrl = renderer.domElement.toDataURL('image/jpeg', 0.95);
+          renderer.render(scene, tableCam);
+          const dataUrl = renderer.domElement.toDataURL('image/jpeg', 0.95);
 
-        // Immediately restore eye camera
-        if (camera) {
-          renderer.render(scene, camera);
+          // Immediately restore eye camera
+          if (camera) {
+            renderer.render(scene, camera);
+          }
+          if (dataUrl && dataUrl.length > 500) {
+            return dataUrl;
+          }
         }
-        return dataUrl;
       } catch (err) {
-        console.error('Error capturing 3D tabletop photo:', err);
-        return null;
+        console.warn('WebGL capture error, falling back to procedural snapshot:', err);
       }
+      return generateProceduralTabletopSnapshot({
+        placedComponents,
+        wires,
+        activeScene,
+        activeWeather,
+        voltage,
+        current,
+        power,
+        sunlight,
+        temperature,
+        isRunning
+      });
     };
     window.__capture3DTabletopSnapshot = captureTabletopPhoto;
 
@@ -300,7 +317,12 @@ export default function ThreeCharacterWorld({
         }
       }
       if (k === 'c') player.current.height = 0.9;
-      if (k === 'e' && interactTarget) setActiveModal(interactTarget);
+      if ((k === 'e' || e.key === 'E') && interactTargetRef.current) {
+        setActiveModal(interactTargetRef.current);
+      }
+      if (k === 'escape') {
+        setActiveModal(null);
+      }
     };
 
     const onKeyUp = (e) => {
@@ -393,6 +415,7 @@ export default function ThreeCharacterWorld({
           minDist = dist;
         }
       }
+      interactTargetRef.current = closest;
       setInteractTarget(closest);
 
       renderer.render(scene, camera);
@@ -889,9 +912,31 @@ export default function ThreeCharacterWorld({
         mBody.castShadow = true;
         mGroup.add(mBody);
 
+        // Digital Multimeter LCD Display with live reading
+        const canvas = document.createElement('canvas');
+        canvas.width = 256;
+        canvas.height = 128;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#022c22';
+        ctx.fillRect(0, 0, 256, 128);
+        ctx.strokeStyle = '#065f46';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(4, 4, 248, 120);
+
+        ctx.fillStyle = isRunning ? '#34d399' : '#059669';
+        ctx.font = 'bold 50px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isRunning ? `${voltage.toFixed(2)} V` : '0.00 V', 128, 55);
+
+        ctx.fillStyle = '#a7f3d0';
+        ctx.font = '18px monospace';
+        ctx.fillText(isRunning ? 'DC READING • RUN' : 'STANDBY • OFF', 128, 98);
+
+        const mTex = new THREE.CanvasTexture(canvas);
         const mScreen = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.2, 0.1),
-          new THREE.MeshBasicMaterial({ color: 0xd9f99d })
+          new THREE.PlaneGeometry(0.22, 0.11),
+          new THREE.MeshBasicMaterial({ map: mTex })
         );
         mScreen.position.set(0, 0.28, 0.08);
         mScreen.rotation.x = -0.3;
@@ -971,6 +1016,59 @@ export default function ThreeCharacterWorld({
       }
     });
 
+    // If user hasn't placed a multimeter, provide a permanent Benchtop Reading Meter on the workbench
+    const hasMultimeter = placedComponents.some(c => c.type === 'multimeter');
+    if (!hasMultimeter) {
+      const benchMeterPos = new THREE.Vector3(1.4, 0.88, 0.35);
+      componentsList.current.push({
+        id: 'benchtop_dmm',
+        name: 'Digital Multimeter Station',
+        type: 'multimeter',
+        pos: benchMeterPos
+      });
+
+      const bGroup = new THREE.Group();
+      bGroup.position.copy(benchMeterPos);
+
+      const bBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.22, 0.26),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 })
+      );
+      bBody.position.y = 0.11;
+      bBody.castShadow = true;
+      bGroup.add(bBody);
+
+      // Front face panel with screen
+      const bCanvas = document.createElement('canvas');
+      bCanvas.width = 256;
+      bCanvas.height = 128;
+      const bCtx = bCanvas.getContext('2d');
+      bCtx.fillStyle = '#022c22';
+      bCtx.fillRect(0, 0, 256, 128);
+      bCtx.strokeStyle = '#065f46';
+      bCtx.lineWidth = 6;
+      bCtx.strokeRect(4, 4, 248, 120);
+
+      bCtx.fillStyle = isRunning ? '#34d399' : '#059669';
+      bCtx.font = 'bold 50px monospace';
+      bCtx.textAlign = 'center';
+      bCtx.textBaseline = 'middle';
+      bCtx.fillText(isRunning ? `${voltage.toFixed(2)} V` : '0.00 V', 128, 55);
+
+      bCtx.fillStyle = '#a7f3d0';
+      bCtx.font = '18px monospace';
+      bCtx.fillText(isRunning ? 'DC READING • RUN' : 'READING METER • STANDBY', 128, 98);
+
+      const bTex = new THREE.CanvasTexture(bCanvas);
+      const bScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.24, 0.12),
+        new THREE.MeshBasicMaterial({ map: bTex })
+      );
+      bScreen.position.set(0, 0.12, 0.132);
+      bGroup.add(bScreen);
+      compGroup.add(bGroup);
+    }
+
     wires.forEach((wire) => {
       const p1 = comp3dPosMap[wire.fromComp];
       const p2 = comp3dPosMap[wire.toComp];
@@ -995,7 +1093,7 @@ export default function ThreeCharacterWorld({
       wireGroup.add(wireMesh);
     });
 
-  }, [placedComponents, wires]);
+  }, [placedComponents, wires, voltage, isRunning]);
 
   return (
     <div ref={mountRef} className="relative w-full h-full bg-slate-950 overflow-hidden select-none cursor-crosshair">
@@ -1018,13 +1116,16 @@ export default function ThreeCharacterWorld({
 
       {/* Proximity Interaction Popup */}
       {interactTarget && (
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-8 z-30 bg-slate-900/95 border-2 border-emerald-500 rounded-2xl px-5 py-2.5 shadow-2xl backdrop-blur-md flex items-center gap-3 animate-bounce">
+        <div 
+          onClick={() => setActiveModal(interactTarget)}
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-8 z-30 bg-slate-900/95 border-2 border-emerald-500 rounded-2xl px-5 py-2.5 shadow-2xl backdrop-blur-md flex items-center gap-3 animate-bounce cursor-pointer hover:scale-105 transition-transform"
+        >
           <div className="w-8 h-8 rounded-full bg-emerald-500 text-slate-950 font-extrabold flex items-center justify-center text-sm shadow">
             E
           </div>
           <div>
             <div className="text-xs font-bold text-white">Access {interactTarget.name}</div>
-            <div className="text-[10px] text-slate-400">Press [E] to inspect readings & configuration</div>
+            <div className="text-[10px] text-slate-400">Click or Press [E] to inspect readings & configuration</div>
           </div>
         </div>
       )}
@@ -1042,7 +1143,7 @@ export default function ThreeCharacterWorld({
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2 font-bold text-sm text-sky-400">
                 <Zap className="w-4 h-4" />
-                <span>{activeModal.name} Details</span>
+                <span>{activeModal.name} Telemetry & Details</span>
               </div>
               <button
                 onClick={() => setActiveModal(null)}
@@ -1054,19 +1155,39 @@ export default function ThreeCharacterWorld({
 
             <div className="space-y-2 text-xs font-mono">
               <div className="flex justify-between bg-slate-950 p-2 rounded-lg">
-                <span className="text-slate-400">Component Type:</span>
-                <span className="text-sky-300 font-bold">{activeModal.type}</span>
+                <span className="text-slate-400">Device Name:</span>
+                <span className="text-sky-300 font-bold">{activeModal.name}</span>
               </div>
               <div className="flex justify-between bg-slate-950 p-2 rounded-lg">
-                <span className="text-slate-400">Operating Voltage:</span>
-                <span className="text-amber-300 font-bold">{voltage.toFixed(2)} V</span>
+                <span className="text-slate-400">Classification:</span>
+                <span className="text-slate-200 font-bold">{activeModal.type}</span>
               </div>
               <div className="flex justify-between bg-slate-950 p-2 rounded-lg">
-                <span className="text-slate-400">Operating Current:</span>
-                <span className="text-cyan-300 font-bold">{current.toFixed(2)} A</span>
+                <span className="text-slate-400">Circuit State:</span>
+                <span className={`font-bold ${isRunning ? 'text-emerald-400' : 'text-amber-400'}`}>
+                  {isRunning ? 'ENERGIZED [ACTIVE]' : 'STANDBY [OFF - EXECUTE REQUIRED]'}
+                </span>
               </div>
               <div className="flex justify-between bg-slate-950 p-2 rounded-lg">
-                <span className="text-slate-400">Environment Sunlight:</span>
+                <span className="text-slate-400">Measured Voltage:</span>
+                <span className="text-amber-300 font-bold">
+                  {isRunning ? `${voltage.toFixed(2)} V` : '0.00 V'}
+                </span>
+              </div>
+              <div className="flex justify-between bg-slate-950 p-2 rounded-lg">
+                <span className="text-slate-400">Measured Current:</span>
+                <span className="text-cyan-300 font-bold">
+                  {isRunning ? `${current.toFixed(2)} A` : '0.00 A'}
+                </span>
+              </div>
+              <div className="flex justify-between bg-slate-950 p-2 rounded-lg">
+                <span className="text-slate-400">Power Dissipation:</span>
+                <span className="text-purple-300 font-bold">
+                  {isRunning ? `${power.toFixed(2)} W` : '0.00 W'}
+                </span>
+              </div>
+              <div className="flex justify-between bg-slate-950 p-2 rounded-lg">
+                <span className="text-slate-400">Environmental Solar:</span>
                 <span className="text-amber-400 font-bold">{sunlight} W/m²</span>
               </div>
             </div>
@@ -1075,7 +1196,7 @@ export default function ThreeCharacterWorld({
               onClick={() => setActiveModal(null)}
               className="w-full py-2 bg-sky-600 hover:bg-sky-500 font-bold text-xs rounded-xl shadow transition text-white"
             >
-              Close & Return to Character Control
+              Close & Return to Character Control [Esc]
             </button>
           </div>
         </div>

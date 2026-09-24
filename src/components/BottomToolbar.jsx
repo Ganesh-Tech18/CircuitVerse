@@ -32,7 +32,7 @@ export default function BottomToolbar({
               onClick={() => setActiveWeather(w.id)}
               className={`flex flex-col items-center justify-center w-16 h-14 rounded-xl border transition group cursor-pointer ${
                 isActive
-                  ? 'border-sky-400 bg-gradient-to-t from-sky-900/60 to-slate-800 text-sky-300 shadow-md ring-2 ring-sky-500/20'
+                  ? 'border-orange-500 bg-gradient-to-t from-orange-950/60 to-slate-800 text-orange-300 shadow-md ring-2 ring-orange-500/20'
                   : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
               }`}
             >
@@ -68,17 +68,17 @@ export default function BottomToolbar({
         <div className="relative">
           <button
             onClick={() => setIsPrintMenuOpen(!isPrintMenuOpen)}
-            className="flex items-center gap-1.5 px-3 py-2 bg-sky-950/80 hover:bg-sky-900 text-sky-300 rounded-xl text-xs font-semibold border border-sky-700/60 transition active:scale-95 shadow"
+            className="flex items-center gap-1.5 px-3 py-2 bg-orange-950/80 hover:bg-orange-900 text-orange-300 rounded-xl text-xs font-semibold border border-orange-700/60 transition active:scale-95 shadow"
             title="Print Options"
           >
-            <Printer className="w-3.5 h-3.5 text-sky-400" />
+            <Printer className="w-3.5 h-3.5 text-orange-400" />
             <span>Print</span>
-            <ChevronDown className="w-3 h-3 text-sky-400" />
+            <ChevronDown className="w-3 h-3 text-orange-400" />
           </button>
 
           {isPrintMenuOpen && (
             <div 
-              className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1.5 z-50 text-left"
+              className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 bg-slate-900 border border-orange-500/40 rounded-xl shadow-2xl py-1.5 z-50 text-left"
               onClick={() => setIsPrintMenuOpen(false)}
             >
               <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
@@ -88,7 +88,7 @@ export default function BottomToolbar({
                 onClick={() => onOpenPrintModal('2d')}
                 className="w-full px-3 py-2 hover:bg-slate-800 text-left flex items-start gap-2.5 transition"
               >
-                <FileText className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                <FileText className="w-4 h-4 text-orange-400 shrink-0 mt-0.5" />
                 <div>
                   <div className="text-xs font-bold text-white">2D Schematic & Hardware Guide</div>
                   <div className="text-[10px] text-slate-400 font-sans">CAD blueprint, 2D parts list & pinouts</div>

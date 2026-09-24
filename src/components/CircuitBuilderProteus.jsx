@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { 
   Play, Trash2, RotateCw, Cpu, CheckCircle2, ArrowRight, Printer,
   ChevronDown, FileText, Camera, Edit3, X, Sliders, Check, Zap, Sparkles
@@ -28,6 +28,7 @@ export const COMPONENT_CATALOG = [
   { type: 'transistor_pnp', label: 'PNP (BC557)', category: 'Semiconductors', pins: [{ id: 'b', name: 'B', x: 0, y: 25 }, { id: 'e', name: 'E', x: 64, y: 6 }, { id: 'c', name: 'C', x: 64, y: 46 }] },
 
   // Power & Sources
+  { type: 'battery', label: 'Battery Pack (12V)', category: 'Power', pins: [{ id: 'pos', name: 'BAT (+)', x: 0, y: 22 }, { id: 'neg', name: 'BAT (-)', x: 70, y: 22 }], val: '12V 2200mAh' },
   { type: 'dc_source', label: 'DC Voltage (5V)', category: 'Power', pins: [{ id: 'pos', name: 'VCC (+)', x: 64, y: 12 }, { id: 'neg', name: 'GND (-)', x: 64, y: 42 }], val: '5.0V DC' },
   { type: 'gnd', label: 'Ground (GND)', category: 'Power', pins: [{ id: 'gnd', name: 'GND', x: 25, y: 0 }] },
   { type: 'solar', label: 'Solar PV Panel (10W)', category: 'Power', pins: [{ id: 'pos', name: 'V+', x: 0, y: 25 }, { id: 'neg', name: 'V-', x: 100, y: 25 }], val: '5.2V / 10W' },
@@ -220,6 +221,31 @@ export function ComponentGraphic({ type, val, width = 40, height = 24 }) {
           <line x1="39" y1="14" x2="52" y2="14" stroke="#cbd5e1" strokeWidth="2" />
         </svg>
       );
+    case 'battery':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 28" className="shrink-0">
+          <rect x="6" y="5" width="38" height="18" rx="3" fill="#0f172a" stroke="#10b981" strokeWidth="1.5" />
+          <rect x="44" y="10" width="4" height="8" rx="1" fill="#10b981" />
+          <text x="14" y="17" fontSize="8" fill="#10b981" fontWeight="bold">+</text>
+          <text x="34" y="17" fontSize="8" fill="#94a3b8" fontWeight="bold">-</text>
+        </svg>
+      );
+    case 'dc_source':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 28" className="shrink-0">
+          <circle cx="27" cy="14" r="11" fill="#0f172a" stroke="#ef4444" strokeWidth="1.5" />
+          <text x="27" y="17" fontSize="8" fill="#ef4444" fontWeight="bold" textAnchor="middle">5V</text>
+        </svg>
+      );
+    case 'gnd':
+      return (
+        <svg width={width} height={height} viewBox="0 0 40 28" className="shrink-0">
+          <line x1="20" y1="2" x2="20" y2="12" stroke="#38bdf8" strokeWidth="2" />
+          <line x1="6" y1="12" x2="34" y2="12" stroke="#38bdf8" strokeWidth="2" />
+          <line x1="11" y1="17" x2="29" y2="17" stroke="#38bdf8" strokeWidth="1.8" />
+          <line x1="16" y1="22" x2="24" y2="22" stroke="#38bdf8" strokeWidth="1.5" />
+        </svg>
+      );
     default:
       return (
         <div className="w-8 h-6 rounded bg-[#1e293b] border border-cyan-500/30 flex items-center justify-center text-[10px] text-cyan-300 font-bold shrink-0">
@@ -227,6 +253,154 @@ export function ComponentGraphic({ type, val, width = 40, height = 24 }) {
         </div>
       );
   }
+}
+
+// Helper to convert any series of points into strictly 90-degree orthogonal horizontal/vertical segments
+export function normalizeToOrthogonalPoints(pts, defaultCornerStyle = 'HV') {
+  if (!pts || pts.length === 0) return [];
+  if (pts.length === 1) return [{ x: Math.round(pts[0].x / 10) * 10, y: Math.round(pts[0].y / 10) * 10 }];
+
+  const orthoPts = [{ x: Math.round(pts[0].x / 10) * 10, y: Math.round(pts[0].y / 10) * 10 }];
+
+  for (let i = 1; i < pts.length; i++) {
+    const prev = orthoPts[orthoPts.length - 1];
+    const curr = { x: Math.round(pts[i].x / 10) * 10, y: Math.round(pts[i].y / 10) * 10 };
+
+    if (prev.x === curr.x || prev.y === curr.y) {
+      if (prev.x !== curr.x || prev.y !== curr.y) {
+        orthoPts.push(curr);
+      }
+    } else {
+      // Orthogonal corner required
+      if (pts.length === 2 && i === 1) {
+        // Default direct wire without waypoints: 3-segment Z-step
+        const midX = Math.round((prev.x + curr.x) / 20) * 10;
+        orthoPts.push({ x: midX, y: prev.y });
+        orthoPts.push({ x: midX, y: curr.y });
+        orthoPts.push(curr);
+      } else {
+        if (defaultCornerStyle === 'HV') {
+          orthoPts.push({ x: curr.x, y: prev.y });
+        } else {
+          orthoPts.push({ x: prev.x, y: curr.y });
+        }
+        orthoPts.push(curr);
+      }
+    }
+  }
+
+  return orthoPts;
+}
+
+// Extract all vertical segments from placed wires to compute jumper bridge hops
+export function getVerticalSegmentsFromWires(wires, placedComponents) {
+  const vSegments = [];
+  if (!wires || !placedComponents) return vSegments;
+
+  for (const wire of wires) {
+    const fromComp = placedComponents.find((c) => c.id === wire.fromComp);
+    const toComp = placedComponents.find((c) => c.id === wire.toComp);
+    if (!fromComp || !toComp) continue;
+
+    const fromPin = fromComp.pins?.find((p) => p.id === wire.fromPin);
+    const toPin = toComp.pins?.find((p) => p.id === wire.toPin);
+    if (!fromPin || !toPin) continue;
+
+    const x1 = fromComp.x + fromPin.x;
+    const y1 = fromComp.y + fromPin.y;
+    const x2 = toComp.x + toPin.x;
+    const y2 = toComp.y + toPin.y;
+
+    const rawPts = [{ x: x1, y: y1 }, ...(wire.waypoints || []), { x: x2, y: y2 }];
+    const orthoPts = normalizeToOrthogonalPoints(rawPts);
+
+    for (let i = 0; i < orthoPts.length - 1; i++) {
+      const pA = orthoPts[i];
+      const pB = orthoPts[i + 1];
+      if (pA.x === pB.x && pA.y !== pB.y) {
+        vSegments.push({
+          x: pA.x,
+          yMin: Math.min(pA.y, pB.y),
+          yMax: Math.max(pA.y, pB.y),
+          wireId: wire.id
+        });
+      }
+    }
+  }
+  return vSegments;
+}
+
+// Helper to compute SVG path string with 90° orthogonal pathing and jumper bridge arcs for crossing wires
+export function getWirePathSvg(x1, y1, x2, y2, waypoints = [], vSegments = [], currentWireId = null) {
+  const rawPts = [{ x: x1, y: y1 }, ...(waypoints || []), { x: x2, y: y2 }];
+  const orthoPts = normalizeToOrthogonalPoints(rawPts);
+
+  if (orthoPts.length < 2) return `M ${x1} ${y1}`;
+
+  let d = `M ${orthoPts[0].x} ${orthoPts[0].y}`;
+
+  for (let i = 0; i < orthoPts.length - 1; i++) {
+    const p1 = orthoPts[i];
+    const p2 = orthoPts[i + 1];
+
+    if (p1.y === p2.y) {
+      // Horizontal segment
+      const hy = p1.y;
+      const hxMin = Math.min(p1.x, p2.x);
+      const hxMax = Math.max(p1.x, p2.x);
+
+      // Find any vertical segments that cross this horizontal line
+      const crossings = [];
+      if (vSegments && vSegments.length > 0) {
+        for (const vs of vSegments) {
+          if (vs.wireId && currentWireId && vs.wireId === currentWireId) continue;
+          // Must cross strictly in interior (8px margin from ends to avoid jumping at corners)
+          if (vs.x > hxMin + 8 && vs.x < hxMax - 8 && hy > vs.yMin + 4 && hy < vs.yMax - 4) {
+            crossings.push(vs.x);
+          }
+        }
+      }
+
+      if (crossings.length === 0) {
+        d += ` L ${p2.x} ${hy}`;
+      } else {
+        if (p1.x < p2.x) {
+          // Left to right traversal
+          crossings.sort((a, b) => a - b);
+          const uniqueCrossings = [];
+          for (const cx of crossings) {
+            if (uniqueCrossings.length === 0 || cx - uniqueCrossings[uniqueCrossings.length - 1] >= 14) {
+              uniqueCrossings.push(cx);
+            }
+          }
+          for (const cx of uniqueCrossings) {
+            d += ` L ${cx - 6} ${hy}`;
+            d += ` A 6 6 0 0 1 ${cx + 6} ${hy}`;
+          }
+          d += ` L ${p2.x} ${hy}`;
+        } else {
+          // Right to left traversal
+          crossings.sort((a, b) => b - a);
+          const uniqueCrossings = [];
+          for (const cx of crossings) {
+            if (uniqueCrossings.length === 0 || uniqueCrossings[uniqueCrossings.length - 1] - cx >= 14) {
+              uniqueCrossings.push(cx);
+            }
+          }
+          for (const cx of uniqueCrossings) {
+            d += ` L ${cx + 6} ${hy}`;
+            d += ` A 6 6 0 0 1 ${cx - 6} ${hy}`;
+          }
+          d += ` L ${p2.x} ${hy}`;
+        }
+      }
+    } else {
+      // Vertical segment (runs straight)
+      d += ` L ${p2.x} ${p2.y}`;
+    }
+  }
+
+  return d;
 }
 
 export default function CircuitBuilderProteus({
@@ -241,6 +415,8 @@ export default function CircuitBuilderProteus({
 }) {
   const [selectedCompId, setSelectedCompId] = useState(null);
   const [wiringStart, setWiringStart] = useState(null);
+  const [wiringWaypoints, setWiringWaypoints] = useState([]);
+  const [wiringCornerStyle, setWiringCornerStyle] = useState('HV'); // 'HV' (horizontal then vertical) or 'VH' (vertical then horizontal)
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [draggedComp, setDraggedComp] = useState(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
@@ -250,29 +426,54 @@ export default function CircuitBuilderProteus({
   const [contextMenu, setContextMenu] = useState(null);
   const [editValueText, setEditValueText] = useState('');
 
+  // Context Menu State for Deleting Wire (Right Click on Wire)
+  const [wireContextMenu, setWireContextMenu] = useState(null);
+
   const canvasRef = useRef(null);
 
-  // Keyboard shortcut listener for Rotate (R) and Delete (Del / Backspace)
+  // Global mouseup listener so dragged components NEVER get stuck to the cursor
+  useEffect(() => {
+    const handleGlobalMouseUp = () => {
+      setDraggedComp(null);
+    };
+    window.addEventListener('mouseup', handleGlobalMouseUp);
+    return () => window.removeEventListener('mouseup', handleGlobalMouseUp);
+  }, []);
+
+  // Compute all vertical wire segments across the circuit to detect crossings and draw bridge hops
+  const allVerticalSegments = useMemo(() => {
+    return getVerticalSegmentsFromWires(wires, placedComponents);
+  }, [wires, placedComponents]);
+
+  // Keyboard shortcut listener for Rotate (R), Delete, Space (Flip Corner), Backspace (Undo Waypoint)
   useEffect(() => {
     const handleKeyDown = (e) => {
       // Don't trigger shortcuts if user is typing in an input
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedCompId) {
+      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedCompId && !wiringStart) {
         handleDelete();
-      } else if ((e.key === 'r' || e.key === 'R') && selectedCompId) {
+      } else if ((e.key === 'r' || e.key === 'R') && selectedCompId && !wiringStart) {
         handleRotate();
+      } else if (e.code === 'Space' && wiringStart) {
+        e.preventDefault();
+        setWiringCornerStyle((prev) => (prev === 'HV' ? 'VH' : 'HV'));
+      } else if (e.key === 'Backspace' && wiringStart && wiringWaypoints.length > 0) {
+        e.preventDefault();
+        setWiringWaypoints((prev) => prev.slice(0, -1));
       } else if (e.key === 'Escape') {
         setSelectedCompId(null);
         setWiringStart(null);
+        setWiringWaypoints([]);
         setContextMenu(null);
+        setWireContextMenu(null);
         setIsPrintMenuOpen(false);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedCompId]);
+  }, [selectedCompId, wiringStart, wiringWaypoints]);
 
   const handleClear = () => {
     if (window.confirm('Clear all placed components?')) {
@@ -280,7 +481,9 @@ export default function CircuitBuilderProteus({
       setWires([]);
       setSelectedCompId(null);
       setWiringStart(null);
+      setWiringWaypoints([]);
       setContextMenu(null);
+      setWireContextMenu(null);
     }
   };
 
@@ -311,21 +514,25 @@ export default function CircuitBuilderProteus({
 
     if (!wiringStart) {
       setWiringStart({ compId, pinId, x: absX, y: absY });
+      setWiringWaypoints([]);
     } else {
       if (wiringStart.compId !== compId || wiringStart.pinId !== pinId) {
-        // Auto-assign clean wire color based on pin type
-        const startComp = placedComponents.find((c) => c.id === wiringStart.compId);
-        const startPin = startComp?.pins?.find((p) => p.id === wiringStart.pinId);
-        const endPin = comp.pins?.find((p) => p.id === pinId);
-        
-        const pinNames = `${startPin?.name || ''} ${endPin?.name || ''}`.toLowerCase();
-        let color = '#22c55e'; // Green signal
-        if (pinNames.includes('vcc') || pinNames.includes('5v') || pinNames.includes('3v3') || pinNames.includes('pos') || pinNames.includes('+')) {
-          color = '#ef4444'; // Red Power
-        } else if (pinNames.includes('gnd') || pinNames.includes('neg') || pinNames.includes('-') || pinNames.includes('com')) {
-          color = '#0f172a'; // Black Ground
-        } else if (pinNames.includes('pwm') || pinNames.includes('sig') || pinNames.includes('data') || pinNames.includes('ao')) {
-          color = '#eab308'; // Amber/Yellow
+        // High-contrast clean schematic green for wire connections
+        const color = '#22c55e'; // Green wire color
+
+        const lastPt = wiringWaypoints.length > 0 
+          ? wiringWaypoints[wiringWaypoints.length - 1] 
+          : { x: wiringStart.x, y: wiringStart.y };
+
+        const corner = wiringCornerStyle === 'HV'
+          ? { x: absX, y: lastPt.y }
+          : { x: lastPt.x, y: absY };
+
+        const finalWaypoints = [...wiringWaypoints];
+        if (corner.x !== lastPt.x || corner.y !== lastPt.y) {
+          if (corner.x !== absX || corner.y !== absY) {
+            finalWaypoints.push(corner);
+          }
         }
 
         const newWire = {
@@ -334,11 +541,13 @@ export default function CircuitBuilderProteus({
           fromPin: wiringStart.pinId,
           toComp: compId,
           toPin: pinId,
-          color
+          color,
+          waypoints: finalWaypoints // Clean 90-degree orthogonal user waypoints
         };
         setWires((prev) => [...prev, newWire]);
       }
       setWiringStart(null);
+      setWiringWaypoints([]);
     }
   };
 
@@ -349,7 +558,7 @@ export default function CircuitBuilderProteus({
     const y = e.clientY - rect.top;
     setMousePos({ x, y });
 
-    if (draggedComp) {
+    if (draggedComp && !wiringStart) {
       setPlacedComponents((prev) =>
         prev.map((c) => {
           if (c.id === draggedComp) {
@@ -444,12 +653,12 @@ export default function CircuitBuilderProteus({
       {/* ── Top Action Bar (Overflow visible for Print dropdown) ── */}
       <div className="h-11 shrink-0 bg-[#0b101d] border-b border-[#1a253c] px-3 flex items-center justify-between text-xs overflow-visible relative z-30">
         <div className="flex items-center gap-2 shrink-0">
-          <span className="w-2.5 h-2.5 rounded-sm bg-cyan-400 shadow-[0_0_8px_rgba(6,182,212,0.6)] shrink-0" />
-          <span className="font-extrabold text-cyan-400 shrink-0 text-xs tracking-wide">PROTEUS SCHEMATIC WORKBENCH</span>
+          <span className="w-2.5 h-2.5 rounded-sm bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.6)] shrink-0" />
+          <span className="font-extrabold text-orange-400 shrink-0 text-xs tracking-wide">PROTEUS SCHEMATIC WORKBENCH</span>
           <div className="hidden sm:flex items-center gap-1.5 text-[10px] text-slate-400 bg-[#070b14] px-2 py-0.5 rounded border border-[#1a253c]">
             <span>Netlist: <b className="text-emerald-400 font-mono">{wires.length}</b></span>
             <span>|</span>
-            <span>Parts: <b className="text-purple-400 font-mono">{placedComponents.length}</b></span>
+            <span>Parts: <b className="text-orange-300 font-mono">{placedComponents.length}</b></span>
           </div>
         </div>
 
@@ -461,7 +670,7 @@ export default function CircuitBuilderProteus({
             className="flex items-center gap-1 px-2.5 py-1 bg-[#131c31] hover:bg-[#1a253c] disabled:opacity-30 disabled:hover:bg-[#131c31] text-slate-200 rounded-lg border border-[#22314e] text-[11px] transition"
             title="Rotate Component (R)"
           >
-            <RotateCw className="w-3 h-3 text-cyan-400" />
+            <RotateCw className="w-3 h-3 text-orange-400" />
             <span>Rotate (R)</span>
           </button>
           <button
@@ -481,7 +690,7 @@ export default function CircuitBuilderProteus({
           </button>
           <button
             onClick={handleLoadSolarSample}
-            className="px-2.5 py-1 bg-[#131c31] hover:bg-[#1a253c] text-purple-300 rounded-lg border border-purple-500/40 text-[11px] font-semibold transition"
+            className="px-2.5 py-1 bg-[#131c31] hover:bg-[#1a253c] text-orange-300 rounded-lg border border-orange-500/40 text-[11px] font-semibold transition"
           >
             Sample
           </button>
@@ -490,17 +699,17 @@ export default function CircuitBuilderProteus({
           <div className="relative">
             <button
               onClick={() => setIsPrintMenuOpen(!isPrintMenuOpen)}
-              className="flex items-center gap-1 px-3 py-1 bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 rounded-lg border border-cyan-500/40 text-[11px] font-bold shadow transition active:scale-95"
+              className="flex items-center gap-1 px-3 py-1 bg-orange-500/20 hover:bg-orange-500/30 text-orange-300 rounded-lg border border-orange-500/40 text-[11px] font-bold shadow transition active:scale-95"
               title="Print Manual / Photo Export"
             >
-              <Printer className="w-3 h-3 text-cyan-400" />
+              <Printer className="w-3 h-3 text-orange-400" />
               <span>Print</span>
-              <ChevronDown className="w-3 h-3 text-cyan-400" />
+              <ChevronDown className="w-3 h-3 text-orange-400" />
             </button>
 
             {isPrintMenuOpen && (
               <div 
-                className="absolute right-0 top-full mt-2 w-72 bg-[#0b101d] border border-cyan-500/30 rounded-xl shadow-[0_10px_25px_rgba(0,0,0,0.8)] py-1.5 z-50 text-left font-sans"
+                className="absolute right-0 top-full mt-2 w-72 bg-[#0b101d] border border-orange-500/30 rounded-xl shadow-[0_10px_25px_rgba(0,0,0,0.8)] py-1.5 z-50 text-left font-sans"
               >
                 <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-[#1a253c]">
                   Select Export Document
@@ -512,7 +721,7 @@ export default function CircuitBuilderProteus({
                   }}
                   className="w-full px-3 py-2.5 hover:bg-[#131c31] text-left flex items-start gap-2.5 transition"
                 >
-                  <FileText className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                  <FileText className="w-4 h-4 text-orange-400 shrink-0 mt-0.5" />
                   <div>
                     <div className="text-xs font-bold text-white">2D Schematic & Hardware Guide</div>
                     <div className="text-[10px] text-slate-400">CAD blueprint, 2D parts list & pinout manual</div>
@@ -525,7 +734,7 @@ export default function CircuitBuilderProteus({
                   }}
                   className="w-full px-3 py-2.5 hover:bg-[#131c31] text-left flex items-start gap-2.5 transition border-t border-[#1a253c]"
                 >
-                  <Camera className="w-4 h-4 text-purple-400 shrink-0 mt-0.5" />
+                  <Camera className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                   <div>
                     <div className="text-xs font-bold text-white">3D Tabletop Photo & Report</div>
                     <div className="text-[10px] text-slate-400">Bench camera snapshot & telemetry report</div>
@@ -538,7 +747,7 @@ export default function CircuitBuilderProteus({
           {/* Prominent Execute Button */}
           <button
             onClick={onExecuteIn3D}
-            className="flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs rounded-lg shadow-[0_0_12px_rgba(16,185,129,0.35)] transition active:scale-95 ml-1"
+            className="flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white font-bold text-xs rounded-lg shadow-[0_0_15px_rgba(234,88,12,0.4)] transition active:scale-95 ml-1"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>EXECUTE IN 3D →</span>
@@ -551,8 +760,8 @@ export default function CircuitBuilderProteus({
         {/* Left Component Library Drawer */}
         <div className="w-64 shrink-0 bg-[#0b101d] border-r border-[#1a253c] flex flex-col overflow-hidden">
           <div className="p-2.5 bg-[#0f172a] border-b border-[#1a253c] text-[11px] font-bold text-slate-300 flex justify-between items-center">
-            <span className="text-cyan-400 font-extrabold uppercase tracking-wide">COMPONENT LIBRARY</span>
-            <span className="text-[10px] bg-cyan-500/10 text-cyan-300 px-1.5 py-0.5 rounded border border-cyan-500/20 font-mono">
+            <span className="text-orange-400 font-extrabold uppercase tracking-wide">COMPONENT LIBRARY</span>
+            <span className="text-[10px] bg-orange-500/10 text-orange-300 px-1.5 py-0.5 rounded border border-orange-500/20 font-mono">
               {filteredCatalog.length} Parts
             </span>
           </div>
@@ -565,7 +774,7 @@ export default function CircuitBuilderProteus({
                 onClick={() => setActiveCategory(cat)}
                 className={`px-2 py-0.5 text-[9px] rounded-md transition font-medium ${
                   (activeCategory || 'All') === cat 
-                    ? 'bg-cyan-600 text-white font-bold shadow' 
+                    ? 'bg-orange-600 text-white font-bold shadow' 
                     : 'text-slate-400 hover:text-slate-200 hover:bg-[#131c31]'
                 }`}
               >
@@ -580,7 +789,7 @@ export default function CircuitBuilderProteus({
               <div
                 key={item.type}
                 onClick={() => handleAddComponent(item)}
-                className="p-2 rounded-xl bg-[#0e1627] hover:bg-[#152038] border border-[#1a253c] hover:border-cyan-500/60 cursor-pointer transition group flex items-center gap-2.5"
+                className="p-2 rounded-xl bg-[#0e1627] hover:bg-[#152038] border border-[#1a253c] hover:border-orange-500/60 cursor-pointer transition group flex items-center gap-2.5"
               >
                 {/* Visual Component Graphic */}
                 <div className="w-12 h-9 rounded-lg bg-[#070b14] border border-[#1e293b] flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
@@ -589,16 +798,16 @@ export default function CircuitBuilderProteus({
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-[11px] text-slate-200 group-hover:text-cyan-300 truncate">
+                    <span className="font-bold text-[11px] text-slate-200 group-hover:text-orange-300 truncate">
                       {item.label}
                     </span>
-                    <span className="text-[8px] font-mono bg-[#1a253c] px-1 rounded text-purple-300">
+                    <span className="text-[8px] font-mono bg-[#1a253c] px-1 rounded text-orange-300">
                       {item.pins.length}P
                     </span>
                   </div>
                   <div className="text-[10px] text-slate-400 flex justify-between items-center mt-0.5">
                     <span className="truncate text-slate-400">{item.val || item.category}</span>
-                    <span className="text-cyan-400 font-bold group-hover:underline shrink-0">+ Add</span>
+                    <span className="text-orange-400 font-bold group-hover:underline shrink-0">+ Add</span>
                   </div>
                 </div>
               </div>
@@ -607,8 +816,9 @@ export default function CircuitBuilderProteus({
 
           {/* Quick Tips Box */}
           <div className="p-2 bg-[#070b14] border-t border-[#1a253c] text-[10px] text-slate-400 font-sans shrink-0 space-y-0.5">
-            <div className="text-cyan-300 font-bold">💡 Quick Shortcuts:</div>
-            <div>• <b>Click red pin</b> to start auto-wiring</div>
+            <div className="text-orange-400 font-bold">💡 Quick Shortcuts:</div>
+            <div>• <b>Click red pin</b> to start wiring (Green wire)</div>
+            <div>• <b>Right click wire</b> to delete wire</div>
             <div>• <b>Right click component</b> to change value</div>
             <div>• <b>R key</b> to rotate | <b>Del key</b> to delete</div>
           </div>
@@ -619,31 +829,75 @@ export default function CircuitBuilderProteus({
           ref={canvasRef}
           onMouseMove={handleCanvasMouseMove}
           onMouseUp={handleCanvasMouseUp}
-          onClick={() => { 
+          onClick={(e) => { 
+            if (wiringStart) {
+              if (!canvasRef.current) return;
+              const rect = canvasRef.current.getBoundingClientRect();
+              const rawX = e.clientX - rect.left;
+              const rawY = e.clientY - rect.top;
+              const snappedX = Math.round(rawX / 10) * 10;
+              const snappedY = Math.round(rawY / 10) * 10;
+
+              const lastPt = wiringWaypoints.length > 0 
+                ? wiringWaypoints[wiringWaypoints.length - 1] 
+                : { x: wiringStart.x, y: wiringStart.y };
+
+              const corner = wiringCornerStyle === 'HV'
+                ? { x: snappedX, y: lastPt.y }
+                : { x: lastPt.x, y: snappedY };
+
+              const newPts = [];
+              if (corner.x !== lastPt.x || corner.y !== lastPt.y) {
+                newPts.push(corner);
+              }
+              if ((snappedX !== corner.x || snappedY !== corner.y) && (snappedX !== lastPt.x || snappedY !== lastPt.y)) {
+                newPts.push({ x: snappedX, y: snappedY });
+              }
+
+              setWiringWaypoints((prev) => [...prev, ...newPts]);
+              return;
+            }
             setSelectedCompId(null); 
-            setWiringStart(null); 
             setContextMenu(null);
+            setWireContextMenu(null);
             setIsPrintMenuOpen(false);
           }}
-          className="flex-1 min-w-0 relative overflow-hidden bg-[#111a2e] cursor-crosshair"
+          onContextMenu={(e) => {
+            if (wiringStart) {
+              e.preventDefault();
+              setWiringStart(null);
+              setWiringWaypoints([]);
+            }
+          }}
+          className="flex-1 min-w-0 relative overflow-hidden bg-[#ffffff] cursor-crosshair"
           style={{
             backgroundImage: `
-              radial-gradient(circle, #243556 1.2px, transparent 1.2px),
-              linear-gradient(to right, rgba(30, 48, 80, 0.25) 1px, transparent 1px),
-              linear-gradient(to bottom, rgba(30, 48, 80, 0.25) 1px, transparent 1px)
+              radial-gradient(circle, #94a3b8 1px, transparent 1px),
+              linear-gradient(to right, rgba(203, 213, 225, 0.5) 1px, transparent 1px),
+              linear-gradient(to bottom, rgba(203, 213, 225, 0.5) 1px, transparent 1px)
             `,
             backgroundSize: '20px 20px, 100px 100px, 100px 100px'
           }}
         >
           {/* Canvas Title Watermark */}
-          <div className="absolute top-2 left-3 text-[#243556] font-mono text-xs font-bold pointer-events-none select-none">
-            PROTEUS SCHEMATIC WORKBENCH • SHEET 1
+          <div className="absolute top-2 left-3 text-slate-300 font-mono text-xs font-bold pointer-events-none select-none">
+            PROTEUS SCHEMATIC WORKBENCH • SHEET 1 (WHITE DRAFTING SHEET)
           </div>
+
+          {/* In-Progress Manual Pathing Helper Banner */}
+          {wiringStart && (
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 border border-orange-500 text-orange-300 px-4 py-2 rounded-full shadow-2xl flex items-center gap-3 text-xs font-mono backdrop-blur-md pointer-events-none select-none">
+              <span className="w-2.5 h-2.5 rounded-full bg-orange-400 animate-ping shrink-0" />
+              <span>
+                <b>Manual Wiring:</b> Click canvas to add 90° corner • <kbd className="px-1.5 py-0.5 bg-slate-800 text-orange-200 rounded border border-orange-500/40 text-[10px]">Space</kbd> flip ({wiringCornerStyle === 'HV' ? 'Horizontal First' : 'Vertical First'}) • <kbd className="px-1.5 py-0.5 bg-slate-800 text-orange-200 rounded border border-orange-500/40 text-[10px]">Backspace</kbd> undo corner • Click destination pin to finish • <kbd className="px-1.5 py-0.5 bg-slate-800 text-orange-200 rounded border border-orange-500/40 text-[10px]">Esc</kbd> cancel
+              </span>
+            </div>
+          )}
 
           {/* Floating Action Badge above Selected Component */}
           {selectedComp && (
             <div
-              className="absolute z-40 flex items-center gap-1 bg-[#0b101d] border border-cyan-400 rounded-lg p-1 shadow-2xl animate-fade-in pointer-events-auto"
+              className="absolute z-40 flex items-center gap-1 bg-slate-900 border border-orange-500 rounded-lg p-1 shadow-2xl animate-fade-in pointer-events-auto"
               style={{
                 left: `${selectedComp.x}px`,
                 top: `${Math.max(10, selectedComp.y - 36)}px`
@@ -652,18 +906,18 @@ export default function CircuitBuilderProteus({
             >
               <button
                 onClick={handleRotate}
-                className="px-2 py-0.5 bg-[#131c31] hover:bg-[#1a253c] text-cyan-300 rounded text-[10px] font-bold flex items-center gap-1 transition"
+                className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-orange-300 rounded text-[10px] font-bold flex items-center gap-1 transition"
                 title="Rotate 90 degrees (R)"
               >
-                <RotateCw className="w-3 h-3" />
+                <RotateCw className="w-3 h-3 text-orange-400" />
                 <span>Rotate</span>
               </button>
               <button
                 onClick={(e) => handleOpenContextMenu(selectedComp, e)}
-                className="px-2 py-0.5 bg-[#131c31] hover:bg-[#1a253c] text-purple-300 rounded text-[10px] font-bold flex items-center gap-1 transition"
+                className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded text-[10px] font-bold flex items-center gap-1 transition"
                 title="Change Component Value"
               >
-                <Edit3 className="w-3 h-3" />
+                <Edit3 className="w-3 h-3 text-amber-400" />
                 <span>Value</span>
               </button>
               <button
@@ -688,23 +942,15 @@ export default function CircuitBuilderProteus({
                 key={comp.id}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setSelectedCompId(comp.id);
+                  if (!wiringStart) {
+                    setSelectedCompId(comp.id);
+                  }
                 }}
                 onContextMenu={(e) => handleOpenContextMenu(comp, e)}
-                onMouseDown={(e) => {
-                  e.stopPropagation();
-                  setSelectedCompId(comp.id);
-                  setDraggedComp(comp.id);
-                  const rect = canvasRef.current.getBoundingClientRect();
-                  setDragOffset({
-                    x: e.clientX - rect.left - comp.x,
-                    y: e.clientY - rect.top - comp.y
-                  });
-                }}
-                className={`absolute rounded-xl transition-all select-none cursor-move ${
+                className={`absolute rounded-xl select-none ${
                   isSelected 
-                    ? 'ring-2 ring-cyan-400 shadow-[0_0_18px_rgba(6,182,212,0.5)] z-20' 
-                    : 'hover:border-cyan-500/60 z-10'
+                    ? 'ring-2 ring-orange-500 shadow-[0_4px_20px_rgba(234,88,12,0.35)] z-20' 
+                    : 'shadow-md hover:border-orange-500/80 z-10'
                 }`}
                 style={{
                   left: `${comp.x}px`,
@@ -712,22 +958,39 @@ export default function CircuitBuilderProteus({
                   width: `${w}px`,
                   height: `${h}px`,
                   transform: `rotate(${comp.rotation}deg)`,
-                  backgroundColor: comp.category === 'Microcontrollers' ? '#0b101d' : '#0e1627',
-                  border: isSelected ? '2px solid #22d3ee' : '1.5px solid #243556'
+                  backgroundColor: '#ffffff',
+                  border: isSelected ? '2.5px solid #ea580c' : '1.5px solid #334155'
                 }}
               >
-                {/* Component Label Header */}
-                <div className="px-2 py-0.5 bg-[#152038] border-b border-[#243556] text-[9px] font-bold text-slate-200 truncate flex justify-between items-center rounded-t-xl">
-                  <span className="truncate">{comp.label}</span>
+                {/* Component Label Header / Drag Handle */}
+                <div 
+                  onMouseDown={(e) => {
+                    if (e.button !== 0 || wiringStart) return;
+                    e.stopPropagation();
+                    setSelectedCompId(comp.id);
+                    setDraggedComp(comp.id);
+                    const rect = canvasRef.current.getBoundingClientRect();
+                    setDragOffset({
+                      x: e.clientX - rect.left - comp.x,
+                      y: e.clientY - rect.top - comp.y
+                    });
+                  }}
+                  className="px-2 py-0.5 bg-gradient-to-r from-slate-900 to-slate-800 border-b border-slate-700 text-[9px] font-bold text-white truncate flex justify-between items-center rounded-t-xl cursor-grab active:cursor-grabbing"
+                  title="Drag header to move component"
+                >
+                  <div className="flex items-center gap-1.5 truncate">
+                    <span className="text-orange-400 text-[10px] select-none font-mono">⋮⋮</span>
+                    <span className="truncate">{comp.label}</span>
+                  </div>
                   {comp.val && (
-                    <span className="text-purple-300 font-mono text-[8px] bg-purple-500/10 px-1 rounded border border-purple-500/20">
+                    <span className="text-orange-300 font-mono text-[8px] bg-orange-500/20 px-1 rounded border border-orange-500/30 shrink-0">
                       {comp.val}
                     </span>
                   )}
                 </div>
 
                 {/* Body Component Graphic */}
-                <div className="flex-1 h-[calc(100%-18px)] flex items-center justify-center p-1">
+                <div className="flex-1 h-[calc(100%-18px)] flex items-center justify-center p-1 pointer-events-none bg-slate-50/80 rounded-b-xl">
                   <ComponentGraphic type={comp.type} val={comp.val} width={w - 24} height={h - 22} />
                 </div>
 
@@ -744,13 +1007,13 @@ export default function CircuitBuilderProteus({
                       title={`Pin: ${pin.name} (Click to wire)`}
                     >
                       <div 
-                        className={`w-3 h-3 rounded-full border border-white hover:scale-150 transition-transform cursor-pointer shadow ${
+                        className={`w-3 h-3 rounded-full border border-slate-900 hover:scale-150 transition-transform cursor-pointer shadow-sm ${
                           isPinWiringStart 
-                            ? 'bg-amber-400 ring-2 ring-amber-300 animate-ping' 
-                            : 'bg-rose-500 hover:bg-emerald-400'
+                            ? 'bg-orange-500 ring-2 ring-orange-300 animate-ping' 
+                            : 'bg-rose-500 hover:bg-emerald-500'
                         }`} 
                       />
-                      <span className="absolute -top-4 left-3 text-[8px] bg-black/90 px-1.5 py-0.5 rounded text-cyan-300 opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-40 border border-slate-700">
+                      <span className="absolute -top-4 left-3 text-[8px] bg-slate-900 px-1.5 py-0.5 rounded text-orange-300 opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-40 border border-slate-700 shadow-lg">
                         {pin.name}
                       </span>
                     </div>
@@ -760,7 +1023,7 @@ export default function CircuitBuilderProteus({
             );
           })}
 
-          {/* SVG Canvas overlay for Automatic Manhattan Orthogonal Wires */}
+          {/* SVG Canvas overlay for Automatic Manhattan Orthogonal Wires with Jumper Bridges */}
           <svg className="absolute inset-0 w-full h-full pointer-events-none">
             {wires.map((wire) => {
               const fromComp = placedComponents.find((c) => c.id === wire.fromComp);
@@ -776,64 +1039,122 @@ export default function CircuitBuilderProteus({
               const x2 = toComp.x + toPin.x;
               const y2 = toComp.y + toPin.y;
 
-              const midX = (x1 + x2) / 2;
-              const pathD = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
+              const pathD = getWirePathSvg(x1, y1, x2, y2, wire.waypoints, allVerticalSegments, wire.id);
+              const wireColor = '#16a34a'; // Green wire on white paper
 
               return (
-                <g key={wire.id} className="pointer-events-auto cursor-pointer group">
+                <g 
+                  key={wire.id} 
+                  className="pointer-events-auto cursor-pointer group"
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setWireContextMenu({
+                      wireId: wire.id,
+                      x: e.clientX,
+                      y: e.clientY,
+                      fromName: `${fromComp.label} (${fromPin.name})`,
+                      toName: `${toComp.label} (${toPin.name})`
+                    });
+                  }}
+                  title="Right-click wire to delete"
+                >
                   {/* Thick Invisible Hover Hit Area */}
                   <path
                     d={pathD}
                     fill="none"
                     stroke="transparent"
-                    strokeWidth="10"
-                    onClick={(e) => handleDeleteWire(wire.id, e)}
+                    strokeWidth="14"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setWireContextMenu({
+                        wireId: wire.id,
+                        x: e.clientX,
+                        y: e.clientY,
+                        fromName: `${fromComp.label} (${fromPin.name})`,
+                        toName: `${toComp.label} (${toPin.name})`
+                      });
+                    }}
                   />
                   {/* Outer Glow */}
                   <path
                     d={pathD}
                     fill="none"
-                    stroke={wire.color || '#22c55e'}
+                    stroke={wireColor}
                     strokeWidth="4"
                     strokeOpacity="0.2"
+                    className="group-hover:stroke-opacity-60 transition"
                   />
                   {/* Conductor Line */}
                   <path
                     d={pathD}
                     fill="none"
-                    stroke={wire.color || '#22c55e'}
-                    strokeWidth="2.2"
+                    stroke={wireColor}
+                    strokeWidth="2.5"
                     strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="group-hover:stroke-orange-500 transition"
                   />
+                  {/* Manual Waypoint Dots for this wire */}
+                  {wire.waypoints?.map((wp, wIdx) => (
+                    <circle key={wIdx} cx={wp.x} cy={wp.y} r="2.5" fill={wireColor} opacity="0.8" />
+                  ))}
                   {/* Solder Terminals */}
-                  <circle cx={x1} cy={y1} r="3.5" fill={wire.color || '#22c55e'} stroke="#ffffff" strokeWidth="1" />
-                  <circle cx={x2} cy={y2} r="3.5" fill={wire.color || '#22c55e'} stroke="#ffffff" strokeWidth="1" />
+                  <circle cx={x1} cy={y1} r="3.5" fill={wireColor} stroke="#0f172a" strokeWidth="1.2" />
+                  <circle cx={x2} cy={y2} r="3.5" fill={wireColor} stroke="#0f172a" strokeWidth="1.2" />
                 </g>
               );
             })}
 
-            {/* Smart In-Progress Automatic Manhattan Wire Route */}
+            {/* In-Progress Manual Pathing Wire Route */}
             {wiringStart && (
               <g>
                 {(() => {
                   const x1 = wiringStart.x;
                   const y1 = wiringStart.y;
-                  const x2 = mousePos.x;
-                  const y2 = mousePos.y;
-                  const midX = (x1 + x2) / 2;
-                  const routePath = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
+                  const snappedX = Math.round(mousePos.x / 10) * 10;
+                  const snappedY = Math.round(mousePos.y / 10) * 10;
+
+                  const lastPt = wiringWaypoints.length > 0 
+                    ? wiringWaypoints[wiringWaypoints.length - 1] 
+                    : { x: x1, y: y1 };
+
+                  const previewCorner = wiringCornerStyle === 'HV'
+                    ? { x: snappedX, y: lastPt.y }
+                    : { x: lastPt.x, y: snappedY };
+
+                  const previewWaypoints = [...wiringWaypoints];
+                  if (previewCorner.x !== lastPt.x || previewCorner.y !== lastPt.y) {
+                    if (previewCorner.x !== snappedX || previewCorner.y !== snappedY) {
+                      previewWaypoints.push(previewCorner);
+                    }
+                  }
+
+                  const routePath = getWirePathSvg(x1, y1, snappedX, snappedY, previewWaypoints, allVerticalSegments, 'in_progress');
 
                   return (
                     <>
+                      {/* In-progress dashed path in orange */}
                       <path
                         d={routePath}
                         fill="none"
-                        stroke="#06b6d4"
-                        strokeWidth="2"
-                        strokeDasharray="4 3"
+                        stroke="#ea580c"
+                        strokeWidth="2.5"
+                        strokeDasharray="5 3"
                         className="animate-pulse"
                       />
-                      <circle cx={x2} cy={y2} r="4" fill="#06b6d4" stroke="#ffffff" strokeWidth="1" />
+                      {/* Waypoint corner nodes */}
+                      {wiringWaypoints.map((wp, wIdx) => (
+                        <g key={wIdx}>
+                          <circle cx={wp.x} cy={wp.y} r="4" fill="#ea580c" stroke="#ffffff" strokeWidth="1.5" />
+                          <circle cx={wp.x} cy={wp.y} r="7" fill="none" stroke="#ea580c" strokeWidth="1" strokeOpacity="0.5" />
+                          <text x={wp.x + 6} y={wp.y - 6} fill="#ea580c" fontSize="9" fontFamily="monospace" fontWeight="bold">
+                            C{wIdx + 1}
+                          </text>
+                        </g>
+                      ))}
+                      {/* Target cursor circle */}
+                      <circle cx={snappedX} cy={snappedY} r="5" fill="#ea580c" stroke="#ffffff" strokeWidth="1.5" />
                     </>
                   );
                 })()}
@@ -844,7 +1165,7 @@ export default function CircuitBuilderProteus({
           {/* Right Click Context Menu to Change Variable Values */}
           {contextMenu && (
             <div
-              className="fixed z-50 bg-[#0b101d] border border-cyan-500/40 rounded-2xl shadow-[0_12px_30px_rgba(0,0,0,0.85)] p-3 w-64 text-slate-100 font-sans"
+              className="fixed z-50 bg-[#0b101d] border border-orange-500/40 rounded-2xl shadow-[0_12px_30px_rgba(0,0,0,0.85)] p-3 w-64 text-slate-100 font-sans"
               style={{
                 left: `${Math.min(window.innerWidth - 270, contextMenu.x)}px`,
                 top: `${Math.min(window.innerHeight - 260, contextMenu.y)}px`
@@ -852,7 +1173,7 @@ export default function CircuitBuilderProteus({
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between border-b border-[#1a253c] pb-2 mb-2.5">
-                <div className="flex items-center gap-1.5 font-bold text-xs text-cyan-400">
+                <div className="flex items-center gap-1.5 font-bold text-xs text-orange-400">
                   <Sliders className="w-3.5 h-3.5" />
                   <span>Configure {contextMenu.label}</span>
                 </div>
@@ -873,11 +1194,11 @@ export default function CircuitBuilderProteus({
                     value={editValueText}
                     onChange={(e) => setEditValueText(e.target.value)}
                     placeholder="e.g. 10kΩ, 10µF, 5V"
-                    className="flex-1 px-2.5 py-1.5 bg-[#070b14] border border-[#243556] rounded-lg text-xs font-mono text-cyan-300 focus:outline-none focus:border-cyan-400"
+                    className="flex-1 px-2.5 py-1.5 bg-[#070b14] border border-[#243556] rounded-lg text-xs font-mono text-orange-300 focus:outline-none focus:border-orange-400"
                   />
                   <button
                     onClick={() => handleSaveValue()}
-                    className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1"
+                    className="px-2.5 py-1 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold transition flex items-center gap-1"
                   >
                     <Check className="w-3 h-3" />
                   </button>
@@ -893,7 +1214,7 @@ export default function CircuitBuilderProteus({
                       <button
                         key={preset}
                         onClick={() => handleSaveValue(preset)}
-                        className="px-2 py-0.5 rounded-md bg-[#131c31] hover:bg-cyan-500/20 hover:text-cyan-300 border border-[#22314e] text-[10px] font-mono text-slate-300 transition"
+                        className="px-2 py-0.5 rounded-md bg-[#131c31] hover:bg-orange-500/20 hover:text-orange-300 border border-[#22314e] text-[10px] font-mono text-slate-300 transition"
                       >
                         {preset}
                       </button>
@@ -901,6 +1222,47 @@ export default function CircuitBuilderProteus({
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Right Click Context Menu to Delete Wire */}
+          {wireContextMenu && (
+            <div
+              className="fixed z-50 bg-[#0b101d] border border-orange-500/50 rounded-xl shadow-[0_12px_30px_rgba(0,0,0,0.85)] p-2.5 w-56 text-slate-100 font-sans animate-fade-in backdrop-blur-md"
+              style={{
+                left: `${Math.min(window.innerWidth - 240, wireContextMenu.x)}px`,
+                top: `${Math.min(window.innerHeight - 150, wireContextMenu.y)}px`
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-[#1a253c] pb-1.5 mb-2">
+                <div className="flex items-center gap-1.5 font-bold text-xs text-orange-400">
+                  <span className="w-2.5 h-2.5 rounded-full bg-orange-500 shadow-[0_0_8px_#ea580c]" />
+                  <span>Wire Connection</span>
+                </div>
+                <button
+                  onClick={() => setWireContextMenu(null)}
+                  className="p-1 rounded hover:bg-[#131c31] text-slate-400 hover:text-white transition"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="text-[10px] text-slate-300 font-mono mb-2.5 px-1 space-y-0.5 bg-[#070b14] p-1.5 rounded-lg border border-[#1a253c]">
+                <div className="truncate text-slate-400">From: <span className="text-orange-300">{wireContextMenu.fromName}</span></div>
+                <div className="truncate text-slate-400">To: <span className="text-orange-300">{wireContextMenu.toName}</span></div>
+              </div>
+
+              <button
+                onClick={(e) => {
+                  handleDeleteWire(wireContextMenu.wireId, e);
+                  setWireContextMenu(null);
+                }}
+                className="w-full px-3 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-rose-300 hover:text-white text-xs font-bold flex items-center justify-center gap-2 transition border border-rose-800/40 shadow cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                <span>Delete Wire</span>
+              </button>
             </div>
           )}
         </div>

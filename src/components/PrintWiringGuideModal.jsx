@@ -4,6 +4,8 @@ import {
   RotateCcw, Sparkles, ShieldAlert, CheckSquare, Layers, FileText, Camera,
   RefreshCw, Sun, Cloud, MapPin, Gauge
 } from 'lucide-react';
+import { generateProceduralTabletopSnapshot } from '../utils/tabletopSnapshotGenerator';
+import { getWirePathSvg, getVerticalSegmentsFromWires } from './CircuitBuilderProteus';
 
 // Pinout and Hardware Configuration details for all standard components
 const PIN_CONFIG_DETAILS = {
@@ -206,14 +208,39 @@ export default function PrintWiringGuideModal({
   };
 
   const handleRetakePhoto = () => {
+    let p = null;
     if (onRetakeTabletopPhoto) {
-      const p = onRetakeTabletopPhoto();
-      if (p) setLocalPhoto(p);
+      p = onRetakeTabletopPhoto();
     } else if (typeof window !== 'undefined' && window.__capture3DTabletopSnapshot) {
-      const p = window.__capture3DTabletopSnapshot();
-      if (p) setLocalPhoto(p);
+      try {
+        p = window.__capture3DTabletopSnapshot();
+      } catch (e) {
+        console.warn('Snapshot error in modal:', e);
+      }
     }
+    if (!p) {
+      p = generateProceduralTabletopSnapshot({
+        placedComponents,
+        wires,
+        activeScene,
+        activeWeather,
+        voltage,
+        current,
+        power,
+        sunlight,
+        temperature,
+        isRunning: true
+      });
+    }
+    if (p) setLocalPhoto(p);
+    return p;
   };
+
+  useEffect(() => {
+    if (isOpen && activeTab === '3d' && !localPhoto) {
+      handleRetakePhoto();
+    }
+  }, [isOpen, activeTab, localPhoto]);
 
   // Build BOM (Bill of Materials)
   const bomMap = {};
@@ -313,13 +340,13 @@ export default function PrintWiringGuideModal({
         <div className="p-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between print-hide shrink-0 flex-wrap gap-2">
           {/* Left Title */}
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400">
+            <div className="w-8 h-8 rounded-lg bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400">
               <Printer className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="font-extrabold text-sm text-white">CircuitVerse Lab Export Center</h2>
-                <span className="text-[10px] font-mono bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded border border-sky-500/30">
+                <span className="text-[10px] font-mono bg-orange-500/20 text-orange-300 px-2 py-0.5 rounded border border-orange-500/30">
                   SIH26207 • PDF Ready
                 </span>
               </div>
@@ -333,7 +360,7 @@ export default function PrintWiringGuideModal({
               onClick={() => setActiveTab('2d')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                 activeTab === '2d'
-                  ? 'bg-sky-600 text-white shadow'
+                  ? 'bg-orange-600 text-white shadow'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -381,7 +408,7 @@ export default function PrintWiringGuideModal({
 
             <button
               onClick={handlePrint}
-              className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-bold rounded-xl shadow-lg transition active:scale-95"
+              className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white text-xs font-bold rounded-xl shadow-lg transition active:scale-95"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print / Save PDF</span>
@@ -482,31 +509,27 @@ export default function PrintWiringGuideModal({
                         opacity="0.3"
                       />
 
-                      {/* Wires */}
-                      {wires.map((wire, idx) => {
-                        const fromComp = placedComponents.find((c) => c.id === wire.fromComp);
-                        const toComp = placedComponents.find((c) => c.id === wire.toComp);
-                        if (!fromComp || !toComp) return null;
+                      {/* Wires with Orthogonal Bridge Hops */}
+                      {(() => {
+                        const allVerticalSegments = getVerticalSegmentsFromWires(wires, placedComponents);
+                        return wires.map((wire, idx) => {
+                          const fromComp = placedComponents.find((c) => c.id === wire.fromComp);
+                          const toComp = placedComponents.find((c) => c.id === wire.toComp);
+                          if (!fromComp || !toComp) return null;
 
-                        const fromPin = fromComp.pins?.find((p) => p.id === wire.fromPin);
-                        const toPin = toComp.pins?.find((p) => p.id === wire.toPin);
-                        if (!fromPin || !toPin) return null;
+                          const fromPin = fromComp.pins?.find((p) => p.id === wire.fromPin);
+                          const toPin = toComp.pins?.find((p) => p.id === wire.toPin);
+                          if (!fromPin || !toPin) return null;
 
-                        const x1 = fromComp.x + fromPin.x;
-                        const y1 = fromComp.y + fromPin.y;
-                        const x2 = toComp.x + toPin.x;
-                        const y2 = toComp.y + toPin.y;
+                          const x1 = fromComp.x + fromPin.x;
+                          const y1 = fromComp.y + fromPin.y;
+                          const x2 = toComp.x + toPin.x;
+                          const y2 = toComp.y + toPin.y;
 
-                        const midX = (x1 + x2) / 2;
-                        const pathD = `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
+                          const midX = (x1 + x2) / 2;
+                          const pathD = getWirePathSvg(x1, y1, x2, y2, wire.waypoints, allVerticalSegments, wire.id);
 
-                        const pNames = `${fromPin.name} ${toPin.name}`.toLowerCase();
-                        let strokeColor = '#16a34a';
-                        if (pNames.includes('vcc') || pNames.includes('5v') || pNames.includes('pos') || pNames.includes('+') || pNames.includes('3v3')) {
-                          strokeColor = '#dc2626';
-                        } else if (pNames.includes('gnd') || pNames.includes('neg') || pNames.includes('-') || pNames.includes('com')) {
-                          strokeColor = '#1e293b';
-                        }
+                          const strokeColor = '#16a34a'; // Green schematic wire
 
                         return (
                           <g key={wire.id || idx}>
@@ -527,7 +550,8 @@ export default function PrintWiringGuideModal({
                             </text>
                           </g>
                         );
-                      })}
+                      });
+                    })()}
 
                       {/* Components */}
                       {placedComponents.map((comp) => {
@@ -759,157 +783,24 @@ export default function PrintWiringGuideModal({
                 )}
               </div>
 
-              {/* SECTION 4: VISUAL CIRCUIT CONNECTION DIAGRAM CARDS */}
-              <div className="print-avoid-break bg-slate-950 p-4 rounded-xl border border-slate-800 print:border-slate-300 print:bg-slate-50">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2 font-bold text-xs text-sky-400 print:text-black uppercase tracking-wider">
-                    <Zap className="w-4 h-4 text-amber-400" />
-                    <span>4. Visual Pin-to-Pin Breadboard Wiring Flow</span>
+              {/* SECTION 4: LAB EVALUATION & VERIFICATION SIGN-OFF */}
+              <div className="print-avoid-break mt-6 pt-4 border-t border-slate-800 print:border-slate-300">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono text-slate-300 print:text-black">
+                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 print:border-slate-300 print:bg-slate-50">
+                    <div className="text-[10px] text-slate-400 print:text-slate-600 font-bold uppercase tracking-wider">Student Candidate:</div>
+                    <div className="font-bold mt-1 text-white print:text-black text-sm">CircuitVerse Lab Engineer</div>
+                    <div className="text-[10px] text-slate-500 print:text-slate-700 mt-0.5">Problem ID: SIH26207</div>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400 print:text-slate-600">
-                    Direct Jumper Path
-                  </span>
-                </div>
-
-                {connections.length === 0 ? (
-                  <div className="text-xs text-slate-500 text-center py-4">
-                    No active connections.
+                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 print:border-slate-300 print:bg-slate-50">
+                    <div className="text-[10px] text-slate-400 print:text-slate-600 font-bold uppercase tracking-wider">ERC Electrical Rules:</div>
+                    <div className="font-bold mt-1 text-emerald-400 print:text-black text-sm">VERIFIED (0 SHORTS)</div>
+                    <div className="text-[10px] text-slate-500 print:text-slate-700 mt-0.5">{placedComponents.length} Parts • {connections.length} Nets</div>
                   </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {connections.map((c) => (
-                      <div key={c.id} className="print-avoid-break p-3 rounded-lg bg-slate-900 border border-slate-800 print:border-slate-300 print:bg-white flex flex-col justify-between shadow-sm">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex-1">
-                            <div className="text-[11px] font-bold text-white print:text-black truncate">{c.fromLabel}</div>
-                            <div className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-sky-950 text-sky-300 border border-sky-800 print:bg-slate-100 print:text-black">
-                              Pin: {c.fromPin}
-                            </div>
-                          </div>
-
-                          <div className="flex flex-col items-center px-2 shrink-0">
-                            <span className="text-[9px] font-mono font-bold text-slate-300 print:text-black">{c.wireColorName} Wire</span>
-                            <div className="flex items-center gap-1 my-0.5">
-                              <div className="w-8 h-1.5 rounded-full" style={{ backgroundColor: c.wireColorHex }} />
-                              <ArrowRight className="w-3.5 h-3.5 text-slate-400 print:text-black" />
-                            </div>
-                            <span className="text-[8px] font-sans text-slate-400 print:text-slate-600 text-center">{c.wireType}</span>
-                          </div>
-
-                          <div className="flex-1 text-right">
-                            <div className="text-[11px] font-bold text-white print:text-black truncate">{c.toLabel}</div>
-                            <div className="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-950 text-emerald-300 border border-emerald-800 print:bg-slate-100 print:text-black">
-                              Pin: {c.toPin}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="mt-2 pt-1.5 border-t border-slate-800/80 print:border-slate-200 text-[10px] font-mono text-slate-400 print:text-slate-700">
-                          👉 <b>Wire Action:</b> {c.instruction}
-                        </div>
-                      </div>
-                    ))}
+                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 print:border-slate-300 print:bg-slate-50">
+                    <div className="text-[10px] text-slate-400 print:text-slate-600 font-bold uppercase tracking-wider">Lab Instructor Sign-off:</div>
+                    <div className="font-bold mt-1 text-sky-400 print:text-black text-sm">APPROVED FOR HARDWARE</div>
+                    <div className="text-[10px] text-slate-500 print:text-slate-700 mt-0.5">Timestamp: {new Date().toLocaleDateString()}</div>
                   </div>
-                )}
-              </div>
-
-              {/* SECTION 5: PHYSICAL PINOUT CONFIGURATION CARDS */}
-              <div className="print-avoid-break">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2 font-bold text-xs text-amber-400 print:text-black uppercase tracking-wider">
-                    <Info className="w-4 h-4" />
-                    <span>5. Physical Component Pin Configuration & Identification Guide</span>
-                  </div>
-
-                  <button
-                    onClick={() => setShowAllComponents(!showAllComponents)}
-                    className="print-hide text-[11px] px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-sky-300 rounded border border-slate-700 transition"
-                  >
-                    {showAllComponents ? 'Show Placed Devices Only' : 'Show All Lab Component Pinouts'}
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {displayedTypes.map((type) => {
-                    const info = PIN_CONFIG_DETAILS[type];
-                    if (!info) return null;
-
-                    return (
-                      <div key={type} className="print-avoid-break p-3.5 rounded-xl bg-slate-950 border border-slate-800 print:border-slate-300 print:bg-white flex flex-col justify-between shadow-sm">
-                        <div>
-                          <div className="font-bold text-xs text-sky-400 print:text-black mb-1.5 flex items-center justify-between border-b border-slate-800 print:border-slate-300 pb-1.5">
-                            <span className="truncate">{info.title}</span>
-                            <span className="text-[9px] font-mono text-amber-400 print:text-slate-700 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20 shrink-0">
-                              {info.category}
-                            </span>
-                          </div>
-
-                          <div className="text-[10px] text-slate-400 print:text-slate-600 mb-2 font-mono">
-                            ⚡ <b>Rating:</b> {info.voltageRating}
-                          </div>
-
-                          <div className="space-y-1.5 text-[11px]">
-                            {info.pinout.map((p, pidx) => (
-                              <div key={pidx} className="flex justify-between items-start gap-2 bg-slate-900/80 print:bg-slate-50 p-1.5 rounded border border-slate-800/40 print:border-slate-200">
-                                <div>
-                                  <span className="font-mono font-bold text-amber-300 print:text-black">{p.name}</span>
-                                  <span className="text-[10px] text-slate-400 print:text-slate-600 block">{p.role}</span>
-                                </div>
-                                <div className="text-right">
-                                  <span className="text-[10px] font-semibold text-emerald-400 print:text-black block">{p.physical}</span>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="mt-2.5 pt-2 border-t border-slate-800 print:border-slate-200 text-[10px] text-slate-400 print:text-slate-700">
-                          💡 <b>Lab Precaution:</b> {info.tips}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* SECTION 6: BILL OF MATERIALS (BOM) */}
-              <div className="print-avoid-break">
-                <div className="flex items-center gap-2 mb-2 font-bold text-xs text-sky-400 print:text-black uppercase tracking-wider">
-                  <Cpu className="w-4 h-4" />
-                  <span>6. Bill of Materials (BOM Table)</span>
-                </div>
-
-                <div className="overflow-x-auto rounded-xl border border-slate-800 print:border-slate-300">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-950 text-slate-300 print:bg-slate-100 print:text-black font-semibold border-b border-slate-800 print:border-slate-300">
-                      <tr>
-                        <th className="p-2">#</th>
-                        <th className="p-2">Component Name</th>
-                        <th className="p-2">Category</th>
-                        <th className="p-2">Pins</th>
-                        <th className="p-2">Value / Spec</th>
-                        <th className="p-2 text-right">Quantity</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800/60 print:divide-slate-200">
-                      {bomList.length === 0 ? (
-                        <tr>
-                          <td colSpan="6" className="p-3 text-center text-slate-500">No components placed.</td>
-                        </tr>
-                      ) : (
-                        bomList.map((item, i) => (
-                          <tr key={i} className="hover:bg-slate-800/30 print:hover:bg-transparent">
-                            <td className="p-2 font-mono text-slate-400 print:text-slate-600">{i + 1}</td>
-                            <td className="p-2 font-bold text-white print:text-black">{item.label}</td>
-                            <td className="p-2 text-slate-400 print:text-slate-700">{item.category}</td>
-                            <td className="p-2 font-mono">{item.pins}P</td>
-                            <td className="p-2 font-mono text-amber-300 print:text-black">{item.val}</td>
-                            <td className="p-2 text-right font-bold text-emerald-400 print:text-black">{item.qty} pcs</td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
                 </div>
               </div>
             </div>

@@ -5,6 +5,7 @@ import CodeCompilerView from './components/CodeCompilerView';
 import EnvironmentFloatingHUD from './components/EnvironmentFloatingHUD';
 import BottomToolbar from './components/BottomToolbar';
 import PrintWiringGuideModal from './components/PrintWiringGuideModal';
+import { generateProceduralTabletopSnapshot } from './utils/tabletopSnapshotGenerator';
 import { 
   GraduationCap, Home, Sprout, Factory, Navigation, 
   MousePointer, Cpu, Radio, Cog, Gauge, Activity, SunMedium, Code, 
@@ -92,13 +93,13 @@ export default function App() {
   const [clouds, setClouds] = useState(0);
   const [timeOfDay, setTimeOfDay] = useState('10:30 AM');
   const [activeWeather, setActiveWeather] = useState('Sunny');
-  const [isRunning, setIsRunning] = useState(true);
+  const [isRunning, setIsRunning] = useState(false);
 
-  // Electrical Telemetry
-  const [voltage, setVoltage] = useState(4.98);
-  const [current, setCurrent] = useState(0.48);
-  const [power, setPower] = useState(2.40);
-  const [history, setHistory] = useState([4.1, 4.3, 4.6, 4.8, 4.95, 4.98]);
+  // Electrical Telemetry (Standby 0.00V until energized via Execute in 3D or Run)
+  const [voltage, setVoltage] = useState(0.0);
+  const [current, setCurrent] = useState(0.0);
+  const [power, setPower] = useState(0.0);
+  const [history, setHistory] = useState([0.0, 0.0, 0.0, 0.0, 0.0]);
 
   // 2D Proteus Placed Components & Wires (Starts fresh and empty so user builds manually!)
   const [placedComponents, setPlacedComponents] = useState([]);
@@ -111,7 +112,25 @@ export default function App() {
   const captureAndSetTabletopPhoto = () => {
     let photo = null;
     if (typeof window !== 'undefined' && window.__capture3DTabletopSnapshot) {
-      photo = window.__capture3DTabletopSnapshot();
+      try {
+        photo = window.__capture3DTabletopSnapshot();
+      } catch (e) {
+        console.warn('Snapshot capture error:', e);
+      }
+    }
+    if (!photo) {
+      photo = generateProceduralTabletopSnapshot({
+        placedComponents,
+        wires,
+        activeScene,
+        activeWeather,
+        voltage: isRunning ? voltage : 4.98,
+        current: isRunning ? current : 0.48,
+        power: isRunning ? power : 2.40,
+        sunlight,
+        temperature,
+        isRunning: true
+      });
     }
     setTabletopPhoto(photo);
     return photo;
@@ -143,9 +162,14 @@ export default function App() {
     }
   }, [activeWeather]);
 
-  // Live simulation tick
+  // Live simulation tick (Energizes electrical telemetry when running)
   useEffect(() => {
-    if (!isRunning) return;
+    if (!isRunning) {
+      setVoltage(0.0);
+      setCurrent(0.0);
+      setPower(0.0);
+      return;
+    }
     const interval = setInterval(() => {
       const effectiveSun = Math.max(0, sunlight * (1 - clouds / 120));
       const calcV = Number(Math.max(0.2, (effectiveSun / 800) * 5.21).toFixed(2));
@@ -167,7 +191,10 @@ export default function App() {
     setClouds(0);
     setTimeOfDay('10:30 AM');
     setActiveWeather('Sunny');
-    setVoltage(4.98);
+    setVoltage(0.0);
+    setCurrent(0.0);
+    setPower(0.0);
+    setIsRunning(false);
   };
 
   const handleScreenshot = () => {
@@ -182,10 +209,22 @@ export default function App() {
       action: () => { setActiveTool('select'); setActiveMode('proteus'); setActiveCategory('All'); } 
     },
     { 
-      id: 'components', 
-      label: 'Components', 
+      id: 'power', 
+      label: 'Power', 
+      icon: Zap, 
+      action: () => { setActiveTool('power'); setActiveMode('proteus'); setActiveCategory('Power'); } 
+    },
+    { 
+      id: 'passives', 
+      label: 'Passives', 
+      icon: Layers, 
+      action: () => { setActiveTool('passives'); setActiveMode('proteus'); setActiveCategory('Passives'); } 
+    },
+    { 
+      id: 'semiconductors', 
+      label: 'Semicon', 
       icon: Cpu, 
-      action: () => { setActiveTool('components'); setActiveMode('proteus'); setActiveCategory('Passives'); } 
+      action: () => { setActiveTool('semiconductors'); setActiveMode('proteus'); setActiveCategory('Semiconductors'); } 
     },
     { 
       id: 'sensors', 
@@ -204,25 +243,7 @@ export default function App() {
       label: 'Instruments', 
       icon: Gauge, 
       action: () => { setActiveTool('instruments'); setActiveMode('proteus'); setActiveCategory('Instruments'); } 
-    },
-    { 
-      id: 'wiring', 
-      label: 'Wiring', 
-      icon: Activity, 
-      action: () => { setActiveTool('wiring'); setActiveMode('proteus'); } 
-    },
-    { 
-      id: 'environment', 
-      label: 'Environment', 
-      icon: SunMedium, 
-      action: () => { setActiveTool('environment'); setActiveMode('world3d'); } 
-    },
-    { 
-      id: 'code', 
-      label: 'Code', 
-      icon: Code, 
-      action: () => { setActiveTool('code'); setActiveMode('code'); } 
-    },
+    }
   ];
 
   return (
@@ -231,12 +252,12 @@ export default function App() {
       <header className="h-12 shrink-0 bg-[#0b101d] border-b border-[#1a253c] px-3 flex items-center justify-between text-xs overflow-hidden z-40 print:hidden">
         {/* Brand */}
         <div className="flex items-center gap-2.5 shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 font-bold text-sm shadow-[0_0_10px_rgba(6,182,212,0.3)]">
+          <div className="w-7 h-7 rounded-lg bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400 font-bold text-sm shadow-[0_0_10px_rgba(249,115,22,0.3)]">
             ⚡
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="font-extrabold text-sm text-white tracking-tight">Open-World <span className="text-cyan-400">Electronics Lab</span></span>
-            <span className="hidden md:inline text-[9px] bg-purple-500/15 text-purple-300 px-2 py-0.5 rounded font-mono border border-purple-500/30">
+            <span className="font-extrabold text-sm text-white tracking-tight">Open-World <span className="text-orange-400">Electronics Lab</span></span>
+            <span className="hidden md:inline text-[9px] bg-orange-500/15 text-orange-300 px-2 py-0.5 rounded font-mono border border-orange-500/30">
               CircuitVerse • SIH26207
             </span>
           </div>
@@ -258,7 +279,7 @@ export default function App() {
                 key={loc.id}
                 onClick={() => { setActiveScene(loc.id); setActiveMode('world3d'); }}
                 className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs transition ${
-                  isActive ? 'bg-[#1a253c] text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
+                  isActive ? 'bg-[#1a253c] text-orange-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -269,12 +290,12 @@ export default function App() {
         </div>
 
         {/* Mode Switcher Tabs (2D Proteus / 3D World / Code) */}
-        <div className="flex items-center bg-[#070b14] p-0.5 rounded-lg border border-cyan-500/30 text-xs font-semibold gap-0.5 shrink-0">
+        <div className="flex items-center bg-[#070b14] p-0.5 rounded-lg border border-orange-500/30 text-xs font-semibold gap-0.5 shrink-0">
           <button
             onClick={() => { setActiveMode('proteus'); setActiveTool('select'); }}
             className={`flex items-center gap-1 px-2.5 py-1 rounded transition ${
               activeMode === 'proteus'
-                ? 'bg-cyan-600 text-white font-bold shadow-[0_0_12px_rgba(6,182,212,0.4)]'
+                ? 'bg-orange-600 text-white font-bold shadow-[0_0_12px_rgba(234,88,12,0.4)]'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -290,18 +311,7 @@ export default function App() {
             }`}
           >
             <Box className="w-3 h-3" />
-            <span>3D World (FPP)</span>
-          </button>
-          <button
-            onClick={() => { setActiveMode('code'); setActiveTool('code'); }}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded transition ${
-              activeMode === 'code'
-                ? 'bg-purple-600 text-white font-bold shadow-[0_0_12px_rgba(168,85,247,0.4)]'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Code className="w-3 h-3" />
-            <span>Firmware & Code</span>
+            <span>3D World</span>
           </button>
         </div>
 
@@ -310,14 +320,11 @@ export default function App() {
           <span className="flex items-center gap-1 text-amber-300">
             <Sun className="w-3 h-3" /> {timeOfDay}
           </span>
-          <span className="flex items-center gap-1 text-cyan-400">
+          <span className="flex items-center gap-1 text-orange-400">
             <MapPin className="w-3 h-3" /> Davanagere
           </span>
           <span className="flex items-center gap-1 text-slate-300">
             <Cloud className="w-3 h-3" /> {temperature}°C
-          </span>
-          <span className="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/20 font-bold">
-            {voltage.toFixed(2)} V
           </span>
         </div>
       </header>
@@ -337,7 +344,7 @@ export default function App() {
                 title={tool.label}
                 className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 transition ${
                   isToolActive
-                    ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 shadow-[0_0_10px_rgba(6,182,212,0.3)]'
+                    ? 'bg-orange-500/20 text-orange-400 border border-orange-500/40 shadow-[0_0_10px_rgba(249,115,22,0.3)]'
                     : 'text-slate-400 hover:text-slate-200 hover:bg-[#131c31]'
                 }`}
               >
@@ -349,7 +356,7 @@ export default function App() {
         </aside>
 
         {/* Center Workspace (100% Fit Screen, flex-1 min-w-0 overflow-hidden) */}
-        <main className="flex-1 min-w-0 h-full overflow-hidden relative bg-[#111a2e]">
+        <main className="flex-1 min-w-0 h-full overflow-hidden relative bg-[#ffffff]">
           {/* MODE 1: 2D PROTEUS SCHEMATIC */}
           <div className={`w-full h-full overflow-hidden ${activeMode === 'proteus' ? 'block' : 'hidden'}`}>
             <CircuitBuilderProteus
@@ -357,53 +364,60 @@ export default function App() {
               setPlacedComponents={setPlacedComponents}
               wires={wires}
               setWires={setWires}
-              onExecuteIn3D={() => { setActiveMode('world3d'); setActiveTool('environment'); }}
+              onExecuteIn3D={() => {
+                setIsRunning(true);
+                setActiveMode('world3d');
+                setActiveTool('power');
+              }}
               activeCategory={activeCategory}
               setActiveCategory={setActiveCategory}
               onOpenPrintModal={handleOpenPrintModal}
             />
           </div>
 
-          {/* MODE 2: 3D WORLD WITH CHARACTER */}
-          {activeMode === 'world3d' && (
-            <div className="w-full h-full relative overflow-hidden">
-              <ThreeCharacterWorld
-                activeScene={activeScene}
-                sunlight={sunlight}
-                temperature={temperature}
-                clouds={clouds}
-                timeOfDay={timeOfDay}
-                activeWeather={activeWeather}
-                voltage={voltage}
-                current={current}
-                power={power}
-                placedComponents={placedComponents}
-                wires={wires}
-              />
-              <EnvironmentFloatingHUD
-                sunlight={sunlight}
-                setSunlight={setSunlight}
-                temperature={temperature}
-                setTemperature={setTemperature}
-                clouds={clouds}
-                setClouds={setClouds}
-                timeOfDay={timeOfDay}
-                setTimeOfDay={setTimeOfDay}
-                voltage={voltage}
-                current={current}
-                history={history}
-              />
-              <BottomToolbar
-                activeWeather={activeWeather}
-                setActiveWeather={setActiveWeather}
-                isRunning={isRunning}
-                setIsRunning={setIsRunning}
-                onReset={handleReset}
-                onScreenshot={handleScreenshot}
-                onOpenPrintModal={handleOpenPrintModal}
-              />
-            </div>
-          )}
+          {/* MODE 2: 3D WORLD WITH CHARACTER (Preserved in DOM so WebGL capture always succeeds) */}
+          <div className={activeMode === 'world3d' ? 'w-full h-full relative overflow-hidden' : 'w-[1280px] h-[720px] fixed -left-[99999px] top-0 pointer-events-none opacity-0'}>
+            <ThreeCharacterWorld
+              activeScene={activeScene}
+              sunlight={sunlight}
+              temperature={temperature}
+              clouds={clouds}
+              timeOfDay={timeOfDay}
+              activeWeather={activeWeather}
+              voltage={voltage}
+              current={current}
+              power={power}
+              isRunning={isRunning}
+              placedComponents={placedComponents}
+              wires={wires}
+            />
+            {activeMode === 'world3d' && (
+              <>
+                <EnvironmentFloatingHUD
+                  sunlight={sunlight}
+                  setSunlight={setSunlight}
+                  temperature={temperature}
+                  setTemperature={setTemperature}
+                  clouds={clouds}
+                  setClouds={setClouds}
+                  timeOfDay={timeOfDay}
+                  setTimeOfDay={setTimeOfDay}
+                  voltage={voltage}
+                  current={current}
+                  history={history}
+                />
+                <BottomToolbar
+                  activeWeather={activeWeather}
+                  setActiveWeather={setActiveWeather}
+                  isRunning={isRunning}
+                  setIsRunning={setIsRunning}
+                  onReset={handleReset}
+                  onScreenshot={handleScreenshot}
+                  onOpenPrintModal={handleOpenPrintModal}
+                />
+              </>
+            )}
+          </div>
 
           {/* MODE 3: FIRMWARE & DIAGNOSTIC COMPILER */}
           <div className={`w-full h-full overflow-hidden ${activeMode === 'code' ? 'block' : 'hidden'}`}>
