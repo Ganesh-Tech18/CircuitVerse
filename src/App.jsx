@@ -226,24 +226,24 @@ export default function App() {
   ];
 
   return (
-    <div className="w-full h-full min-h-screen max-w-full overflow-hidden print:overflow-visible print:h-auto print:min-h-0 print:block print:bg-white print:text-black bg-[#090d16] text-slate-100 flex flex-col font-sans select-none">
+    <div className="w-full h-full min-h-screen max-w-full overflow-hidden print:overflow-visible print:h-auto print:min-h-0 print:block print:bg-white print:text-black bg-[#070b14] text-slate-100 flex flex-col font-sans select-none">
       {/* ── Top Navbar (Hidden in Print) ── */}
-      <header className="h-12 shrink-0 bg-[#0f1422] border-b border-[#1e273a] px-3 flex items-center justify-between text-xs overflow-hidden z-40 print:hidden">
+      <header className="h-12 shrink-0 bg-[#0b101d] border-b border-[#1a253c] px-3 flex items-center justify-between text-xs overflow-hidden z-40 print:hidden">
         {/* Brand */}
         <div className="flex items-center gap-2.5 shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400 font-bold text-sm">
+          <div className="w-7 h-7 rounded-lg bg-cyan-500/20 border border-cyan-500/40 flex items-center justify-center text-cyan-400 font-bold text-sm shadow-[0_0_10px_rgba(6,182,212,0.3)]">
             ⚡
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="font-extrabold text-sm text-white tracking-tight">Open-World <span className="text-sky-400">Electronics Lab</span></span>
-            <span className="hidden md:inline text-[9px] bg-sky-500/10 text-sky-400 px-1.5 py-0.2 rounded font-mono border border-sky-500/20">
+            <span className="font-extrabold text-sm text-white tracking-tight">Open-World <span className="text-cyan-400">Electronics Lab</span></span>
+            <span className="hidden md:inline text-[9px] bg-purple-500/15 text-purple-300 px-2 py-0.5 rounded font-mono border border-purple-500/30">
               CircuitVerse • SIH26207
             </span>
           </div>
         </div>
 
         {/* Location Selectors (Classroom, House, Farm, Factory, Road) */}
-        <div className="hidden lg:flex items-center gap-1 bg-[#090d16] p-0.5 rounded-lg border border-[#1e273a]">
+        <div className="hidden lg:flex items-center gap-1 bg-[#070b14] p-0.5 rounded-lg border border-[#1a253c]">
           {[
             { id: 'classroom', label: 'Classroom', icon: GraduationCap },
             { id: 'house', label: 'House', icon: Home },
@@ -258,7 +258,7 @@ export default function App() {
                 key={loc.id}
                 onClick={() => { setActiveScene(loc.id); setActiveMode('world3d'); }}
                 className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs transition ${
-                  isActive ? 'bg-[#1e273a] text-sky-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
+                  isActive ? 'bg-[#1a253c] text-cyan-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -269,12 +269,12 @@ export default function App() {
         </div>
 
         {/* Mode Switcher Tabs (2D Proteus / 3D World / Code) */}
-        <div className="flex items-center bg-[#090d16] p-0.5 rounded-lg border border-sky-500/30 text-xs font-semibold gap-0.5 shrink-0">
+        <div className="flex items-center bg-[#070b14] p-0.5 rounded-lg border border-cyan-500/30 text-xs font-semibold gap-0.5 shrink-0">
           <button
             onClick={() => { setActiveMode('proteus'); setActiveTool('select'); }}
             className={`flex items-center gap-1 px-2.5 py-1 rounded transition ${
               activeMode === 'proteus'
-                ? 'bg-sky-600 text-white font-bold shadow'
+                ? 'bg-cyan-600 text-white font-bold shadow-[0_0_12px_rgba(6,182,212,0.4)]'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -285,7 +285,7 @@ export default function App() {
             onClick={() => { setActiveMode('world3d'); setActiveTool('environment'); }}
             className={`flex items-center gap-1 px-2.5 py-1 rounded transition ${
               activeMode === 'world3d'
-                ? 'bg-emerald-600 text-white font-bold shadow'
+                ? 'bg-emerald-600 text-white font-bold shadow-[0_0_12px_rgba(16,185,129,0.4)]'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -296,7 +296,7 @@ export default function App() {
             onClick={() => { setActiveMode('code'); setActiveTool('code'); }}
             className={`flex items-center gap-1 px-2.5 py-1 rounded transition ${
               activeMode === 'code'
-                ? 'bg-amber-600 text-white font-bold shadow'
+                ? 'bg-purple-600 text-white font-bold shadow-[0_0_12px_rgba(168,85,247,0.4)]'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -310,13 +310,13 @@ export default function App() {
           <span className="flex items-center gap-1 text-amber-300">
             <Sun className="w-3 h-3" /> {timeOfDay}
           </span>
-          <span className="flex items-center gap-1 text-sky-400">
+          <span className="flex items-center gap-1 text-cyan-400">
             <MapPin className="w-3 h-3" /> Davanagere
           </span>
           <span className="flex items-center gap-1 text-slate-300">
             <Cloud className="w-3 h-3" /> {temperature}°C
           </span>
-          <span className="bg-emerald-500/10 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/20 font-bold">
+          <span className="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/20 font-bold">
             {voltage.toFixed(2)} V
           </span>
         </div>
@@ -325,7 +325,7 @@ export default function App() {
       {/* ── Main Body: Left Vertical Icon Toolbar + Center Workspace (Hidden in Print) ── */}
       <div className="flex-1 flex overflow-hidden min-h-0 w-full max-w-full print:hidden">
         {/* Left Toolbar */}
-        <aside className="w-14 shrink-0 bg-[#0d121c] border-r border-[#1e273a] flex flex-col items-center py-2 gap-1.5 z-30 select-none">
+        <aside className="w-14 shrink-0 bg-[#0b101d] border-r border-[#1a253c] flex flex-col items-center py-2 gap-1.5 z-30 select-none">
           {leftTools.map((tool) => {
             const Icon = tool.icon;
             const isToolActive = activeTool === tool.id;
@@ -337,8 +337,8 @@ export default function App() {
                 title={tool.label}
                 className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 transition ${
                   isToolActive
-                    ? 'bg-sky-500/20 text-sky-400 border border-sky-500/40 shadow'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                    ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 shadow-[0_0_10px_rgba(6,182,212,0.3)]'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-[#131c31]'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -349,7 +349,7 @@ export default function App() {
         </aside>
 
         {/* Center Workspace (100% Fit Screen, flex-1 min-w-0 overflow-hidden) */}
-        <main className="flex-1 min-w-0 h-full overflow-hidden relative bg-[#090d16]">
+        <main className="flex-1 min-w-0 h-full overflow-hidden relative bg-[#111a2e]">
           {/* MODE 1: 2D PROTEUS SCHEMATIC */}
           <div className={`w-full h-full overflow-hidden ${activeMode === 'proteus' ? 'block' : 'hidden'}`}>
             <CircuitBuilderProteus
