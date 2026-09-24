@@ -11,6 +11,73 @@ import {
   Layers, Box, Sun, Cloud, MapPin, Zap, Settings, Printer 
 } from 'lucide-react';
 
+// Default pre-wired cyber-physical benchtop lab circuit (Solar + MPPT + LED + Multimeter)
+const DEFAULT_PLACED_COMPONENTS = [
+  {
+    id: 'sol_1',
+    type: 'solar',
+    label: 'Solar PV Panel (10W)',
+    category: 'Power',
+    pins: [
+      { id: 'pos', name: 'V+', x: 0, y: 25 },
+      { id: 'neg', name: 'V-', x: 100, y: 25 }
+    ],
+    x: 50,
+    y: 90,
+    rotation: 0
+  },
+  {
+    id: 'ctrl_1',
+    type: 'controller',
+    label: 'MPPT Charge Controller',
+    category: 'Power',
+    pins: [
+      { id: 'pv_pos', name: 'PV+', x: 0, y: 15 },
+      { id: 'pv_neg', name: 'PV-', x: 0, y: 45 },
+      { id: 'out_pos', name: 'BAT+', x: 120, y: 15 },
+      { id: 'out_neg', name: 'BAT-', x: 120, y: 45 }
+    ],
+    x: 230,
+    y: 90,
+    rotation: 0
+  },
+  {
+    id: 'led_1',
+    type: 'led',
+    label: 'LED (Green)',
+    category: 'Semiconductors',
+    pins: [
+      { id: 'anode', name: 'A (+)', x: 0, y: 20 },
+      { id: 'cathode', name: 'K (-)', x: 60, y: 20 }
+    ],
+    x: 420,
+    y: 100,
+    rotation: 0
+  },
+  {
+    id: 'm_1',
+    type: 'multimeter',
+    label: 'Digital Multimeter',
+    category: 'Instruments',
+    pins: [
+      { id: 'red', name: 'V/Ω (Red)', x: 20, y: 65 },
+      { id: 'com', name: 'COM (Blk)', x: 70, y: 65 }
+    ],
+    x: 550,
+    y: 70,
+    rotation: 0
+  }
+];
+
+const DEFAULT_WIRES = [
+  { id: 'w1', fromComp: 'sol_1', fromPin: 'pos', toComp: 'ctrl_1', toPin: 'pv_pos', color: '#22c55e' },
+  { id: 'w2', fromComp: 'sol_1', fromPin: 'neg', toComp: 'ctrl_1', toPin: 'pv_neg', color: '#22c55e' },
+  { id: 'w3', fromComp: 'ctrl_1', fromPin: 'out_pos', toComp: 'led_1', toPin: 'anode', color: '#22c55e' },
+  { id: 'w4', fromComp: 'ctrl_1', fromPin: 'out_neg', toComp: 'led_1', toPin: 'cathode', color: '#22c55e' },
+  { id: 'w5', fromComp: 'led_1', fromPin: 'anode', toComp: 'm_1', toPin: 'red', color: '#22c55e' },
+  { id: 'w6', fromComp: 'led_1', fromPin: 'cathode', toComp: 'm_1', toPin: 'com', color: '#22c55e' }
+];
+
 export default function App() {
   // Mode: 'proteus' (2D schematic) | 'world3d' (3D FPP world) | 'code' (Arduino Compiler)
   const [activeMode, setActiveMode] = useState('proteus');
@@ -33,9 +100,9 @@ export default function App() {
   const [power, setPower] = useState(2.40);
   const [history, setHistory] = useState([4.1, 4.3, 4.6, 4.8, 4.95, 4.98]);
 
-  // 2D Proteus Placed Components & Wires (Starts empty so user builds manually!)
-  const [placedComponents, setPlacedComponents] = useState([]);
-  const [wires, setWires] = useState([]);
+  // 2D Proteus Placed Components & Wires (Pre-wired with verified baseline circuit)
+  const [placedComponents, setPlacedComponents] = useState(DEFAULT_PLACED_COMPONENTS);
+  const [wires, setWires] = useState(DEFAULT_WIRES);
 
   // Weather presets
   useEffect(() => {
@@ -138,9 +205,9 @@ export default function App() {
   ];
 
   return (
-    <div className="w-full h-full min-h-screen max-w-full overflow-hidden bg-[#090d16] text-slate-100 flex flex-col font-sans select-none">
-      {/* ── Top Navbar ── */}
-      <header className="h-12 shrink-0 bg-[#0f1422] border-b border-[#1e273a] px-3 flex items-center justify-between text-xs overflow-hidden z-40">
+    <div className="w-full h-full min-h-screen max-w-full overflow-hidden print:overflow-visible print:h-auto print:min-h-0 print:block print:bg-white print:text-black bg-[#090d16] text-slate-100 flex flex-col font-sans select-none">
+      {/* ── Top Navbar (Hidden in Print) ── */}
+      <header className="h-12 shrink-0 bg-[#0f1422] border-b border-[#1e273a] px-3 flex items-center justify-between text-xs overflow-hidden z-40 print:hidden">
         {/* Brand */}
         <div className="flex items-center gap-2.5 shrink-0">
           <div className="w-7 h-7 rounded-lg bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400 font-bold text-sm">
@@ -234,8 +301,8 @@ export default function App() {
         </div>
       </header>
 
-      {/* ── Main Body: Left Vertical Icon Toolbar + Center Workspace ── */}
-      <div className="flex-1 flex overflow-hidden min-h-0 w-full max-w-full">
+      {/* ── Main Body: Left Vertical Icon Toolbar + Center Workspace (Hidden in Print) ── */}
+      <div className="flex-1 flex overflow-hidden min-h-0 w-full max-w-full print:hidden">
         {/* Left Toolbar */}
         <aside className="w-14 shrink-0 bg-[#0d121c] border-r border-[#1e273a] flex flex-col items-center py-2 gap-1.5 z-30 select-none">
           {leftTools.map((tool) => {
@@ -334,6 +401,10 @@ export default function App() {
         onClose={() => setIsPrintModalOpen(false)}
         placedComponents={placedComponents}
         wires={wires}
+        onLoadDefaultCircuit={() => {
+          setPlacedComponents(DEFAULT_PLACED_COMPONENTS);
+          setWires(DEFAULT_WIRES);
+        }}
       />
     </div>
   );
