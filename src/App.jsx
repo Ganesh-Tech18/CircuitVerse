@@ -100,9 +100,30 @@ export default function App() {
   const [power, setPower] = useState(2.40);
   const [history, setHistory] = useState([4.1, 4.3, 4.6, 4.8, 4.95, 4.98]);
 
-  // 2D Proteus Placed Components & Wires (Pre-wired with verified baseline circuit)
-  const [placedComponents, setPlacedComponents] = useState(DEFAULT_PLACED_COMPONENTS);
-  const [wires, setWires] = useState(DEFAULT_WIRES);
+  // 2D Proteus Placed Components & Wires (Starts fresh and empty so user builds manually!)
+  const [placedComponents, setPlacedComponents] = useState([]);
+  const [wires, setWires] = useState([]);
+
+  // Print Modal Configuration & 3D Tabletop Snapshot
+  const [printModalMode, setPrintModalMode] = useState('2d');
+  const [tabletopPhoto, setTabletopPhoto] = useState(null);
+
+  const captureAndSetTabletopPhoto = () => {
+    let photo = null;
+    if (typeof window !== 'undefined' && window.__capture3DTabletopSnapshot) {
+      photo = window.__capture3DTabletopSnapshot();
+    }
+    setTabletopPhoto(photo);
+    return photo;
+  };
+
+  const handleOpenPrintModal = (mode = '2d') => {
+    setPrintModalMode(mode);
+    if (mode === '3d') {
+      captureAndSetTabletopPhoto();
+    }
+    setIsPrintModalOpen(true);
+  };
 
   // Weather presets
   useEffect(() => {
@@ -330,20 +351,18 @@ export default function App() {
         {/* Center Workspace (100% Fit Screen, flex-1 min-w-0 overflow-hidden) */}
         <main className="flex-1 min-w-0 h-full overflow-hidden relative bg-[#090d16]">
           {/* MODE 1: 2D PROTEUS SCHEMATIC */}
-          {activeMode === 'proteus' && (
-            <div className="w-full h-full overflow-hidden">
-              <CircuitBuilderProteus
-                placedComponents={placedComponents}
-                setPlacedComponents={setPlacedComponents}
-                wires={wires}
-                setWires={setWires}
-                onExecuteIn3D={() => { setActiveMode('world3d'); setActiveTool('environment'); }}
-                activeCategory={activeCategory}
-                setActiveCategory={setActiveCategory}
-                onOpenPrintModal={() => setIsPrintModalOpen(true)}
-              />
-            </div>
-          )}
+          <div className={`w-full h-full overflow-hidden ${activeMode === 'proteus' ? 'block' : 'hidden'}`}>
+            <CircuitBuilderProteus
+              placedComponents={placedComponents}
+              setPlacedComponents={setPlacedComponents}
+              wires={wires}
+              setWires={setWires}
+              onExecuteIn3D={() => { setActiveMode('world3d'); setActiveTool('environment'); }}
+              activeCategory={activeCategory}
+              setActiveCategory={setActiveCategory}
+              onOpenPrintModal={handleOpenPrintModal}
+            />
+          </div>
 
           {/* MODE 2: 3D WORLD WITH CHARACTER */}
           {activeMode === 'world3d' && (
@@ -381,26 +400,35 @@ export default function App() {
                 setIsRunning={setIsRunning}
                 onReset={handleReset}
                 onScreenshot={handleScreenshot}
-                onOpenPrintModal={() => setIsPrintModalOpen(true)}
+                onOpenPrintModal={handleOpenPrintModal}
               />
             </div>
           )}
 
           {/* MODE 3: FIRMWARE & DIAGNOSTIC COMPILER */}
-          {activeMode === 'code' && (
-            <div className="w-full h-full overflow-hidden">
-              <CodeCompilerView />
-            </div>
-          )}
+          <div className={`w-full h-full overflow-hidden ${activeMode === 'code' ? 'block' : 'hidden'}`}>
+            <CodeCompilerView />
+          </div>
         </main>
       </div>
 
-      {/* Real-Life Hardware Connection Guide & Printable Manual Modal */}
+      {/* Real-Life Hardware Connection Guide & 3D Tabletop Photo Manual Modal */}
       <PrintWiringGuideModal
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
+        initialMode={printModalMode}
+        tabletopPhoto={tabletopPhoto}
+        onRetakeTabletopPhoto={captureAndSetTabletopPhoto}
         placedComponents={placedComponents}
         wires={wires}
+        activeScene={activeScene}
+        sunlight={sunlight}
+        temperature={temperature}
+        timeOfDay={timeOfDay}
+        activeWeather={activeWeather}
+        voltage={voltage}
+        current={current}
+        power={power}
         onLoadDefaultCircuit={() => {
           setPlacedComponents(DEFAULT_PLACED_COMPONENTS);
           setWires(DEFAULT_WIRES);

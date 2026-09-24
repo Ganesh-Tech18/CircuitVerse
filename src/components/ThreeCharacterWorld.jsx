@@ -34,6 +34,10 @@ export default function ThreeCharacterWorld({
   const tableFillLightRef = useRef(null);
   const tableBulbsMeshRef = useRef([]);
 
+  // Renderer & Camera references for tabletop snapshots
+  const rendererRef = useRef(null);
+  const cameraRef = useRef(null);
+
   // Environment Group reference for dynamic scene switching
   const envGroupRef = useRef(null);
   const componentsGroupRef = useRef(null);
@@ -61,8 +65,8 @@ export default function ThreeCharacterWorld({
   useEffect(() => {
     const currentMount = mountRef.current;
     if (!currentMount) return;
-    const width = currentMount.clientWidth;
-    const height = currentMount.clientHeight;
+    const width = currentMount.clientWidth || window.innerWidth || 1280;
+    const height = currentMount.clientHeight || window.innerHeight || 720;
 
     // 1. Scene Setup
     const scene = new THREE.Scene();
@@ -73,9 +77,14 @@ export default function ThreeCharacterWorld({
     // 2. Camera (FPP Eyes)
     const camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 800);
     camera.position.copy(player.current.position);
+    cameraRef.current = camera;
 
-    // 3. Renderer with PBR
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    // 3. Renderer with PBR & preserveDrawingBuffer for high-res screenshots
+    const renderer = new THREE.WebGLRenderer({ 
+      antialias: true, 
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true 
+    });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
@@ -83,6 +92,33 @@ export default function ThreeCharacterWorld({
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     currentMount.appendChild(renderer.domElement);
+    rendererRef.current = renderer;
+
+    // Tabletop Camera Snapshot function (Angles directly onto the laboratory benchtop)
+    const captureTabletopPhoto = () => {
+      if (!renderer || !scene) return null;
+      try {
+        const renW = renderer.domElement.width || 1280;
+        const renH = renderer.domElement.height || 720;
+        const tableCam = new THREE.PerspectiveCamera(40, renW / renH, 0.1, 100);
+        // Positioned 2.3m up, angled 45 degrees downward at the workbench center
+        tableCam.position.set(0, 2.35, 1.95);
+        tableCam.lookAt(0, 0.88, 0.35);
+
+        renderer.render(scene, tableCam);
+        const dataUrl = renderer.domElement.toDataURL('image/jpeg', 0.95);
+
+        // Immediately restore eye camera
+        if (camera) {
+          renderer.render(scene, camera);
+        }
+        return dataUrl;
+      } catch (err) {
+        console.error('Error capturing 3D tabletop photo:', err);
+        return null;
+      }
+    };
+    window.__capture3DTabletopSnapshot = captureTabletopPhoto;
 
     // 4. Directional Sun Light
     const sunLight = new THREE.DirectionalLight(0xfffaed, 3.2);
@@ -385,6 +421,7 @@ export default function ThreeCharacterWorld({
         currentMount.removeChild(renderer.domElement);
       }
       renderer.dispose();
+      window.__capture3DTabletopSnapshot = null;
     };
   }, []);
 

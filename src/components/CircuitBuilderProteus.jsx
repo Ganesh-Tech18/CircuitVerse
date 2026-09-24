@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { 
-  Play, Trash2, RotateCw, Cpu, CheckCircle2, ArrowRight, Printer
+  Play, Trash2, RotateCw, Cpu, CheckCircle2, ArrowRight, Printer,
+  ChevronDown, FileText, Camera
 } from 'lucide-react';
 
 export const COMPONENT_CATALOG = [
@@ -84,6 +85,7 @@ export default function CircuitBuilderProteus({
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [draggedComp, setDraggedComp] = useState(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [isPrintMenuOpen, setIsPrintMenuOpen] = useState(false);
 
   const canvasRef = useRef(null);
 
@@ -247,14 +249,48 @@ export default function CircuitBuilderProteus({
           >
             Sample
           </button>
-          <button
-            onClick={onOpenPrintModal}
-            className="flex items-center gap-1 px-2.5 py-1 bg-sky-950/80 hover:bg-sky-900 text-sky-300 rounded border border-sky-700/60 text-[11px] shadow transition active:scale-95"
-            title="Print Real-Life Breadboard Connection Manual & Pinouts"
-          >
-            <Printer className="w-3 h-3 text-sky-400" />
-            <span>Print Guide</span>
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => setIsPrintMenuOpen(!isPrintMenuOpen)}
+              className="flex items-center gap-1 px-2.5 py-1 bg-sky-950/80 hover:bg-sky-900 text-sky-300 rounded border border-sky-700/60 text-[11px] shadow transition active:scale-95"
+              title="Print Manual / Photo Export"
+            >
+              <Printer className="w-3 h-3 text-sky-400" />
+              <span>Print</span>
+              <ChevronDown className="w-2.5 h-2.5 ml-0.5 text-sky-400" />
+            </button>
+
+            {isPrintMenuOpen && (
+              <div 
+                className="absolute right-0 top-full mt-1.5 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1.5 z-50 text-left font-sans"
+                onClick={() => setIsPrintMenuOpen(false)}
+              >
+                <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
+                  Select Print / Export
+                </div>
+                <button
+                  onClick={() => onOpenPrintModal('2d')}
+                  className="w-full px-3 py-2 hover:bg-slate-800 text-left flex items-start gap-2.5 transition"
+                >
+                  <FileText className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-xs font-bold text-white">2D Schematic & Hardware Guide</div>
+                    <div className="text-[10px] text-slate-400">Connected CAD blueprint, parts list & pinouts</div>
+                  </div>
+                </button>
+                <button
+                  onClick={() => onOpenPrintModal('3d')}
+                  className="w-full px-3 py-2 hover:bg-slate-800 text-left flex items-start gap-2.5 transition border-t border-slate-800/80"
+                >
+                  <Camera className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div>
+                    <div className="text-xs font-bold text-white">3D Tabletop Photo & Report</div>
+                    <div className="text-[10px] text-slate-400">Bench camera snapshot & telemetry report</div>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
 
           {/* Prominent Execute Button */}
           <button
