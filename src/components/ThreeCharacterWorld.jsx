@@ -103,13 +103,15 @@ export default function ThreeCharacterWorld({
         if (renderer && scene) {
           const renW = renderer.domElement.width || 1280;
           const renH = renderer.domElement.height || 720;
-          const tableCam = new THREE.PerspectiveCamera(40, renW / renH, 0.1, 100);
-          // Positioned 2.35m up, angled 45 degrees downward at the workbench center
-          tableCam.position.set(0, 2.35, 1.95);
-          tableCam.lookAt(0, 0.88, 0.35);
+          const tableCam = new THREE.PerspectiveCamera(48, renW / renH, 0.1, 100);
+          // High-angle wide-angle benchtop lab camera capturing the full 4.4m workbench cleanly
+          tableCam.position.set(0, 3.1, 2.85);
+          tableCam.lookAt(0, 0.90, 0.28);
 
+          if (sunRaysRef.current) sunRaysRef.current.visible = false;
           renderer.render(scene, tableCam);
           const dataUrl = renderer.domElement.toDataURL('image/jpeg', 0.95);
+          if (sunRaysRef.current) sunRaysRef.current.visible = true;
 
           // Immediately restore eye camera
           if (camera) {
@@ -171,14 +173,14 @@ export default function ThreeCharacterWorld({
     scene.add(moonMesh);
     moonMeshRef.current = moonMesh;
 
-    // Volumetric Sun Rays
+    // Volumetric Sun Rays (Subtle window light rays away from the table)
     const raysGroup = new THREE.Group();
     for (let i = -1; i <= 1; i++) {
-      const rayGeo = new THREE.CylinderGeometry(0.015, 0.05, 7, 8);
-      const rayMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.45 });
+      const rayGeo = new THREE.CylinderGeometry(0.05, 0.25, 12, 8);
+      const rayMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.10 });
       const ray = new THREE.Mesh(rayGeo, rayMat);
-      ray.position.set(-1.8 + i * 0.4, 3.2, 0.6);
-      ray.rotation.z = 0.45;
+      ray.position.set(-10.0 + i * 2.0, 4.5, -2.0);
+      ray.rotation.z = 0.55;
       ray.rotation.x = -0.25;
       raysGroup.add(ray);
     }
@@ -853,22 +855,96 @@ export default function ThreeCharacterWorld({
       return;
     }
 
-    // Breadboard
+    // High-Resolution Solderless Breadboard with tie points and rails
+    const bbCanvas = document.createElement('canvas');
+    bbCanvas.width = 512;
+    bbCanvas.height = 256;
+    const bbCtx = bbCanvas.getContext('2d');
+    bbCtx.fillStyle = '#f8fafc';
+    bbCtx.fillRect(0, 0, 512, 256);
+
+    // Top power rails (+ Red, - Blue)
+    bbCtx.fillStyle = '#ef4444';
+    bbCtx.fillRect(16, 22, 480, 4);
+    bbCtx.fillStyle = '#3b82f6';
+    bbCtx.fillRect(16, 38, 480, 4);
+
+    // Bottom power rails (+ Red, - Blue)
+    bbCtx.fillStyle = '#3b82f6';
+    bbCtx.fillRect(16, 214, 480, 4);
+    bbCtx.fillStyle = '#ef4444';
+    bbCtx.fillRect(16, 230, 480, 4);
+
+    // Center divider trench
+    bbCtx.fillStyle = '#cbd5e1';
+    bbCtx.fillRect(16, 124, 480, 8);
+
+    // Solderless Tie-Point Socket Holes
+    bbCtx.fillStyle = '#475569';
+    for (let c = 24; c <= 488; c += 16) {
+      bbCtx.fillRect(c, 14, 4, 4);
+      bbCtx.fillRect(c, 46, 4, 4);
+      for (let r = 58; r <= 114; r += 14) {
+        bbCtx.fillRect(c, r, 4, 4);
+      }
+      for (let r = 138; r <= 194; r += 14) {
+        bbCtx.fillRect(c, r, 4, 4);
+      }
+      bbCtx.fillRect(c, 206, 4, 4);
+      bbCtx.fillRect(c, 238, 4, 4);
+    }
+    const bbTex = new THREE.CanvasTexture(bbCanvas);
+
+    // Breadboard positioned squarely in the center of the workbench
     const bbMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(1.6, 0.04, 0.65),
-      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+      new THREE.BoxGeometry(1.6, 0.045, 0.65),
+      [
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }),
+        new THREE.MeshStandardMaterial({ map: bbTex, roughness: 0.4 }),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
+      ]
     );
-    bbMesh.position.set(0.1, 0.91, 0.55);
+    bbMesh.position.set(0.0, 0.895, 0.35);
     bbMesh.castShadow = true;
     bbMesh.receiveShadow = true;
     compGroup.add(bbMesh);
 
     const comp3dPosMap = {};
+    const breadboardComps = placedComponents.filter(c => 
+      !['solar', 'controller', 'multimeter'].includes(c.type)
+    );
+    let bbIndex = 0;
 
-    placedComponents.forEach((comp, idx) => {
-      const tX = -1.5 + (idx % 5) * 0.75;
-      const tZ = 0.2 + Math.floor(idx / 5) * 0.5;
-      const pos3D = new THREE.Vector3(tX, 0.95, tZ);
+    placedComponents.forEach((comp) => {
+      let pos3D;
+
+      if (comp.type === 'solar') {
+        // Mounted on the left table station, tilted towards sun
+        pos3D = new THREE.Vector3(-1.25, 0.92, 0.22);
+      } else if (comp.type === 'controller') {
+        // Positioned between solar and breadboard
+        pos3D = new THREE.Vector3(-0.65, 0.90, 0.35);
+      } else if (comp.type === 'multimeter') {
+        // Stationed on the right side of the workbench, tilted screen
+        pos3D = new THREE.Vector3(1.18, 0.90, 0.30);
+      } else if (comp.type === 'servo_motor' || comp.type === 'dc_motor') {
+        // Placed behind breadboard
+        pos3D = new THREE.Vector3(-0.2 + bbIndex * 0.4, 0.90, 0.08);
+        bbIndex++;
+      } else {
+        // Breadboard components (LED, resistor, capacitor, potentiometer, diode, sensor, esp32, etc.)
+        // Plugged DIRECTLY into the breadboard socket strip!
+        const total = Math.max(1, breadboardComps.length);
+        const startX = -0.50;
+        const spanX = 1.0;
+        const xOffset = total === 1 ? 0 : startX + (bbIndex / (total - 1)) * spanX;
+        pos3D = new THREE.Vector3(xOffset, 0.92, 0.35);
+        bbIndex++;
+      }
+
       comp3dPosMap[comp.id] = pos3D;
 
       componentsList.current.push({
@@ -883,20 +959,20 @@ export default function ThreeCharacterWorld({
         sGroup.position.copy(pos3D);
 
         const frame = new THREE.Mesh(
-          new THREE.BoxGeometry(1.1, 0.04, 0.8),
+          new THREE.BoxGeometry(0.85, 0.035, 0.65),
           new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85 })
         );
-        frame.rotation.x = 0.5;
-        frame.position.y = 0.25;
+        frame.rotation.x = 0.45;
+        frame.position.y = 0.22;
         frame.castShadow = true;
         sGroup.add(frame);
 
         const cells = new THREE.Mesh(
-          new THREE.PlaneGeometry(1.02, 0.72),
+          new THREE.PlaneGeometry(0.78, 0.58),
           new THREE.MeshPhysicalMaterial({ color: 0x072852, metalness: 0.9, roughness: 0.1, clearcoat: 1.0 })
         );
-        cells.rotation.x = -Math.PI / 2 + 0.5;
-        cells.position.set(0, 0.27, 0.01);
+        cells.rotation.x = -Math.PI / 2 + 0.45;
+        cells.position.set(0, 0.24, 0.01);
         sGroup.add(cells);
         compGroup.add(sGroup);
       } else if (comp.type === 'multimeter') {
@@ -946,16 +1022,53 @@ export default function ThreeCharacterWorld({
         const ledGroup = new THREE.Group();
         ledGroup.position.copy(pos3D);
 
+        // 2 Metal wire lead pins plugged into breadboard holes
+        const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
+        const pin1 = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.04, 8), metalMat);
+        pin1.position.set(-0.015, 0.02, 0);
+        const pin2 = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.04, 8), metalMat);
+        pin2.position.set(0.015, 0.02, 0);
+        ledGroup.add(pin1);
+        ledGroup.add(pin2);
+
+        // Diffused 5mm LED Epoxy Dome
         const ledMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.04, 16, 16),
-          new THREE.MeshBasicMaterial({ color: 0x22c55e })
+          new THREE.CylinderGeometry(0.025, 0.025, 0.04, 16),
+          new THREE.MeshPhysicalMaterial({
+            color: isRunning ? 0x22c55e : 0x15803d,
+            emissive: isRunning ? 0x22c55e : 0x000000,
+            emissiveIntensity: isRunning ? 1.6 : 0,
+            roughness: 0.2,
+            transmission: 0.5,
+            transparent: true,
+            opacity: 0.95
+          })
         );
-        ledMesh.position.y = 0.04;
+        ledMesh.position.y = 0.055;
+        ledMesh.castShadow = true;
         ledGroup.add(ledMesh);
 
-        const ledLight = new THREE.PointLight(0x22c55e, 2.0, 1.2);
-        ledLight.position.y = 0.08;
-        ledGroup.add(ledLight);
+        // Hemispherical Cap
+        const ledCap = new THREE.Mesh(
+          new THREE.SphereGeometry(0.025, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+          new THREE.MeshPhysicalMaterial({
+            color: isRunning ? 0x22c55e : 0x15803d,
+            emissive: isRunning ? 0x22c55e : 0x000000,
+            emissiveIntensity: isRunning ? 1.6 : 0,
+            roughness: 0.2,
+            transmission: 0.5,
+            transparent: true,
+            opacity: 0.95
+          })
+        );
+        ledCap.position.y = 0.075;
+        ledGroup.add(ledCap);
+
+        if (isRunning) {
+          const ledLight = new THREE.PointLight(0x22c55e, 2.5, 0.8);
+          ledLight.position.y = 0.08;
+          ledGroup.add(ledLight);
+        }
         compGroup.add(ledGroup);
       } else if (comp.type === 'servo_motor') {
         const servoGroup = new THREE.Group();
@@ -1019,7 +1132,7 @@ export default function ThreeCharacterWorld({
     // If user hasn't placed a multimeter, provide a permanent Benchtop Reading Meter on the workbench
     const hasMultimeter = placedComponents.some(c => c.type === 'multimeter');
     if (!hasMultimeter) {
-      const benchMeterPos = new THREE.Vector3(1.4, 0.88, 0.35);
+      const benchMeterPos = new THREE.Vector3(1.18, 0.90, 0.30);
       componentsList.current.push({
         id: 'benchtop_dmm',
         name: 'Digital Multimeter Station',
@@ -1074,19 +1187,19 @@ export default function ThreeCharacterWorld({
       const p2 = comp3dPosMap[wire.toComp];
       if (!p1 || !p2) return;
 
-      const start = new THREE.Vector3(p1.x, p1.y + 0.08, p1.z);
-      const end = new THREE.Vector3(p2.x, p2.y + 0.08, p2.z);
+      const start = new THREE.Vector3(p1.x, p1.y + 0.04, p1.z);
+      const end = new THREE.Vector3(p2.x, p2.y + 0.04, p2.z);
       const mid = new THREE.Vector3(
         (start.x + end.x) / 2,
-        Math.max(start.y, end.y) + 0.15,
+        Math.max(start.y, end.y) + 0.08,
         (start.z + end.z) / 2
       );
 
       const curve = new THREE.CatmullRomCurve3([start, mid, end]);
-      const tubeGeo = new THREE.TubeGeometry(curve, 16, 0.008, 8, false);
+      const tubeGeo = new THREE.TubeGeometry(curve, 20, 0.007, 8, false);
       const tubeMat = new THREE.MeshStandardMaterial({ 
-        color: wire.color === '#22c55e' ? 0x22c55e : 0xef4444, 
-        roughness: 0.4 
+        color: wire.color === 'red' || wire.color === '#dc2626' ? 0xef4444 : 0x22c55e, 
+        roughness: 0.35 
       });
       const wireMesh = new THREE.Mesh(tubeGeo, tubeMat);
       wireMesh.castShadow = true;
