@@ -1,7 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as THREE from 'three';
-import { Move, Eye, Sparkles, X, CheckCircle, Info, Zap, Moon, Sun, CloudRain } from 'lucide-react';
+import { 
+  Eye, Move, Sparkles, X, CheckCircle, Info, Zap, Moon, Sun, 
+  CloudRain, Gauge, Activity, Camera, Sliders, Shield, RefreshCw, Cpu
+} from 'lucide-react';
+import { RealisticLighting } from '../engine/RealisticLighting';
+import { PhysicsEngine } from '../engine/PhysicsEngine';
+import { EnvironmentSimulation } from '../engine/EnvironmentSimulation';
+import { buildEnvironmentScenario } from '../engine/EnvironmentScenarios';
+import { createWoodMaterial, createMetalMaterial } from '../engine/PBRMaterials';
 import { generateProceduralTabletopSnapshot } from '../utils/tabletopSnapshotGenerator';
+import AICircuitAssistant from './AICircuitAssistant';
 
 export default function ThreeCharacterWorld({
   activeScene = 'classroom', // 'classroom' | 'house' | 'farm' | 'factory' | 'road'
@@ -15,105 +24,302 @@ export default function ThreeCharacterWorld({
   power = 2.50,
   isRunning = true,
   placedComponents = [],
-  wires = []
+  wires = [],
+  onTelemetryUpdate = null
 }) {
   const mountRef = useRef(null);
+
+  // Graphics Quality Preset: 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA'
+  const [graphicsQuality, setGraphicsQuality] = useState('HIGH');
+  // Camera Mode: 'fpp' | 'tpp' | 'orbit'
+  const [cameraMode, setCameraMode] = useState('fpp');
+  // Volumetric Sun Rays Toggle (Allows student to disable rays for ultra-clean workbench visibility)
+  const [sunRaysEnabled, setSunRaysEnabled] = useState(true);
+  
+  // Interactive inspection modal
   const [interactTarget, setInteractTarget] = useState(null);
-  const interactTargetRef = useRef(null);
   const [activeModal, setActiveModal] = useState(null);
 
-  // Scene references
+  // Synchronized Refs to eliminate stale closures in animation render loop
+  const activeWeatherRef = useRef(activeWeather);
+  const isRunningRef = useRef(isRunning);
+  const activeSceneRef = useRef(activeScene);
+  const voltageRef = useRef(voltage);
+  const interactTargetRef = useRef(null);
+
+  useEffect(() => { activeWeatherRef.current = activeWeather; }, [activeWeather]);
+  useEffect(() => { isRunningRef.current = isRunning; }, [isRunning]);
+  useEffect(() => { activeSceneRef.current = activeScene; }, [activeScene]);
+  useEffect(() => { voltageRef.current = voltage; }, [voltage]);
+
+  // Engine Instances
+  const lightingRef = useRef(null);
+  const physicsRef = useRef(new PhysicsEngine());
+  const envSimRef = useRef(new EnvironmentSimulation({
+    sunlight, temperature, clouds, timeOfDay
+  }));
+
+  // Three.js References
   const sceneRef = useRef(null);
-  const sunLightRef = useRef(null);
-  const ambientLightRef = useRef(null);
-  const sunMeshRef = useRef(null);
-  const moonMeshRef = useRef(null);
-  const starsRef = useRef(null);
-  const rainRef = useRef(null);
-  const sunRaysRef = useRef(null);
-
-  // Table Lighting References
-  const tableSpotLightRef = useRef(null);
-  const tableFillLightRef = useRef(null);
-  const tableBulbsMeshRef = useRef([]);
-
-  // Renderer & Camera references for tabletop snapshots
   const rendererRef = useRef(null);
   const cameraRef = useRef(null);
-
-  // Environment Group reference for dynamic scene switching
   const envGroupRef = useRef(null);
   const componentsGroupRef = useRef(null);
   const wiresGroupRef = useRef(null);
   const componentsList = useRef([]);
 
-  // Player Character Physics
-  const player = useRef({
-    position: new THREE.Vector3(0, 1.6, 2.8),
-    velocity: new THREE.Vector3(),
-    rotation: new THREE.Euler(0, 0, 0, 'YXZ'),
-    isGrounded: true,
-    height: 1.6,
-    speed: 3.8
-  });
+  // Animated Actuator & Atmosphere Meshes
+  const animatedServosRef = useRef([]);
+  const animatedMotorsRef = useRef([]);
+  const waterSprayParticlesRef = useRef(null);
+  const rainSystemRef = useRef(null);
+  const stormCloudsGroupRef = useRef(null);
+  const splashSystemRef = useRef(null);
+  const tableBulbsMeshRef = useRef([]);
 
+  // Sync Sun Rays Toggle with Lighting Engine
+  useEffect(() => {
+    if (lightingRef.current) {
+      lightingRef.current.setSunRaysEnabled(sunRaysEnabled);
+    }
+  }, [sunRaysEnabled]);
+
+  // Control Keys & Mouse Input
   const keys = useRef({
     w: false, a: false, s: false, d: false,
     shift: false, space: false, c: false, e: false
   });
-
   const isMouseDown = useRef(false);
   const mousePos = useRef({ x: 0, y: 0 });
+  const cameraRotation = useRef(new THREE.Euler(0, 0, 0, 'YXZ'));
 
+  // Sync Camera Mode with Physics Engine
+  useEffect(() => {
+    physicsRef.current.cameraMode = cameraMode;
+  }, [cameraMode]);
+
+  // Sync Graphics Quality with Lighting Engine
+  useEffect(() => {
+    if (lightingRef.current) {
+      lightingRef.current.setQualityPreset(graphicsQuality);
+    }
+  }, [graphicsQuality]);
+
+  // Update Environment Simulation Inputs
+  useEffect(() => {
+    const sim = envSimRef.current;
+    sim.sunlight = sunlight;
+    sim.temperature = temperature;
+    sim.clouds = clouds;
+    sim.timeOfDay = timeOfDay;
+    sim.rainRate = activeWeather === 'Rainy' ? 45 : 0;
+    sim.soilMoisture = activeWeather === 'Rainy' ? 85 : 35;
+
+    if (onTelemetryUpdate) {
+      const snap = sim.getTelemetrySnapshot();
+      onTelemetryUpdate(snap);
+    }
+  }, [sunlight, temperature, clouds, timeOfDay, activeWeather, onTelemetryUpdate]);
+
+  // Primary Three.js Engine Lifecycle
   useEffect(() => {
     const currentMount = mountRef.current;
     if (!currentMount) return;
+
     const width = currentMount.clientWidth || window.innerWidth || 1280;
     const height = currentMount.clientHeight || window.innerHeight || 720;
 
-    // 1. Scene Setup
+    // 1. Scene & Renderer with PBR Configuration
     const scene = new THREE.Scene();
     sceneRef.current = scene;
-    scene.background = new THREE.Color(0x38bdf8);
-    scene.fog = new THREE.FogExp2(0xbbe1fa, 0.005);
 
-    // 2. Camera (FPP Eyes)
-    const camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 800);
-    camera.position.copy(player.current.position);
-    cameraRef.current = camera;
-
-    // 3. Renderer with PBR & preserveDrawingBuffer for high-res screenshots
-    const renderer = new THREE.WebGLRenderer({ 
-      antialias: true, 
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
       powerPreference: 'high-performance',
-      preserveDrawingBuffer: true 
+      preserveDrawingBuffer: true
     });
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     currentMount.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
-    // Tabletop Camera Snapshot function (Angles directly onto the laboratory benchtop)
+    // 2. Camera Setup (Perspective 55° FOV)
+    const camera = new THREE.PerspectiveCamera(55, width / height, 0.1, 500);
+    camera.position.set(0, 1.6, 2.7);
+    cameraRef.current = camera;
+
+    // 3. Initialize Realistic Lighting Engine
+    const lighting = new RealisticLighting(scene, renderer);
+    lightingRef.current = lighting;
+    lighting.setQualityPreset(graphicsQuality);
+
+    // 4. Modular Environment Scenario Group
+    const envGroup = new THREE.Group();
+    scene.add(envGroup);
+    envGroupRef.current = envGroup;
+
+    // 5. Workbench (Table) Construction
+    const tableGroup = new THREE.Group();
+    const tableMat = createWoodMaterial();
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.08, 2.2), tableMat);
+    tableTop.position.set(0, 0.85, 0.35);
+    tableTop.castShadow = true;
+    tableTop.receiveShadow = true;
+    tableGroup.add(tableTop);
+
+    // Table legs with chrome metal trim
+    const legMat = createMetalMaterial({ type: 'steel', roughness: 0.35 });
+    for (const [lx, lz] of [[-2.0, -0.6], [2.0, -0.6], [-2.0, 1.3], [2.0, 1.3]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.85, 16), legMat);
+      leg.position.set(lx, 0.425, lz);
+      leg.castShadow = true;
+      tableGroup.add(leg);
+    }
+    scene.add(tableGroup);
+
+    // 6. Overhead Studio Workbench Lighting Rig
+    const barMat = createMetalMaterial({ type: 'steel', roughness: 0.2 });
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 3.6, 12), barMat);
+    bar.rotation.z = Math.PI / 2;
+    bar.position.set(0, 2.25, 0.35);
+    scene.add(bar);
+
+    for (const px of [-1.8, 1.8]) {
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.45, 12), barMat);
+      pole.position.set(px, 1.52, 0.35);
+      scene.add(pole);
+    }
+
+    // 3 Studio Pendant Work Lamps with glowing filaments
+    tableBulbsMeshRef.current = [];
+    for (const bx of [-1.2, 0, 1.2]) {
+      const shade = new THREE.Mesh(
+        new THREE.ConeGeometry(0.16, 0.18, 16, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, side: THREE.DoubleSide })
+      );
+      shade.position.set(bx, 2.12, 0.35);
+      scene.add(shade);
+
+      const bulb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.04, 16, 16),
+        new THREE.MeshStandardMaterial({
+          color: 0xffedd5,
+          emissive: 0xfbbf24,
+          emissiveIntensity: 2.2,
+          roughness: 0.1
+        })
+      );
+      bulb.position.set(bx, 2.05, 0.35);
+      scene.add(bulb);
+      tableBulbsMeshRef.current.push(bulb);
+
+      const bulbLight = new THREE.PointLight(0xffedd5, 1.8, 4.0, 1.5);
+      bulbLight.position.set(bx, 2.02, 0.35);
+      bulbLight.castShadow = false;
+      scene.add(bulbLight);
+    }
+
+    // 7. Realistic Overhead Storm Clouds & Dynamic Rain Drops System (No square boxes!)
+    // A. Overhead Volumetric Storm Clouds from which rain realistically falls
+    const stormClouds = new THREE.Group();
+    const cloudMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      roughness: 0.95,
+      metalness: 0.1,
+      flatShading: true,
+      transparent: true,
+      opacity: 0.90
+    });
+    for (let c = 0; c < 18; c++) {
+      const puff = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(2.4 + Math.random() * 2.2, 1),
+        cloudMat
+      );
+      puff.position.set(
+        (Math.random() - 0.5) * 36,
+        15 + Math.random() * 3,
+        (Math.random() - 0.5) * 36
+      );
+      puff.scale.set(1.6 + Math.random() * 0.8, 0.55, 1.4 + Math.random() * 0.6);
+      stormClouds.add(puff);
+    }
+    stormClouds.visible = activeWeatherRef.current === 'Rainy';
+    scene.add(stormClouds);
+    stormCloudsGroupRef.current = stormClouds;
+
+    // B. Realistic Dynamic Rain Drop Streaks (LineSegments instead of box points)
+    const rainCount = 2800;
+    const rainGeo = new THREE.BufferGeometry();
+    const rainPos = new Float32Array(rainCount * 6); // 2 vertices per streak line
+    for (let i = 0; i < rainCount; i++) {
+      const rx = (Math.random() - 0.5) * 36;
+      const ry = Math.random() * 18;
+      const rz = (Math.random() - 0.5) * 36;
+      // Top vertex of raindrop streak
+      rainPos[i * 6] = rx;
+      rainPos[i * 6 + 1] = ry;
+      rainPos[i * 6 + 2] = rz;
+      // Bottom vertex of raindrop streak (motion blurred drop with wind slant)
+      rainPos[i * 6 + 3] = rx + 0.04;
+      rainPos[i * 6 + 4] = ry - 0.70;
+      rainPos[i * 6 + 5] = rz;
+    }
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+    const rainMat = new THREE.LineBasicMaterial({
+      color: 0x93c5fd,
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending
+    });
+    const rainStreaks = new THREE.LineSegments(rainGeo, rainMat);
+    rainStreaks.visible = activeWeatherRef.current === 'Rainy';
+    scene.add(rainStreaks);
+    rainSystemRef.current = rainStreaks;
+
+    // C. Animated Ground & Table Rain Splash Ripples
+    const splashGroup = new THREE.Group();
+    const splashCount = 35;
+    const splashMeshes = [];
+    for (let s = 0; s < splashCount; s++) {
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0xc7d2fe,
+        transparent: true,
+        opacity: 0.5,
+        side: THREE.DoubleSide
+      });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.015, 0.035, 12), ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set((Math.random() - 0.5) * 22, 0.02, (Math.random() - 0.5) * 22);
+      ring.userData = { life: Math.random(), maxLife: 0.35 + Math.random() * 0.25 };
+      splashGroup.add(ring);
+      splashMeshes.push(ring);
+    }
+    splashGroup.visible = activeWeatherRef.current === 'Rainy';
+    scene.add(splashGroup);
+    splashSystemRef.current = splashMeshes;
+
+    // 8. Component & Wire Dynamic Groups
+    const compGroup = new THREE.Group();
+    scene.add(compGroup);
+    componentsGroupRef.current = compGroup;
+
+    const wireGroup = new THREE.Group();
+    scene.add(wireGroup);
+    wiresGroupRef.current = wireGroup;
+
+    // 9. Tabletop Photo Snapshot Function
     const captureTabletopPhoto = () => {
       try {
         if (renderer && scene) {
           const renW = renderer.domElement.width || 1280;
           const renH = renderer.domElement.height || 720;
           const tableCam = new THREE.PerspectiveCamera(48, renW / renH, 0.1, 100);
-          // High-angle wide-angle benchtop lab camera capturing the full 4.4m workbench cleanly
           tableCam.position.set(0, 3.1, 2.85);
           tableCam.lookAt(0, 0.90, 0.28);
 
-          if (sunRaysRef.current) sunRaysRef.current.visible = false;
           renderer.render(scene, tableCam);
           const dataUrl = renderer.domElement.toDataURL('image/jpeg', 0.95);
-          if (sunRaysRef.current) sunRaysRef.current.visible = true;
 
-          // Immediately restore eye camera
           if (camera) {
             renderer.render(scene, camera);
           }
@@ -139,192 +345,26 @@ export default function ThreeCharacterWorld({
     };
     window.__capture3DTabletopSnapshot = captureTabletopPhoto;
 
-    // 4. Directional Sun Light
-    const sunLight = new THREE.DirectionalLight(0xfffaed, 3.2);
-    sunLight.position.set(-8, 16, 8);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.width = 2048;
-    sunLight.shadow.mapSize.height = 2048;
-    sunLight.shadow.camera.near = 0.5;
-    sunLight.shadow.camera.far = 50;
-    sunLight.shadow.bias = -0.0004;
-    scene.add(sunLight);
-    sunLightRef.current = sunLight;
-
-    // Ambient Sky Light
-    const ambientLight = new THREE.AmbientLight(0x94a3b8, 1.2);
-    scene.add(ambientLight);
-    ambientLightRef.current = ambientLight;
-
-    // Glowing Sun Mesh
-    const sunGeo = new THREE.SphereGeometry(2.0, 32, 32);
-    const sunMat = new THREE.MeshBasicMaterial({ color: 0xffea00 });
-    const sunMesh = new THREE.Mesh(sunGeo, sunMat);
-    sunMesh.position.copy(sunLight.position);
-    scene.add(sunMesh);
-    sunMeshRef.current = sunMesh;
-
-    // Glowing 3D Moon Mesh
-    const moonGeo = new THREE.SphereGeometry(1.6, 32, 32);
-    const moonMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe });
-    const moonMesh = new THREE.Mesh(moonGeo, moonMat);
-    moonMesh.position.set(10, 16, -10);
-    moonMesh.visible = false;
-    scene.add(moonMesh);
-    moonMeshRef.current = moonMesh;
-
-    // Volumetric Sun Rays (Subtle window light rays away from the table)
-    const raysGroup = new THREE.Group();
-    for (let i = -1; i <= 1; i++) {
-      const rayGeo = new THREE.CylinderGeometry(0.05, 0.25, 12, 8);
-      const rayMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.10 });
-      const ray = new THREE.Mesh(rayGeo, rayMat);
-      ray.position.set(-10.0 + i * 2.0, 4.5, -2.0);
-      ray.rotation.z = 0.55;
-      ray.rotation.x = -0.25;
-      raysGroup.add(ray);
-    }
-    scene.add(raysGroup);
-    sunRaysRef.current = raysGroup;
-
-    // Night Starfield (1800 stars)
-    const starCount = 1800;
-    const starGeo = new THREE.BufferGeometry();
-    const starPositions = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount * 3; i += 3) {
-      starPositions[i] = (Math.random() - 0.5) * 450;
-      starPositions[i + 1] = 15 + Math.random() * 180;
-      starPositions[i + 2] = (Math.random() - 0.5) * 450;
-    }
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-    const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.9, transparent: true, opacity: 0.9 });
-    const starField = new THREE.Points(starGeo, starMat);
-    starField.visible = false;
-    scene.add(starField);
-    starsRef.current = starField;
-
-    // Rain System (1200 drops)
-    const rainCount = 1200;
-    const rainGeo = new THREE.BufferGeometry();
-    const rainPos = new Float32Array(rainCount * 3);
-    for (let i = 0; i < rainCount * 3; i += 3) {
-      rainPos[i] = (Math.random() - 0.5) * 35;
-      rainPos[i + 1] = Math.random() * 25;
-      rainPos[i + 2] = (Math.random() - 0.5) * 35;
-    }
-    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-    const rainMat = new THREE.PointsMaterial({ color: 0x93c5fd, size: 0.15, transparent: true, opacity: 0.7 });
-    const rainField = new THREE.Points(rainGeo, rainMat);
-    rainField.visible = false;
-    scene.add(rainField);
-    rainRef.current = rainField;
-
-    // 5. Environment Group (Replaced dynamically when user switches Classroom/House/Farm/Factory/Road)
-    const envGroup = new THREE.Group();
-    scene.add(envGroup);
-    envGroupRef.current = envGroup;
-
-    // 6. Workbench (Table) - Always anchored in front of the player
-    const tableGroup = new THREE.Group();
-    const tableMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.3 });
-    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.08, 2.2), tableMat);
-    tableTop.position.set(0, 0.85, 0.4);
-    tableTop.castShadow = true;
-    tableTop.receiveShadow = true;
-    tableGroup.add(tableTop);
-
-    // Table legs with chrome trim
-    for (const [lx, lz] of [[-2.0, -0.5], [2.0, -0.5], [-2.0, 1.3], [2.0, 1.3]]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.85, 16), tableMat);
-      leg.position.set(lx, 0.425, lz);
-      leg.castShadow = true;
-      tableGroup.add(leg);
-    }
-    scene.add(tableGroup);
-
-    // 7. POWERFUL OVERHEAD TABLE LIGHTING (Floods entire table with warm light at night!)
-    // Overhead light bar spanning above table
-    const overBarMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.2 });
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 3.6, 12), overBarMat);
-    bar.rotation.z = Math.PI / 2;
-    bar.position.set(0, 2.1, 0.4);
-    scene.add(bar);
-
-    // 2 Support poles holding the overhead bar
-    for (const px of [-1.8, 1.8]) {
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.3, 12), overBarMat);
-      pole.position.set(px, 1.45, 0.4);
-      scene.add(pole);
-    }
-
-    // 3 Hanging Warm Light Bulbs with Lamp shades directly above table
-    tableBulbsMeshRef.current = [];
-    for (const bx of [-1.2, 0, 1.2]) {
-      const shade = new THREE.Mesh(
-        new THREE.ConeGeometry(0.14, 0.12, 16, 1, true),
-        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 })
-      );
-      shade.rotation.x = Math.PI;
-      shade.position.set(bx, 2.05, 0.4);
-      scene.add(shade);
-
-      const bulbMat = new THREE.MeshStandardMaterial({
-        color: 0xffedd5,
-        emissive: 0xfbbf24,
-        emissiveIntensity: 0.0
-      });
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 16), bulbMat);
-      bulb.position.set(bx, 1.98, 0.4);
-      scene.add(bulb);
-      tableBulbsMeshRef.current.push(bulbMat);
-    }
-
-    // High-intensity downward spotlight pointing straight down at center of tabletop
-    const tableSpot = new THREE.SpotLight(0xffedd5, 0.0, 8, Math.PI / 2.5, 0.2, 1.0);
-    tableSpot.position.set(0, 2.2, 0.4);
-    tableSpot.target.position.set(0, 0.85, 0.4);
-    tableSpot.castShadow = true;
-    tableSpot.shadow.bias = -0.0005;
-    scene.add(tableSpot);
-    scene.add(tableSpot.target);
-    tableSpotLightRef.current = tableSpot;
-
-    // Broad tabletop warm fill light directly illuminating all circuits on table
-    const tableFill = new THREE.PointLight(0xffedd5, 0.0, 5, 1.2);
-    tableFill.position.set(0, 1.3, 0.4);
-    scene.add(tableFill);
-    tableFillLightRef.current = tableFill;
-
-    // Groups for 2D-to-3D components and wires
-    const compGroup = new THREE.Group();
-    scene.add(compGroup);
-    componentsGroupRef.current = compGroup;
-
-    const wireGroup = new THREE.Group();
-    scene.add(wireGroup);
-    wiresGroupRef.current = wireGroup;
-
-    // 8. Event Listeners for Player Character
+    // 10. Input Event Listeners & Direct Component Raycasting
     const onKeyDown = (e) => {
       const k = e.key.toLowerCase();
       if (k === 'w') keys.current.w = true;
       if (k === 'a') keys.current.a = true;
       if (k === 's') keys.current.s = true;
       if (k === 'd') keys.current.d = true;
-      if (e.key === 'Shift') keys.current.shift = true;
-      if (e.key === ' ' || k === 'space') {
-        if (player.current.isGrounded) {
-          player.current.velocity.y = 5.2;
-          player.current.isGrounded = false;
-        }
+      if (e.shiftKey) keys.current.shift = true;
+      if (e.code === 'Space') keys.current.space = true;
+      if (k === 'c') {
+        keys.current.c = !keys.current.c;
+        physicsRef.current.player.isCrouching = keys.current.c;
       }
-      if (k === 'c') player.current.height = 0.9;
-      if ((k === 'e' || e.key === 'E') && interactTargetRef.current) {
-        setActiveModal(interactTargetRef.current);
+      if (k === 'e') {
+        const target = interactTargetRef.current || (componentsList.current.length > 0 ? componentsList.current[0] : null);
+        if (target) setActiveModal(target);
       }
-      if (k === 'escape') {
-        setActiveModal(null);
-      }
+      if (k === '1') setCameraMode('fpp');
+      if (k === '2') setCameraMode('tpp');
+      if (k === '3') setCameraMode('orbit');
     };
 
     const onKeyUp = (e) => {
@@ -333,584 +373,435 @@ export default function ThreeCharacterWorld({
       if (k === 'a') keys.current.a = false;
       if (k === 's') keys.current.s = false;
       if (k === 'd') keys.current.d = false;
-      if (e.key === 'Shift') keys.current.shift = false;
-      if (k === 'c') player.current.height = 1.6;
+      if (!e.shiftKey) keys.current.shift = false;
+      if (e.code === 'Space') keys.current.space = false;
     };
 
+    let mouseDownPos = { x: 0, y: 0 };
     const onMouseDown = (e) => {
       isMouseDown.current = true;
       mousePos.current = { x: e.clientX, y: e.clientY };
+      mouseDownPos = { x: e.clientX, y: e.clientY };
     };
-    const onMouseUp = () => isMouseDown.current = false;
+
+    const onMouseUp = (e) => {
+      isMouseDown.current = false;
+      const distMoved = Math.hypot(e.clientX - mouseDownPos.x, e.clientY - mouseDownPos.y);
+
+      // If user performed a stationary click (not a camera drag), perform 3D Raycasting
+      if (distMoved < 6 && camera && renderer && componentsGroupRef.current) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        const rx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const ry = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+        const raycaster = new THREE.Raycaster();
+        raycaster.setFromCamera(new THREE.Vector2(rx, ry), camera);
+
+        const hits = raycaster.intersectObjects(componentsGroupRef.current.children, true);
+        if (hits.length > 0) {
+          let curr = hits[0].object;
+          while (curr && !curr.userData?.compData && curr.parent) {
+            curr = curr.parent;
+          }
+          if (curr?.userData?.compData) {
+            setActiveModal(curr.userData.compData);
+          }
+        }
+      }
+    };
+
     const onMouseMove = (e) => {
       if (!isMouseDown.current) return;
       const dx = e.clientX - mousePos.current.x;
       const dy = e.clientY - mousePos.current.y;
       mousePos.current = { x: e.clientX, y: e.clientY };
 
-      const sens = 0.003;
-      player.current.rotation.y -= dx * sens;
-      player.current.rotation.x -= dy * sens;
-      player.current.rotation.x = Math.max(-Math.PI / 2.3, Math.min(Math.PI / 2.3, player.current.rotation.x));
-      camera.quaternion.setFromEuler(player.current.rotation);
+      if (physicsRef.current.cameraMode === 'orbit') {
+        physicsRef.current.orbitTheta -= dx * 0.008;
+        physicsRef.current.orbitPhi = Math.max(0.1, Math.min(Math.PI / 2 - 0.05, physicsRef.current.orbitPhi - dy * 0.008));
+      } else {
+        const rot = cameraRotation.current;
+        rot.y -= dx * 0.0035;
+        rot.x = Math.max(-Math.PI / 2.3, Math.min(Math.PI / 2.3, rot.x - dy * 0.0035));
+      }
     };
 
+    const onWheel = (e) => {
+      if (physicsRef.current.cameraMode === 'orbit') {
+        e.preventDefault();
+        physicsRef.current.orbitRadius = Math.max(1.2, Math.min(5.5, physicsRef.current.orbitRadius + e.deltaY * 0.003));
+      }
+    };
+
+    const dom = renderer.domElement;
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
-    currentMount.addEventListener('mousedown', onMouseDown);
+    dom.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mouseup', onMouseUp);
     window.addEventListener('mousemove', onMouseMove);
+    dom.addEventListener('wheel', onWheel, { passive: false });
 
-    // 9. Animation & Physics Loop
+    // 11. Physics & Animation Render Loop
     let animId;
-    const clock = new THREE.Clock();
+    let lastTime = performance.now();
 
-    const animate = () => {
+    const animate = (time) => {
       animId = requestAnimationFrame(animate);
-      const dt = clock.getDelta();
+      const dt = Math.min(0.08, (time - lastTime) / 1000);
+      lastTime = time;
 
-      player.current.velocity.y -= 14.8 * dt;
-      player.current.position.y += player.current.velocity.y * dt;
+      // Update Player Physics & Kinematics
+      const physics = physicsRef.current;
+      physics.updatePlayer(dt, keys.current, cameraRotation.current);
+      physics.updateCamera(camera, cameraRotation.current);
 
-      if (player.current.position.y <= player.current.height) {
-        player.current.position.y = player.current.height;
-        player.current.velocity.y = 0;
-        player.current.isGrounded = true;
-      }
-
-      const speedMultiplier = keys.current.shift ? 1.85 : 1.0;
-      const moveSpeed = player.current.speed * speedMultiplier * dt;
-
-      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-      forward.y = 0;
-      forward.normalize();
-
-      const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
-      right.y = 0;
-      right.normalize();
-
-      if (keys.current.w) player.current.position.addScaledVector(forward, moveSpeed);
-      if (keys.current.s) player.current.position.addScaledVector(forward, -moveSpeed);
-      if (keys.current.a) player.current.position.addScaledVector(right, -moveSpeed);
-      if (keys.current.d) player.current.position.addScaledVector(right, moveSpeed);
-
-      player.current.position.x = Math.max(-12, Math.min(12, player.current.position.x));
-      player.current.position.z = Math.max(-10, Math.min(10, player.current.position.z));
-
-      camera.position.copy(player.current.position);
-
-      if (rainRef.current && rainRef.current.visible) {
-        const positions = rainRef.current.geometry.attributes.position.array;
-        for (let i = 1; i < rainCount * 3; i += 3) {
-          positions[i] -= 0.6;
-          if (positions[i] < 0) positions[i] = 25;
-        }
-        rainRef.current.geometry.attributes.position.needsUpdate = true;
-      }
-
+      // Check distance to closest component for PIR and Proximity HUD
       let closest = null;
-      let minDist = 2.4;
-      for (const comp of componentsList.current) {
-        const dist = player.current.position.distanceTo(comp.pos);
-        if (dist < minDist) {
+      let minD = 999;
+      componentsList.current.forEach((comp) => {
+        const d = physics.getDistanceTo(comp.pos);
+        if (d < minD) {
+          minD = d;
           closest = comp;
-          minDist = dist;
+        }
+      });
+
+      envSimRef.current.personDistance = minD;
+      envSimRef.current.personMoving = physics.isPlayerMoving();
+
+      // Increased threshold to 3.8m so user can interact immediately from spawn
+      if (minD < 3.8) {
+        interactTargetRef.current = closest;
+        setInteractTarget(closest);
+      } else {
+        interactTargetRef.current = null;
+        setInteractTarget(null);
+      }
+
+      // Animate Active Actuators (Motors, Servos, Water Spray)
+      if (isRunningRef.current) {
+        // Spin DC Motor Blades
+        animatedMotorsRef.current.forEach((motor) => {
+          motor.rotation.x += dt * 18.0;
+        });
+
+        // Oscillate Servos
+        animatedServosRef.current.forEach((servo) => {
+          servo.rotation.y = Math.sin(time * 0.004) * (Math.PI / 2.5);
+        });
+
+        // Spray Water Particles on Smart Farm
+        if (waterSprayParticlesRef.current && activeSceneRef.current === 'farm') {
+          const positions = waterSprayParticlesRef.current.geometry.attributes.position.array;
+          for (let i = 1; i < positions.length; i += 3) {
+            positions[i] -= dt * 3.5;
+            if (positions[i] < 0.05) {
+              positions[i] = 0.8 + Math.random() * 0.4;
+            }
+          }
+          waterSprayParticlesRef.current.geometry.attributes.position.needsUpdate = true;
         }
       }
-      interactTargetRef.current = closest;
-      setInteractTarget(closest);
 
+      // Animate Overhead Storm Clouds (Drifting gently with atmospheric wind)
+      const curWeather = activeWeatherRef.current;
+      if (stormCloudsGroupRef.current) {
+        const isOvercast = curWeather === 'Rainy' || curWeather === 'Cloudy';
+        stormCloudsGroupRef.current.visible = isOvercast;
+        if (isOvercast) {
+          stormCloudsGroupRef.current.rotation.y += dt * 0.008;
+        }
+      }
+
+      // Animate Realistic Rain Drop Streaks (Falling rapidly from storm clouds)
+      if (curWeather === 'Rainy' && rainSystemRef.current) {
+        rainSystemRef.current.visible = true;
+        const rPos = rainSystemRef.current.geometry.attributes.position.array;
+        const fallSpeed = dt * 34.0;
+        const windDrift = dt * 1.4;
+        for (let i = 0; i < 2800; i++) {
+          rPos[i * 6 + 1] -= fallSpeed;
+          rPos[i * 6 + 4] -= fallSpeed;
+          rPos[i * 6] += windDrift;
+          rPos[i * 6 + 3] += windDrift;
+
+          if (rPos[i * 6 + 4] < 0) {
+            // Raindrop hits ground -> respawn directly from underside of clouds
+            const ny = 14.5 + Math.random() * 3.5;
+            const nx = (Math.random() - 0.5) * 36;
+            const nz = (Math.random() - 0.5) * 36;
+            rPos[i * 6] = nx;
+            rPos[i * 6 + 1] = ny;
+            rPos[i * 6 + 2] = nz;
+            rPos[i * 6 + 3] = nx + 0.04;
+            rPos[i * 6 + 4] = ny - 0.70;
+            rPos[i * 6 + 5] = nz;
+          }
+        }
+        rainSystemRef.current.geometry.attributes.position.needsUpdate = true;
+      } else if (rainSystemRef.current) {
+        rainSystemRef.current.visible = false;
+      }
+
+      // Animate Concentric Rain Splash Ripples on Floor & Tabletop
+      if (splashSystemRef.current) {
+        const isRain = curWeather === 'Rainy';
+        splashSystemRef.current.forEach((ring) => {
+          ring.visible = isRain;
+          if (!isRain) return;
+          ring.userData.life += dt;
+          if (ring.userData.life >= ring.userData.maxLife) {
+            ring.userData.life = 0;
+            ring.position.x = (Math.random() - 0.5) * 22;
+            ring.position.z = (Math.random() - 0.5) * 22;
+            ring.scale.set(1, 1, 1);
+          } else {
+            const prog = ring.userData.life / ring.userData.maxLife;
+            const s = 1.0 + prog * 3.2;
+            ring.scale.set(s, s, 1);
+            ring.material.opacity = Math.max(0, 0.55 * (1.0 - prog));
+          }
+        });
+      }
+
+      // Animate Volumetric Sun Rays (God Rays)
+      if (lightingRef.current) {
+        lightingRef.current.animateSunRays(time, dt);
+      }
+
+      // Render Scene
       renderer.render(scene, camera);
     };
-    animate();
 
-    const handleResize = () => {
-      if (!currentMount) return;
-      const w = currentMount.clientWidth;
-      const h = currentMount.clientHeight;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+    animId = requestAnimationFrame(animate);
+
+    // 12. Dynamic Full-Screen Viewport Manager (ResizeObserver eliminates right gap completely)
+    const updateCanvasDimensions = () => {
+      if (!currentMount || !renderer || !camera) return;
+      const w = currentMount.clientWidth || window.innerWidth;
+      const h = currentMount.clientHeight || window.innerHeight;
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, true);
+        renderer.domElement.style.width = '100%';
+        renderer.domElement.style.height = '100%';
+        renderer.domElement.style.display = 'block';
+      }
     };
-    window.addEventListener('resize', handleResize);
+
+    updateCanvasDimensions();
+
+    const resizeObserver = new ResizeObserver(() => {
+      updateCanvasDimensions();
+    });
+    if (currentMount) {
+      resizeObserver.observe(currentMount);
+    }
+    window.addEventListener('resize', updateCanvasDimensions);
 
     return () => {
       cancelAnimationFrame(animId);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
-      currentMount.removeEventListener('mousedown', onMouseDown);
+      dom.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mouseup', onMouseUp);
       window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('resize', handleResize);
+      dom.removeEventListener('wheel', onWheel);
+      window.removeEventListener('resize', updateCanvasDimensions);
+      resizeObserver.disconnect();
+      window.__capture3DTabletopSnapshot = null;
       if (currentMount && renderer.domElement) {
         currentMount.removeChild(renderer.domElement);
       }
-      renderer.dispose();
-      window.__capture3DTabletopSnapshot = null;
     };
   }, []);
 
-  // 10. DYNAMIC 3D ENVIRONMENT BUILDER (Classroom, House, Farm, Factory, Road)
+  // Update Dynamic Scenario Group (Classroom / Home / Farm / Factory / Road)
   useEffect(() => {
-    if (!envGroupRef.current) return;
-    const env = envGroupRef.current;
-    while (env.children.length > 0) env.remove(env.children[0]);
+    const envGroup = envGroupRef.current;
+    if (!envGroup) return;
 
-    if (activeScene === 'classroom') {
-      // 🎓 HIGH-TECH ELECTRONICS CLASSROOM / LAB
-      // Polished lab floor tiles
-      const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(36, 36),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.25, metalness: 0.1 })
-      );
-      floor.rotation.x = -Math.PI / 2;
-      floor.receiveShadow = true;
-      env.add(floor);
-
-      // Back Classroom Wall with Big Chalkboard / Whiteboard
-      const backWall = new THREE.Mesh(
-        new THREE.BoxGeometry(36, 6, 0.4),
-        new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 })
-      );
-      backWall.position.set(0, 3, -8);
-      backWall.receiveShadow = true;
-      env.add(backWall);
-
-      // Large Magnetic Whiteboard / Circuit Board
-      const boardFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(10, 3.2, 0.1),
-        new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8 })
-      );
-      boardFrame.position.set(0, 3.2, -7.75);
-      env.add(boardFrame);
-
-      const whiteboard = new THREE.Mesh(
-        new THREE.PlaneGeometry(9.6, 2.9),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.2 })
-      );
-      whiteboard.position.set(0, 3.2, -7.68);
-      env.add(whiteboard);
-
-      // Left & Right Classroom Walls with Windows
-      const leftWall = new THREE.Mesh(
-        new THREE.BoxGeometry(0.4, 6, 36),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 })
-      );
-      leftWall.position.set(-14, 3, 0);
-      env.add(leftWall);
-
-      // Glass Windows looking outside
-      for (let wz = -4; wz <= 4; wz += 4) {
-        const windowPane = new THREE.Mesh(
-          new THREE.BoxGeometry(0.1, 3, 3),
-          new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35, roughness: 0.1 })
-        );
-        windowPane.position.set(-13.8, 3.2, wz);
-        env.add(windowPane);
-      }
-
-      // Ceiling with Fluorescent Strip Lights
-      const ceiling = new THREE.Mesh(
-        new THREE.PlaneGeometry(36, 36),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 })
-      );
-      ceiling.rotation.x = Math.PI / 2;
-      ceiling.position.y = 6;
-      env.add(ceiling);
-
-      for (let ly of [-4, 0, 4]) {
-        const lightStrip = new THREE.Mesh(
-          new THREE.BoxGeometry(8, 0.1, 0.4),
-          new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.2 })
-        );
-        lightStrip.position.set(ly, 5.9, 0);
-        env.add(lightStrip);
-      }
-
-      // Additional Student Desks in Background
-      for (const dx of [-6, 6]) {
-        const studentDesk = new THREE.Mesh(
-          new THREE.BoxGeometry(3.2, 0.08, 1.4),
-          new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4 })
-        );
-        studentDesk.position.set(dx, 0.85, 0.4);
-        studentDesk.castShadow = true;
-        env.add(studentDesk);
-      }
-
-    } else if (activeScene === 'house') {
-      // 🏠 RESIDENTIAL ROOFTOP / TERRACE
-      const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(40, 40),
-        new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 })
-      );
-      floor.rotation.x = -Math.PI / 2;
-      floor.receiveShadow = true;
-      env.add(floor);
-
-      // Concrete Parapet perimeter
-      const wall = new THREE.Mesh(
-        new THREE.BoxGeometry(40, 1.3, 0.5),
-        new THREE.MeshStandardMaterial({ color: 0xcfd8dc, roughness: 0.8 })
-      );
-      wall.position.set(0, 0.65, -10);
-      env.add(wall);
-
-      // Water Tank on stand
-      const tank = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.2, 1.2, 2.5, 20),
-        new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.6 })
-      );
-      tank.position.set(-6, 2.5, -6);
-      tank.castShadow = true;
-      env.add(tank);
-
-      // HVAC Air Conditioner unit
-      const hvac = new THREE.Mesh(
-        new THREE.BoxGeometry(1.8, 1.2, 1.0),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.4 })
-      );
-      hvac.position.set(6, 0.6, -5);
-      hvac.castShadow = true;
-      env.add(hvac);
-
-      // City Skyline in background
-      for (let i = 0; i < 14; i++) {
-        const bh = 5 + Math.random() * 8;
-        const bldg = new THREE.Mesh(
-          new THREE.BoxGeometry(3.5, bh, 3.5),
-          new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 })
-        );
-        bldg.position.set(-20 + i * 3.0, bh / 2 - 1.5, -16 - Math.random() * 5);
-        env.add(bldg);
-      }
-
-    } else if (activeScene === 'farm') {
-      // 🌱 SMART FARM / GREENHOUSE TERRAIN
-      const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(45, 45),
-        new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.9 }) // Lush green pasture
-      );
-      ground.rotation.x = -Math.PI / 2;
-      ground.receiveShadow = true;
-      env.add(ground);
-
-      // Crop Soil Patches
-      for (let cz = -8; cz <= -3; cz += 2) {
-        const soil = new THREE.Mesh(
-          new THREE.BoxGeometry(18, 0.08, 1.2),
-          new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.95 })
-        );
-        soil.position.set(0, 0.04, cz);
-        env.add(soil);
-      }
-
-      // Wooden Perimeter Fence
-      for (let fx = -16; fx <= 16; fx += 3.2) {
-        const post = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.06, 0.06, 1.4, 8),
-          new THREE.MeshStandardMaterial({ color: 0x92400e })
-        );
-        post.position.set(fx, 0.7, -9);
-        env.add(post);
-      }
-
-      // Farm Windmill in background
-      const tower = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.4, 0.9, 12, 12),
-        new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.8 })
-      );
-      tower.position.set(-8, 6, -14);
-      env.add(tower);
-
-      const blades = new THREE.Mesh(
-        new THREE.BoxGeometry(6, 0.2, 0.05),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
-      );
-      blades.position.set(-8, 12, -13.5);
-      blades.rotation.z = 0.6;
-      env.add(blades);
-
-    } else if (activeScene === 'factory') {
-      // 🏭 INDUSTRIAL AUTOMATION FACTORY
-      const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(45, 45),
-        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3, metalness: 0.4 })
-      );
-      floor.rotation.x = -Math.PI / 2;
-      floor.receiveShadow = true;
-      env.add(floor);
-
-      // Yellow Warning Safety Strip around table area
-      const stripe = new THREE.Mesh(
-        new THREE.RingGeometry(2.4, 2.7, 32),
-        new THREE.MeshBasicMaterial({ color: 0xeab308, side: THREE.DoubleSide })
-      );
-      stripe.rotation.x = -Math.PI / 2;
-      stripe.position.set(0, 0.02, 0.4);
-      env.add(stripe);
-
-      // Steel Structural I-Beams (Yellow & Grey)
-      for (const cx of [-7, 7]) {
-        for (const cz of [-6, 6]) {
-          const col = new THREE.Mesh(
-            new THREE.BoxGeometry(0.5, 9, 0.5),
-            new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.8, roughness: 0.2 })
-          );
-          col.position.set(cx, 4.5, cz);
-          col.castShadow = true;
-          env.add(col);
-        }
-      }
-
-      // Overhead Air Ventilation Ducts
-      const duct = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.6, 0.6, 30, 20),
-        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 })
-      );
-      duct.rotation.z = Math.PI / 2;
-      duct.position.set(0, 7.5, -4);
-      env.add(duct);
-
-    } else if (activeScene === 'road') {
-      // 🛣️ SMART HIGHWAY / ROADWAY
-      const asphalt = new THREE.Mesh(
-        new THREE.PlaneGeometry(45, 45),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 })
-      );
-      asphalt.rotation.x = -Math.PI / 2;
-      asphalt.receiveShadow = true;
-      env.add(asphalt);
-
-      // White Highway Lane Dividers
-      for (let rx = -18; rx <= 18; rx += 5) {
-        const line = new THREE.Mesh(
-          new THREE.PlaneGeometry(2.5, 0.25),
-          new THREE.MeshBasicMaterial({ color: 0xffffff })
-        );
-        line.rotation.x = -Math.PI / 2;
-        line.position.set(rx, 0.02, -4);
-        env.add(line);
-      }
-
-      // Solar-powered Street LED Light Poles along roadway
-      for (const lx of [-8, 0, 8]) {
-        const pole = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.08, 0.12, 6.5, 12),
-          new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8 })
-        );
-        pole.position.set(lx, 3.25, -6.5);
-        pole.castShadow = true;
-        env.add(pole);
-
-        const luminaire = new THREE.Mesh(
-          new THREE.BoxGeometry(0.8, 0.1, 0.4),
-          new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.5 })
-        );
-        luminaire.position.set(lx, 6.5, -6.2);
-        env.add(luminaire);
-      }
-    }
-  }, [activeScene]);
-
-  // 11. CONTINUOUS REAL-TIME ATMOSPHERE & FLOODLIGHT ENGINE
-  useEffect(() => {
-    if (!sceneRef.current || !sunLightRef.current || !ambientLightRef.current) return;
-
-    const scene = sceneRef.current;
-    const sunLight = sunLightRef.current;
-    const ambientLight = ambientLightRef.current;
-    const sunMesh = sunMeshRef.current;
-    const moonMesh = moonMeshRef.current;
-    const stars = starsRef.current;
-    const rain = rainRef.current;
-    const sunRays = sunRaysRef.current;
-
-    let hour = 12.0;
-    try {
-      const parts = timeOfDay.trim().split(' ');
-      const timeParts = parts[0].split(':');
-      let h = parseFloat(timeParts[0]);
-      let m = parseFloat(timeParts[1] || 0);
-      const isPM = parts[1] && parts[1].toUpperCase() === 'PM';
-      if (isPM && h < 12) h += 12;
-      if (!isPM && h === 12) h = 0;
-      hour = h + m / 60.0;
-    } catch (e) {
-      hour = 12.0;
+    while (envGroup.children.length > 0) {
+      envGroup.remove(envGroup.children[0]);
     }
 
-    const cloudFraction = Math.max(0, Math.min(1, clouds / 100));
-
-    const dayProgress = (hour - 6.0) / 12.0;
-    const sunAngle = dayProgress * Math.PI;
-    const sunRadius = 24.0;
-    const sunX = -Math.cos(sunAngle) * sunRadius;
-    const sunY = Math.sin(sunAngle) * sunRadius;
-    const sunZ = 5.0 - Math.sin(sunAngle) * 4.0;
-
-    const isDayTime = hour >= 5.5 && hour < 19.5;
-    const isSunset = hour >= 17.0 && hour <= 19.8; // 5:00 PM to 7:45 PM (covers 6:30 PM!)
-    const isSunrise = hour >= 5.0 && hour <= 7.0;
-    const isNight = hour >= 20.0 || hour < 5.0 || activeWeather === 'Night';
-
-    if (isDayTime && activeWeather !== 'Night') {
-      sunLight.position.set(sunX, Math.max(sunY, 1.5), sunZ);
-      if (sunMesh) {
-        sunMesh.visible = cloudFraction < 0.85;
-        sunMesh.position.copy(sunLight.position);
-      }
-      if (moonMesh) moonMesh.visible = false;
-      if (stars) stars.visible = false;
-    } else {
-      if (sunMesh) sunMesh.visible = false;
-      if (moonMesh) moonMesh.visible = true;
-      if (stars) stars.visible = true;
-    }
-
-    let skyColor = new THREE.Color(0x38bdf8);
-    let fogColor = new THREE.Color(0xbbe1fa);
-
-    if (isNight) {
-      skyColor.setHex(0x020617);
-      fogColor.setHex(0x020617);
-      sunLight.intensity = 0.0;
-      ambientLight.intensity = 0.35;
-      ambientLight.color.setHex(0x1e293b);
-      if (sunRays) sunRays.visible = false;
-    } else if (isSunset || activeWeather === 'Evening') {
-      skyColor.setHex(0xc2410c);
-      fogColor.setHex(0x9a3412);
-      sunLight.intensity = Math.max(0.4, 2.2 * (1 - cloudFraction));
-      sunLight.color.setHex(0xf97316);
-      ambientLight.intensity = 0.85;
-      ambientLight.color.setHex(0x9a3412);
-      if (sunMesh) sunMesh.material.color.setHex(0xea580c);
-      if (sunRays) {
-        sunRays.visible = cloudFraction < 0.5;
-        sunRays.children.forEach(r => r.material.color.setHex(0xf97316));
-      }
-    } else if (isSunrise) {
-      skyColor.setHex(0xf472b6);
-      fogColor.setHex(0xfbcfe8);
-      sunLight.intensity = 1.8 * (1 - cloudFraction);
-      sunLight.color.setHex(0xfde047);
-      ambientLight.intensity = 0.9;
-    } else {
-      const clearSky = new THREE.Color(0x38bdf8);
-      const overcastSky = new THREE.Color(0x64748b);
-      skyColor.lerpColors(clearSky, overcastSky, cloudFraction);
-
-      const clearFog = new THREE.Color(0xbbe1fa);
-      const overcastFog = new THREE.Color(0x94a3b8);
-      fogColor.lerpColors(clearFog, overcastFog, cloudFraction);
-
-      sunLight.intensity = Math.max(0.2, 3.4 * (1 - cloudFraction * 0.85));
-      sunLight.color.setHex(0xfffaed);
-      ambientLight.intensity = 0.8 + (1 - cloudFraction) * 0.5;
-      ambientLight.color.setHex(0x94a3b8);
-
-      if (sunMesh) sunMesh.material.color.setHex(0xffea00);
-      if (sunRays) sunRays.visible = cloudFraction < 0.45;
-    }
-
-    scene.background = skyColor;
-    scene.fog.color = fogColor;
-
-    if (rain) {
-      rain.visible = activeWeather === 'Rainy' || cloudFraction > 0.8;
-    }
-
-    // FLOODLIGHT TABLE ILLUMINATION AT NIGHT (Bright warm light directly covering tabletop!)
-    const needsLight = isNight || isSunset || cloudFraction > 0.75 || activeWeather === 'Night' || activeWeather === 'Evening';
-    const spotIntensity = needsLight ? 6.0 : 0.0;
-    const fillIntensity = needsLight ? 4.5 : 0.0;
-    const bulbGlow = needsLight ? 2.5 : 0.0;
-
-    if (tableSpotLightRef.current) tableSpotLightRef.current.intensity = spotIntensity;
-    if (tableFillLightRef.current) tableFillLightRef.current.intensity = fillIntensity;
-    tableBulbsMeshRef.current.forEach(b => {
-      b.emissiveIntensity = bulbGlow;
+    const scenario = buildEnvironmentScenario(activeScene, {
+      isWet: activeWeather === 'Rainy',
+      soilMoisture: activeWeather === 'Rainy' ? 85 : 35
     });
+    envGroup.add(scenario);
 
-  }, [timeOfDay, clouds, sunlight, activeWeather]);
+    // If Farm, add animated water spray particles at irrigation pump
+    if (activeScene === 'farm') {
+      const sprayCount = 400;
+      const sprayGeo = new THREE.BufferGeometry();
+      const sprayPositions = new Float32Array(sprayCount * 3);
+      for (let i = 0; i < sprayCount * 3; i += 3) {
+        sprayPositions[i] = 1.2 + (Math.random() - 0.5) * 0.4;
+        sprayPositions[i + 1] = 0.1 + Math.random() * 0.7;
+        sprayPositions[i + 2] = -2 + (Math.random() - 0.5) * 0.8;
+      }
+      sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPositions, 3));
+      const sprayMat = new THREE.PointsMaterial({
+        color: 0x38bdf8,
+        size: 0.05,
+        transparent: true,
+        opacity: 0.8
+      });
+      const spray = new THREE.Points(sprayGeo, sprayMat);
+      envGroup.add(spray);
+      waterSprayParticlesRef.current = spray;
+    } else {
+      waterSprayParticlesRef.current = null;
+    }
+  }, [activeScene, activeWeather]);
 
-  // 12. DYNAMIC COMPONENT SYNCHRONIZATION: 2D Placed Components & Wires onto Table
+  // Update Dynamic Celestial Lighting & Atmosphere
   useEffect(() => {
-    if (!componentsGroupRef.current || !wiresGroupRef.current) return;
+    const lighting = lightingRef.current;
+    const sim = envSimRef.current;
+    if (!lighting || !sim) return;
 
+    lighting.update({
+      decimalHour: sim.getDecimalHour(),
+      sunlight,
+      clouds,
+      weather: activeWeather
+    });
+  }, [sunlight, clouds, timeOfDay, activeWeather]);
+
+  // Re-build 3D Breadboard, Placed Components & Connecting Wires
+  useEffect(() => {
     const compGroup = componentsGroupRef.current;
     const wireGroup = wiresGroupRef.current;
+    if (!compGroup || !wireGroup) return;
 
     while (compGroup.children.length > 0) compGroup.remove(compGroup.children[0]);
     while (wireGroup.children.length > 0) wireGroup.remove(wireGroup.children[0]);
     componentsList.current = [];
+    animatedServosRef.current = [];
+    animatedMotorsRef.current = [];
 
     if (placedComponents.length === 0) {
+      // Standby Holographic Workbench Guide
       const holoGeo = new THREE.BoxGeometry(2.2, 0.02, 1.1);
       const holoMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true });
       const holo = new THREE.Mesh(holoGeo, holoMat);
-      holo.position.set(0, 0.92, 0.4);
+      holo.position.set(0, 0.92, 0.35);
       compGroup.add(holo);
       return;
     }
 
-    // High-Resolution Solderless Breadboard with tie points and rails
+    // ── High-Resolution Solderless 830-Point Breadboard ──
     const bbCanvas = document.createElement('canvas');
-    bbCanvas.width = 512;
-    bbCanvas.height = 256;
+    bbCanvas.width = 1024;
+    bbCanvas.height = 512;
     const bbCtx = bbCanvas.getContext('2d');
     bbCtx.fillStyle = '#f8fafc';
-    bbCtx.fillRect(0, 0, 512, 256);
+    bbCtx.fillRect(0, 0, 1024, 512);
 
-    // Top power rails (+ Red, - Blue)
+    // Top & Bottom Power Rails (+ Red, - Blue) with Polarity Symbols
     bbCtx.fillStyle = '#ef4444';
-    bbCtx.fillRect(16, 22, 480, 4);
-    bbCtx.fillStyle = '#3b82f6';
-    bbCtx.fillRect(16, 38, 480, 4);
+    bbCtx.fillRect(32, 44, 960, 6);
+    bbCtx.fillRect(32, 462, 960, 6);
 
-    // Bottom power rails (+ Red, - Blue)
     bbCtx.fillStyle = '#3b82f6';
-    bbCtx.fillRect(16, 214, 480, 4);
+    bbCtx.fillRect(32, 76, 960, 6);
+    bbCtx.fillRect(32, 430, 960, 6);
+
+    bbCtx.font = 'bold 22px sans-serif';
     bbCtx.fillStyle = '#ef4444';
-    bbCtx.fillRect(16, 230, 480, 4);
+    bbCtx.fillText('+', 12, 52);
+    bbCtx.fillText('+', 1000, 52);
+    bbCtx.fillText('+', 12, 470);
+    bbCtx.fillText('+', 1000, 470);
 
-    // Center divider trench
+    bbCtx.fillStyle = '#3b82f6';
+    bbCtx.fillText('—', 12, 84);
+    bbCtx.fillText('—', 1000, 84);
+    bbCtx.fillText('—', 12, 438);
+    bbCtx.fillText('—', 1000, 438);
+
+    // Central IC Divider Trench Groove
     bbCtx.fillStyle = '#cbd5e1';
-    bbCtx.fillRect(16, 124, 480, 8);
+    bbCtx.fillRect(32, 248, 960, 16);
 
-    // Solderless Tie-Point Socket Holes
-    bbCtx.fillStyle = '#475569';
-    for (let c = 24; c <= 488; c += 16) {
-      bbCtx.fillRect(c, 14, 4, 4);
-      bbCtx.fillRect(c, 46, 4, 4);
-      for (let r = 58; r <= 114; r += 14) {
-        bbCtx.fillRect(c, r, 4, 4);
+    // Column Numbers (1 to 60)
+    bbCtx.fillStyle = '#64748b';
+    bbCtx.font = 'bold 12px monospace';
+    bbCtx.textAlign = 'center';
+    let colIdx = 1;
+    for (let c = 52; c <= 980; c += 15.5) {
+      if (colIdx % 5 === 0 || colIdx === 1) {
+        bbCtx.fillText(`${colIdx}`, c + 3, 106);
+        bbCtx.fillText(`${colIdx}`, c + 3, 406);
       }
-      for (let r = 138; r <= 194; r += 14) {
-        bbCtx.fillRect(c, r, 4, 4);
-      }
-      bbCtx.fillRect(c, 206, 4, 4);
-      bbCtx.fillRect(c, 238, 4, 4);
+      colIdx++;
     }
+
+    // Row Letters (A B C D E  |  F G H I J)
+    const rowLettersTop = ['A', 'B', 'C', 'D', 'E'];
+    const rowLettersBottom = ['F', 'G', 'H', 'I', 'J'];
+    bbCtx.font = 'bold 12px sans-serif';
+    rowLettersTop.forEach((ltr, i) => {
+      bbCtx.fillText(ltr, 20, 134 + i * 22);
+    });
+    rowLettersBottom.forEach((ltr, i) => {
+      bbCtx.fillText(ltr, 20, 286 + i * 22);
+    });
+
+    // Metallic Solderless Tie-Point Socket Holes with Phosphor Bronze Contacts
+    bbCtx.fillStyle = '#1e293b';
+    for (let c = 48; c <= 980; c += 15.5) {
+      // Top power sockets
+      bbCtx.fillRect(c, 28, 7, 7);
+      bbCtx.fillRect(c, 92, 7, 7);
+      // Top terminal strip (Rows A-E)
+      for (let r = 120; r <= 216; r += 24) {
+        bbCtx.fillRect(c, r, 7, 7);
+      }
+      // Bottom terminal strip (Rows F-J)
+      for (let r = 272; r <= 368; r += 24) {
+        bbCtx.fillRect(c, r, 7, 7);
+      }
+      // Bottom power sockets
+      bbCtx.fillRect(c, 412, 7, 7);
+      bbCtx.fillRect(c, 476, 7, 7);
+    }
+
     const bbTex = new THREE.CanvasTexture(bbCanvas);
 
-    // Breadboard positioned squarely in the center of the workbench
+    // Breadboard Chassis with Interlocking Side Tabs
+    const bbGroup = new THREE.Group();
     const bbMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(1.6, 0.045, 0.65),
+      new THREE.BoxGeometry(1.68, 0.048, 0.68),
       [
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }),
-        new THREE.MeshStandardMaterial({ map: bbTex, roughness: 0.4 }),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }),
-        new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ map: bbTex, roughness: 0.35 }),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 }),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.5 })
       ]
     );
     bbMesh.position.set(0.0, 0.895, 0.35);
     bbMesh.castShadow = true;
     bbMesh.receiveShadow = true;
-    compGroup.add(bbMesh);
+    bbGroup.add(bbMesh);
+
+    // Interlocking tabs on left and right sides
+    for (const sx of [-0.85, 0.85]) {
+      for (const sz of [-0.15, 0.15]) {
+        const tab = new THREE.Mesh(
+          new THREE.BoxGeometry(0.02, 0.03, 0.06),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
+        );
+        tab.position.set(sx, 0.895, 0.35 + sz);
+        bbGroup.add(tab);
+      }
+    }
+    compGroup.add(bbGroup);
 
     const comp3dPosMap = {};
     const breadboardComps = placedComponents.filter(c => 
@@ -922,21 +813,15 @@ export default function ThreeCharacterWorld({
       let pos3D;
 
       if (comp.type === 'solar') {
-        // Mounted on the left table station, tilted towards sun
         pos3D = new THREE.Vector3(-1.25, 0.92, 0.22);
       } else if (comp.type === 'controller') {
-        // Positioned between solar and breadboard
         pos3D = new THREE.Vector3(-0.65, 0.90, 0.35);
       } else if (comp.type === 'multimeter') {
-        // Stationed on the right side of the workbench, tilted screen
         pos3D = new THREE.Vector3(1.18, 0.90, 0.30);
       } else if (comp.type === 'servo_motor' || comp.type === 'dc_motor') {
-        // Placed behind breadboard
         pos3D = new THREE.Vector3(-0.2 + bbIndex * 0.4, 0.90, 0.08);
         bbIndex++;
       } else {
-        // Breadboard components (LED, resistor, capacitor, potentiometer, diode, sensor, esp32, etc.)
-        // Plugged DIRECTLY into the breadboard socket strip!
         const total = Math.max(1, breadboardComps.length);
         const startX = -0.50;
         const spanX = 1.0;
@@ -955,40 +840,122 @@ export default function ThreeCharacterWorld({
       });
 
       if (comp.type === 'solar') {
+        // ── High-Efficiency Solar PV Panel with Monocrystalline Cells & Aluminum Frame ──
         const sGroup = new THREE.Group();
         sGroup.position.copy(pos3D);
+        sGroup.userData = { compData: comp };
 
+        // Beveled Anodized Aluminum Extrusion Frame
         const frame = new THREE.Mesh(
-          new THREE.BoxGeometry(0.85, 0.035, 0.65),
-          new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.85 })
+          new THREE.BoxGeometry(0.88, 0.04, 0.68),
+          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.9, roughness: 0.25 })
         );
         frame.rotation.x = 0.45;
         frame.position.y = 0.22;
         frame.castShadow = true;
         sGroup.add(frame);
 
+        // Monocrystalline Silicon Cells Grid with Silver Conductive Busbars Texture
+        const pvCanvas = document.createElement('canvas');
+        pvCanvas.width = 512;
+        pvCanvas.height = 384;
+        const pvCtx = pvCanvas.getContext('2d');
+        pvCtx.fillStyle = '#061727'; // Dark deep blue anti-reflective coating
+        pvCtx.fillRect(0, 0, 512, 384);
+
+        // 6 x 10 Photovoltaic Wafer Cells with White Silver Grid Busbars
+        pvCtx.strokeStyle = '#e2e8f0';
+        pvCtx.lineWidth = 1.5;
+        for (let x = 8; x < 512; x += 50) {
+          for (let y = 8; y < 384; y += 62) {
+            pvCtx.fillStyle = '#0a2540';
+            pvCtx.fillRect(x, y, 46, 58);
+            // Thin finger grid lines
+            pvCtx.strokeStyle = '#38bdf8';
+            pvCtx.lineWidth = 0.5;
+            for (let f = y + 8; f < y + 58; f += 8) {
+              pvCtx.beginPath();
+              pvCtx.moveTo(x, f);
+              pvCtx.lineTo(x + 46, f);
+              pvCtx.stroke();
+            }
+            // Vertical primary busbars
+            pvCtx.strokeStyle = '#f8fafc';
+            pvCtx.lineWidth = 1.5;
+            pvCtx.beginPath();
+            pvCtx.moveTo(x + 15, y);
+            pvCtx.lineTo(x + 15, y + 58);
+            pvCtx.moveTo(x + 31, y);
+            pvCtx.lineTo(x + 31, y + 58);
+            pvCtx.stroke();
+          }
+        }
+        const pvTex = new THREE.CanvasTexture(pvCanvas);
+
         const cells = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.78, 0.58),
-          new THREE.MeshPhysicalMaterial({ color: 0x072852, metalness: 0.9, roughness: 0.1, clearcoat: 1.0 })
+          new THREE.PlaneGeometry(0.82, 0.62),
+          new THREE.MeshPhysicalMaterial({ 
+            map: pvTex, 
+            metalness: 0.85, 
+            roughness: 0.12, 
+            clearcoat: 1.0, 
+            clearcoatRoughness: 0.1 
+          })
         );
         cells.rotation.x = -Math.PI / 2 + 0.45;
         cells.position.set(0, 0.24, 0.01);
         sGroup.add(cells);
+
+        // Rear Weatherproof Junction Box with Bypass Diodes
+        const jBox = new THREE.Mesh(
+          new THREE.BoxGeometry(0.12, 0.05, 0.12),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })
+        );
+        jBox.position.set(0, 0.18, -0.08);
+        sGroup.add(jBox);
+
+        // Heavy-duty Dual Tilting Mounting Bracket Legs
+        const bracketMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.3 });
+        for (const bx of [-0.38, 0.38]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.35, 12), bracketMat);
+          leg.position.set(bx, 0.14, -0.06);
+          leg.rotation.x = -0.3;
+          sGroup.add(leg);
+
+          const foot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.015, 0.08), bracketMat);
+          foot.position.set(bx, 0.01, -0.15);
+          sGroup.add(foot);
+        }
+
         compGroup.add(sGroup);
       } else if (comp.type === 'multimeter') {
+        // ── High-Precision Digital Multimeter (DMM) with Dial, Jacks & LCD ──
         const mGroup = new THREE.Group();
         mGroup.position.copy(pos3D);
+        mGroup.userData = { compData: comp };
 
+        // Heavy-duty Ergonomic Yellow/Orange Protective Holster
         const mBody = new THREE.Mesh(
-          new THREE.BoxGeometry(0.28, 0.42, 0.14),
-          new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 })
+          new THREE.BoxGeometry(0.30, 0.46, 0.15),
+          new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.38 })
         );
         mBody.rotation.x = -0.3;
-        mBody.position.y = 0.18;
+        mBody.position.y = 0.20;
         mBody.castShadow = true;
         mGroup.add(mBody);
 
-        // Digital Multimeter LCD Display with live reading
+        // Rubber Protective Side Grip Ridges
+        for (const sx of [-0.155, 0.155]) {
+          const grip = new THREE.Mesh(
+            new THREE.BoxGeometry(0.015, 0.38, 0.12),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
+          );
+          grip.rotation.x = -0.3;
+          grip.position.set(sx, 0.20, 0.0);
+          mGroup.add(grip);
+        }
+
+        // High-Contrast Backlit LCD Display Screen
         const canvas = document.createElement('canvas');
         canvas.width = 256;
         canvas.height = 128;
@@ -1000,136 +967,330 @@ export default function ThreeCharacterWorld({
         ctx.strokeRect(4, 4, 248, 120);
 
         ctx.fillStyle = isRunning ? '#34d399' : '#059669';
-        ctx.font = 'bold 50px monospace';
+        ctx.font = 'bold 48px monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(isRunning ? `${voltage.toFixed(2)} V` : '0.00 V', 128, 55);
+        ctx.fillText(isRunning ? `${voltage.toFixed(2)} V` : '0.00 V', 128, 52);
 
-        ctx.fillStyle = '#a7f3d0';
-        ctx.font = '18px monospace';
-        ctx.fillText(isRunning ? 'DC READING • RUN' : 'STANDBY • OFF', 128, 98);
+        ctx.fillStyle = '#6ee7b7';
+        ctx.font = 'bold 15px monospace';
+        ctx.fillText(isRunning ? 'AUTO • DC VOLTS • RUN' : 'STANDBY • READY', 128, 92);
+
+        // Analog bargraph at screen bottom
+        ctx.fillStyle = '#047857';
+        ctx.fillRect(20, 108, 216, 6);
+        ctx.fillStyle = isRunning ? '#10b981' : '#065f46';
+        const barW = isRunning ? Math.min(216, (voltage / 12.0) * 216) : 0;
+        ctx.fillRect(20, 108, barW, 6);
 
         const mTex = new THREE.CanvasTexture(canvas);
         const mScreen = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.22, 0.11),
+          new THREE.PlaneGeometry(0.24, 0.12),
           new THREE.MeshBasicMaterial({ map: mTex })
         );
-        mScreen.position.set(0, 0.28, 0.08);
+        mScreen.position.set(0, 0.31, 0.088);
         mScreen.rotation.x = -0.3;
         mGroup.add(mScreen);
+
+        // Rotary Selector Dial with Notch
+        const dial = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.05, 0.05, 0.03, 24),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.25 })
+        );
+        dial.rotation.x = -0.3;
+        dial.position.set(0, 0.17, 0.05);
+        mGroup.add(dial);
+
+        const dialPointer = new THREE.Mesh(
+          new THREE.BoxGeometry(0.012, 0.035, 0.04),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        dialPointer.rotation.x = -0.3;
+        dialPointer.position.set(0, 0.19, 0.06);
+        mGroup.add(dialPointer);
+
+        // Banana Jack Terminals (V/Ω, COM, 10A) with plugged-in probe leads
+        const jackColors = [0xef4444, 0x0f172a, 0xef4444];
+        const jackPositions = [-0.07, 0, 0.07];
+        jackPositions.forEach((jx, i) => {
+          const jack = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.014, 0.014, 0.02, 16),
+            new THREE.MeshStandardMaterial({ color: jackColors[i] })
+          );
+          jack.rotation.x = -0.3;
+          jack.position.set(jx, 0.07, 0.02);
+          mGroup.add(jack);
+        });
+
         compGroup.add(mGroup);
       } else if (comp.type === 'led') {
+        // ── Physical 5mm Diffused/Clear LED with Internal Lead Frame ──
         const ledGroup = new THREE.Group();
         ledGroup.position.copy(pos3D);
+        ledGroup.userData = { compData: comp };
 
-        // 2 Metal wire lead pins plugged into breadboard holes
-        const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
-        const pin1 = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.04, 8), metalMat);
-        pin1.position.set(-0.015, 0.02, 0);
-        const pin2 = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.04, 8), metalMat);
-        pin2.position.set(0.015, 0.02, 0);
+        const metalMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.95, roughness: 0.15 });
+
+        // Tin-plated Wire Leads plugging down into breadboard
+        const pin1 = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.05, 8), metalMat);
+        pin1.position.set(-0.015, 0.025, 0);
+        const pin2 = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.045, 8), metalMat); // Shorter cathode
+        pin2.position.set(0.015, 0.0225, 0);
         ledGroup.add(pin1);
         ledGroup.add(pin2);
 
-        // Diffused 5mm LED Epoxy Dome
+        // Epoxy Body Lower Cylindrical Skirt with Cathode Flat Edge
         const ledMesh = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.025, 0.025, 0.04, 16),
+          new THREE.CylinderGeometry(0.025, 0.025, 0.045, 16),
           new THREE.MeshPhysicalMaterial({
             color: isRunning ? 0x22c55e : 0x15803d,
             emissive: isRunning ? 0x22c55e : 0x000000,
-            emissiveIntensity: isRunning ? 1.6 : 0,
-            roughness: 0.2,
-            transmission: 0.5,
+            emissiveIntensity: isRunning ? 1.8 : 0,
+            roughness: 0.15,
+            transmission: 0.65,
             transparent: true,
-            opacity: 0.95
+            opacity: 0.95,
+            clearcoat: 1.0
           })
         );
-        ledMesh.position.y = 0.055;
+        ledMesh.position.y = 0.06;
         ledMesh.castShadow = true;
         ledGroup.add(ledMesh);
 
-        // Hemispherical Cap
+        // Epoxy Lens Hemispherical Dome
         const ledCap = new THREE.Mesh(
           new THREE.SphereGeometry(0.025, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2),
           new THREE.MeshPhysicalMaterial({
             color: isRunning ? 0x22c55e : 0x15803d,
             emissive: isRunning ? 0x22c55e : 0x000000,
-            emissiveIntensity: isRunning ? 1.6 : 0,
-            roughness: 0.2,
-            transmission: 0.5,
+            emissiveIntensity: isRunning ? 1.8 : 0,
+            roughness: 0.15,
+            transmission: 0.65,
             transparent: true,
-            opacity: 0.95
+            opacity: 0.95,
+            clearcoat: 1.0
           })
         );
-        ledCap.position.y = 0.075;
+        ledCap.position.y = 0.0825;
         ledGroup.add(ledCap);
 
+        // Internal Lead Frame (Cathode Anvil Flag + Anode Post visible inside resin)
+        const anvil = new THREE.Mesh(
+          new THREE.BoxGeometry(0.012, 0.015, 0.004),
+          new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9 })
+        );
+        anvil.position.set(0.008, 0.068, 0);
+        ledGroup.add(anvil);
+
+        const post = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.002, 0.002, 0.018, 8),
+          new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9 })
+        );
+        post.position.set(-0.008, 0.068, 0);
+        ledGroup.add(post);
+
         if (isRunning) {
-          const ledLight = new THREE.PointLight(0x22c55e, 2.5, 0.8);
-          ledLight.position.y = 0.08;
+          const ledLight = new THREE.PointLight(0x22c55e, 2.8, 1.2, 1.5);
+          ledLight.position.y = 0.085;
           ledGroup.add(ledLight);
         }
         compGroup.add(ledGroup);
+      } else if (comp.type === 'resistor') {
+        // ── Carbon Film Ceramic Resistor with Color Bands & Bent Axial Leads ──
+        const rGroup = new THREE.Group();
+        rGroup.position.copy(pos3D);
+        rGroup.userData = { compData: comp };
+
+        const leadMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 });
+        // Bent axial lead wires
+        const leftLead = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.06, 8), leadMat);
+        leftLead.position.set(-0.08, 0.03, 0);
+        const rightLead = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.06, 8), leadMat);
+        rightLead.position.set(0.08, 0.03, 0);
+        rGroup.add(leftLead);
+        rGroup.add(rightLead);
+
+        // Beige Ceramic Dumbbell Body
+        const body = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.016, 0.016, 0.10, 16),
+          new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.5 })
+        );
+        body.rotation.z = Math.PI / 2;
+        body.position.y = 0.055;
+        rGroup.add(body);
+
+        // 4 Color Bands (Brown, Black, Red, Gold = 1kΩ 5%)
+        const bandColors = [0x78350f, 0x0f172a, 0xdc2626, 0xeab308];
+        const bandOffsets = [-0.035, -0.015, 0.008, 0.032];
+        bandColors.forEach((col, idx) => {
+          const band = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.0168, 0.0168, 0.012, 16),
+            new THREE.MeshStandardMaterial({ color: col, roughness: 0.3 })
+          );
+          band.rotation.z = Math.PI / 2;
+          band.position.set(bandOffsets[idx], 0.055, 0);
+          rGroup.add(band);
+        });
+
+        compGroup.add(rGroup);
       } else if (comp.type === 'servo_motor') {
+        // ── Physical Micro Servo (SG90) with Output Spline & Nylon Horn ──
         const servoGroup = new THREE.Group();
         servoGroup.position.copy(pos3D);
+        servoGroup.userData = { compData: comp };
 
+        // Translucent Blue Polycarbonate Body with Mounting Flanges
         const body = new THREE.Mesh(
-          new THREE.BoxGeometry(0.22, 0.25, 0.12),
-          new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 })
+          new THREE.BoxGeometry(0.24, 0.26, 0.12),
+          new THREE.MeshPhysicalMaterial({ 
+            color: 0x0284c7, 
+            roughness: 0.25, 
+            transmission: 0.45, 
+            transparent: true, 
+            opacity: 0.9 
+          })
         );
-        body.position.y = 0.12;
+        body.position.y = 0.13;
         body.castShadow = true;
         servoGroup.add(body);
 
-        const horn = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.04, 0.04, 0.02, 16),
-          new THREE.MeshStandardMaterial({ color: 0xffffff })
+        // Gear Tower & Brass Spline Hub
+        const tower = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.045, 0.045, 0.06, 16),
+          new THREE.MeshStandardMaterial({ color: 0x0369a1 })
         );
-        horn.position.set(0, 0.26, 0.04);
+        tower.position.set(0.04, 0.28, 0);
+        servoGroup.add(tower);
+
+        // White Nylon Horn Arm
+        const horn = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.02, 0.26),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+        );
+        horn.position.set(0.04, 0.31, 0);
         servoGroup.add(horn);
+        animatedServosRef.current.push(horn);
+
         compGroup.add(servoGroup);
       } else if (comp.type === 'dc_motor') {
+        // ── 130-Size Brushed DC Motor with Aerodynamic Fan Propeller ──
         const motorGroup = new THREE.Group();
         motorGroup.position.copy(pos3D);
+        motorGroup.userData = { compData: comp };
 
+        // Zinc-Plated Steel Cylindrical Can
         const cyl = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.08, 0.08, 0.25, 20),
-          new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.2 })
+          new THREE.CylinderGeometry(0.08, 0.08, 0.26, 24),
+          new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.2 })
         );
         cyl.rotation.z = Math.PI / 2;
-        cyl.position.y = 0.08;
+        cyl.position.y = 0.085;
         cyl.castShadow = true;
         motorGroup.add(cyl);
 
-        const shaft = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.015, 0.015, 0.1, 12),
-          new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1.0 })
+        // Rear Red End-Cap with Brass Solder Terminals
+        const endCap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.078, 0.078, 0.03, 24),
+          new THREE.MeshStandardMaterial({ color: 0xdc2626 })
         );
-        shaft.rotation.z = Math.PI / 2;
-        shaft.position.set(0.16, 0.08, 0);
-        motorGroup.add(shaft);
+        endCap.rotation.z = Math.PI / 2;
+        endCap.position.set(-0.135, 0.085, 0);
+        motorGroup.add(endCap);
+
+        // 3-Blade Aerodynamic Propeller Fan
+        const fanGroup = new THREE.Group();
+        fanGroup.position.set(0.18, 0.085, 0);
+
+        const nose = new THREE.Mesh(
+          new THREE.ConeGeometry(0.03, 0.05, 16),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7 })
+        );
+        nose.rotation.z = -Math.PI / 2;
+        fanGroup.add(nose);
+
+        for (let b = 0; b < 3; b++) {
+          const blade = new THREE.Mesh(
+            new THREE.BoxGeometry(0.008, 0.24, 0.06),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.25 })
+          );
+          blade.rotation.x = (b * Math.PI * 2) / 3;
+          blade.position.set(0, 0, 0);
+          fanGroup.add(blade);
+        }
+        motorGroup.add(fanGroup);
+        animatedMotorsRef.current.push(fanGroup);
+
         compGroup.add(motorGroup);
       } else if (comp.type === 'controller') {
+        // ── Smart Microcontroller / MPPT Charge Controller ──
+        const ctrlGroup = new THREE.Group();
+        ctrlGroup.position.set(pos3D.x, pos3D.y + 0.06, pos3D.z);
+        ctrlGroup.userData = { compData: comp };
+
         const ctrl = new THREE.Mesh(
-          new THREE.BoxGeometry(0.35, 0.12, 0.22),
-          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })
+          new THREE.BoxGeometry(0.38, 0.12, 0.24),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.6 })
         );
-        ctrl.position.set(pos3D.x, pos3D.y + 0.06, pos3D.z);
         ctrl.castShadow = true;
-        compGroup.add(ctrl);
-      } else {
-        const generic = new THREE.Mesh(
-          new THREE.BoxGeometry(0.18, 0.08, 0.14),
-          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.5, roughness: 0.3 })
+        ctrlGroup.add(ctrl);
+
+        // Aluminum Heatsink Fins
+        for (let f = -0.14; f <= 0.14; f += 0.035) {
+          const fin = new THREE.Mesh(
+            new THREE.BoxGeometry(0.015, 0.04, 0.22),
+            new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.25 })
+          );
+          fin.position.set(f, 0.075, 0);
+          ctrlGroup.add(fin);
+        }
+
+        // Silver Micro-USB Port
+        const usb = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 0.03, 0.04),
+          new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.95, roughness: 0.15 })
         );
-        generic.position.set(pos3D.x, pos3D.y + 0.04, pos3D.z);
-        generic.castShadow = true;
-        compGroup.add(generic);
+        usb.position.set(-0.16, 0.0, 0.12);
+        ctrlGroup.add(usb);
+
+        compGroup.add(ctrlGroup);
+      } else {
+        // ── General IC / Sensor Module with Silkscreen & Silver Pins ──
+        const chipGroup = new THREE.Group();
+        chipGroup.position.set(pos3D.x, pos3D.y + 0.03, pos3D.z);
+        chipGroup.userData = { compData: comp };
+
+        const chip = new THREE.Mesh(
+          new THREE.BoxGeometry(0.24, 0.06, 0.13),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+        );
+        chip.castShadow = true;
+        chipGroup.add(chip);
+
+        // Index Dot Notch
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.01, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0x64748b })
+        );
+        dot.position.set(-0.09, 0.032, -0.045);
+        chipGroup.add(dot);
+
+        // Dual-in-line silver pins
+        const pinMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.95, roughness: 0.15 });
+        for (let px = -0.09; px <= 0.09; px += 0.03) {
+          const pTop = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.04, 0.015), pinMat);
+          pTop.position.set(px, -0.02, 0.068);
+          chipGroup.add(pTop);
+
+          const pBot = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.04, 0.015), pinMat);
+          pBot.position.set(px, -0.02, -0.068);
+          chipGroup.add(pBot);
+        }
+
+        compGroup.add(chipGroup);
       }
     });
 
-    // If user hasn't placed a multimeter, provide a permanent Benchtop Reading Meter on the workbench
+    // If user hasn't placed a multimeter, provide a permanent Benchtop Reading Meter
     const hasMultimeter = placedComponents.some(c => c.type === 'multimeter');
     if (!hasMultimeter) {
       const benchMeterPos = new THREE.Vector3(1.18, 0.90, 0.30);
@@ -1151,7 +1312,6 @@ export default function ThreeCharacterWorld({
       bBody.castShadow = true;
       bGroup.add(bBody);
 
-      // Front face panel with screen
       const bCanvas = document.createElement('canvas');
       bCanvas.width = 256;
       bCanvas.height = 128;
@@ -1179,9 +1339,17 @@ export default function ThreeCharacterWorld({
       );
       bScreen.position.set(0, 0.12, 0.132);
       bGroup.add(bScreen);
+      bGroup.userData = {
+        compData: {
+          id: 'benchtop_dmm',
+          name: 'Digital Multimeter Station',
+          type: 'multimeter'
+        }
+      };
       compGroup.add(bGroup);
     }
 
+    // Jumper Wires connecting components with flexible catenary physics
     wires.forEach((wire) => {
       const p1 = comp3dPosMap[wire.fromComp];
       const p2 = comp3dPosMap[wire.toComp];
@@ -1197,9 +1365,9 @@ export default function ThreeCharacterWorld({
 
       const curve = new THREE.CatmullRomCurve3([start, mid, end]);
       const tubeGeo = new THREE.TubeGeometry(curve, 20, 0.007, 8, false);
-      const tubeMat = new THREE.MeshStandardMaterial({ 
-        color: wire.color === 'red' || wire.color === '#dc2626' ? 0xef4444 : 0x22c55e, 
-        roughness: 0.35 
+      const tubeMat = new THREE.MeshStandardMaterial({
+        color: wire.color === 'red' || wire.color === '#dc2626' ? 0xef4444 : 0x22c55e,
+        roughness: 0.35
       });
       const wireMesh = new THREE.Mesh(tubeGeo, tubeMat);
       wireMesh.castShadow = true;
@@ -1210,110 +1378,164 @@ export default function ThreeCharacterWorld({
 
   return (
     <div ref={mountRef} className="relative w-full h-full bg-slate-950 overflow-hidden select-none cursor-crosshair">
-      {/* HUD: Character Controls Guide */}
-      <div className="absolute top-4 left-4 z-20 flex flex-col gap-1.5 bg-slate-900/90 backdrop-blur-md px-3.5 py-2.5 rounded-xl border border-slate-700/80 text-xs shadow-2xl text-slate-200">
-        <div className="flex items-center gap-2 font-bold text-sky-400">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
-          <span className="capitalize">{activeScene} Environment (Playable)</span>
+      
+      {/* ── Top Left: Camera & Graphics Controls ── */}
+      <div className="absolute top-3 left-3 z-30 flex items-center gap-2 bg-slate-950/85 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-800 shadow-xl text-xs font-sans">
+        {/* Camera Mode Toggles */}
+        <div className="flex items-center gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-700/60 font-semibold text-[11px]">
+          <button
+            onClick={() => setCameraMode('fpp')}
+            className={`px-2.5 py-1 rounded transition ${cameraMode === 'fpp' ? 'bg-orange-500 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-200'}`}
+            title="First-Person View (WASD + Mouse)"
+          >
+            1st Person
+          </button>
+          <button
+            onClick={() => setCameraMode('tpp')}
+            className={`px-2.5 py-1 rounded transition ${cameraMode === 'tpp' ? 'bg-orange-500 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-200'}`}
+            title="Third-Person Tracking Camera"
+          >
+            3rd Person
+          </button>
+          <button
+            onClick={() => setCameraMode('orbit')}
+            className={`px-2.5 py-1 rounded transition ${cameraMode === 'orbit' ? 'bg-orange-500 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-200'}`}
+            title="Orbit Workbench Inspection (Click & drag to orbit, scroll to zoom)"
+          >
+            Inspect Orbit
+          </button>
         </div>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[11px] text-slate-300">
-          <span><b className="text-amber-300">W, A, S, D</b> : Walk</span>
-          <span><b className="text-amber-300">Shift</b> : Sprint</span>
-          <span><b className="text-amber-300">Space</b> : Jump</span>
-          <span><b className="text-amber-300">C</b> : Crouch</span>
+
+        {/* Graphics Quality Selector */}
+        <div className="flex items-center gap-1.5 ml-1 text-[11px] font-mono text-slate-300">
+          <Sliders className="w-3.5 h-3.5 text-amber-400" />
+          <select
+            value={graphicsQuality}
+            onChange={(e) => setGraphicsQuality(e.target.value)}
+            className="bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-slate-200 text-xs font-mono outline-none cursor-pointer"
+          >
+            <option value="LOW">Low</option>
+            <option value="MEDIUM">Med</option>
+            <option value="HIGH">High (PBR)</option>
+            <option value="ULTRA">Ultra (4K)</option>
+          </select>
         </div>
-        <div className="text-[10px] text-slate-400 border-t border-slate-800 pt-1">
-          Click & drag to look around | Walk up to devices & press <b className="text-emerald-400 font-bold">[E]</b>
-        </div>
+
+        {/* Volumetric Sun Rays Soft Atmosphere Toggle */}
+        <button
+          onClick={() => setSunRaysEnabled(!sunRaysEnabled)}
+          className={`flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-mono font-semibold transition border ${
+            sunRaysEnabled
+              ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow'
+              : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
+          }`}
+          title="Toggle soft volumetric sun rays (Crepuscular Beams)"
+        >
+          <Sun className="w-3 h-3 text-amber-400" />
+          <span>Rays: {sunRaysEnabled ? 'ON' : 'OFF'}</span>
+        </button>
       </div>
 
-      {/* Proximity Interaction Popup */}
+      {/* ── Keybindings & Navigation Reminder ── */}
+      <div className="absolute bottom-20 left-4 z-20 hidden md:flex items-center gap-3 bg-slate-950/80 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800 text-[11px] font-mono text-slate-300">
+        <span><b className="text-amber-400">WASD</b>: Walk</span>
+        <span><b className="text-amber-400">Shift</b>: Sprint</span>
+        <span><b className="text-amber-400">Space</b>: Jump</span>
+        <span><b className="text-amber-400">C</b>: Crouch</span>
+        <span><b className="text-amber-400">1/2/3</b>: Cam Mode</span>
+        <span><b className="text-emerald-400">E / Click</b>: Inspect</span>
+      </div>
+
+      {/* ── Proximity Interaction Prompt ── */}
       {interactTarget && (
         <div 
           onClick={() => setActiveModal(interactTarget)}
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 translate-y-8 z-30 bg-slate-900/95 border-2 border-emerald-500 rounded-2xl px-5 py-2.5 shadow-2xl backdrop-blur-md flex items-center gap-3 animate-bounce cursor-pointer hover:scale-105 transition-transform"
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 bg-slate-950/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-emerald-500 shadow-[0_0_25px_rgba(16,185,129,0.5)] cursor-pointer flex items-center gap-2.5 animate-bounce"
         >
-          <div className="w-8 h-8 rounded-full bg-emerald-500 text-slate-950 font-extrabold flex items-center justify-center text-sm shadow">
+          <div className="w-7 h-7 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 font-extrabold text-sm">
             E
           </div>
           <div>
-            <div className="text-xs font-bold text-white">Access {interactTarget.name}</div>
-            <div className="text-[10px] text-slate-400">Click or Press [E] to inspect readings & configuration</div>
+            <div className="text-xs font-bold text-white">Inspect {interactTarget.name}</div>
+            <div className="text-[10px] text-slate-400">Press [E] or click to view physical telemetry</div>
           </div>
         </div>
       )}
 
-      {/* Crosshair Center */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none opacity-50">
-        <div className="w-full h-0.5 bg-white absolute top-1/2 -translate-y-1/2"></div>
-        <div className="h-full w-0.5 bg-white absolute left-1/2 -translate-x-1/2"></div>
-      </div>
-
-      {/* Modal Inspector */}
+      {/* ── Detailed Physical Telemetry Modal ── */}
       {activeModal && (
-        <div className="absolute inset-0 z-40 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl text-slate-100 flex flex-col gap-4 font-sans">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2 font-bold text-sm text-sky-400">
-                <Zap className="w-4 h-4" />
-                <span>{activeModal.name} Telemetry & Details</span>
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl text-slate-100 font-sans">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+              <div className="flex items-center gap-2">
+                <Cpu className="w-5 h-5 text-orange-400" />
+                <h3 className="font-extrabold text-sm text-white">{activeModal.name} Physical Telemetry</h3>
               </div>
-              <button
+              <button 
                 onClick={() => setActiveModal(null)}
-                className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white"
+                className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="space-y-2 text-xs font-mono">
-              <div className="flex justify-between bg-slate-950 p-2 rounded-lg">
-                <span className="text-slate-400">Device Name:</span>
-                <span className="text-sky-300 font-bold">{activeModal.name}</span>
+            <div className="space-y-3 text-xs font-mono">
+              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-1">
+                <div className="text-[10px] text-slate-400 uppercase font-bold">Transduction & Mathematical Model:</div>
+                <div className="text-amber-300">
+                  {activeModal.type === 'solar' && 'P = η · A · G_eff · [1 - γ · (T - 25)]'}
+                  {activeModal.type === 'led' && 'If = (Vcc - Vf) / R_limit; P_opt = η_ext · If'}
+                  {activeModal.type === 'servo_motor' && 'θ_shaft = 180° · (Pulse_width - 1.0ms) / 1.0ms'}
+                  {activeModal.type === 'multimeter' && 'V_measured = V_terminal · (R_meter / (R_meter + R_shunt))'}
+                  {!['solar', 'led', 'servo_motor', 'multimeter'].includes(activeModal.type) && 'V_out = f(Environmental_Irradiance, Temp, Soil)'}
+                </div>
               </div>
-              <div className="flex justify-between bg-slate-950 p-2 rounded-lg">
-                <span className="text-slate-400">Classification:</span>
-                <span className="text-slate-200 font-bold">{activeModal.type}</span>
-              </div>
-              <div className="flex justify-between bg-slate-950 p-2 rounded-lg">
-                <span className="text-slate-400">Circuit State:</span>
-                <span className={`font-bold ${isRunning ? 'text-emerald-400' : 'text-amber-400'}`}>
-                  {isRunning ? 'ENERGIZED [ACTIVE]' : 'STANDBY [OFF - EXECUTE REQUIRED]'}
-                </span>
-              </div>
-              <div className="flex justify-between bg-slate-950 p-2 rounded-lg">
-                <span className="text-slate-400">Measured Voltage:</span>
-                <span className="text-amber-300 font-bold">
-                  {isRunning ? `${voltage.toFixed(2)} V` : '0.00 V'}
-                </span>
-              </div>
-              <div className="flex justify-between bg-slate-950 p-2 rounded-lg">
-                <span className="text-slate-400">Measured Current:</span>
-                <span className="text-cyan-300 font-bold">
-                  {isRunning ? `${current.toFixed(2)} A` : '0.00 A'}
-                </span>
-              </div>
-              <div className="flex justify-between bg-slate-950 p-2 rounded-lg">
-                <span className="text-slate-400">Power Dissipation:</span>
-                <span className="text-purple-300 font-bold">
-                  {isRunning ? `${power.toFixed(2)} W` : '0.00 W'}
-                </span>
-              </div>
-              <div className="flex justify-between bg-slate-950 p-2 rounded-lg">
-                <span className="text-slate-400">Environmental Solar:</span>
-                <span className="text-amber-400 font-bold">{sunlight} W/m²</span>
+
+              <div className="grid grid-cols-2 gap-2 text-[11px]">
+                <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800">
+                  <div className="text-slate-400 text-[10px]">Voltage Potential:</div>
+                  <div className="text-emerald-400 font-bold text-sm mt-0.5">{voltage.toFixed(2)} V</div>
+                </div>
+                <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800">
+                  <div className="text-slate-400 text-[10px]">Measured Current:</div>
+                  <div className="text-cyan-400 font-bold text-sm mt-0.5">{current.toFixed(2)} A</div>
+                </div>
+                <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800">
+                  <div className="text-slate-400 text-[10px]">Insolation (Sunlight):</div>
+                  <div className="text-amber-400 font-bold text-sm mt-0.5">{sunlight} W/m²</div>
+                </div>
+                <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800">
+                  <div className="text-slate-400 text-[10px]">Ambient Temperature:</div>
+                  <div className="text-rose-400 font-bold text-sm mt-0.5">{temperature} °C</div>
+                </div>
               </div>
             </div>
 
-            <button
-              onClick={() => setActiveModal(null)}
-              className="w-full py-2 bg-sky-600 hover:bg-sky-500 font-bold text-xs rounded-xl shadow transition text-white"
-            >
-              Close & Return to Character Control [Esc]
-            </button>
+            <div className="mt-4 pt-3 border-t border-slate-800 flex justify-end">
+              <button
+                onClick={() => setActiveModal(null)}
+                className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold transition"
+              >
+                Close Inspection
+              </button>
+            </div>
           </div>
         </div>
       )}
+
+      {/* ── Floating Draggable CircuitBot AI Assistant for 3D Virtual World ── */}
+      <AICircuitAssistant
+        placedComponents={placedComponents}
+        wires={wires}
+        voltage={voltage}
+        current={current}
+        power={power}
+        activeWeather={activeWeather}
+        sunlight={sunlight}
+        temperature={temperature}
+        isRunning={isRunning}
+      />
+
     </div>
   );
 }

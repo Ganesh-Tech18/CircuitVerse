@@ -79,7 +79,7 @@ export default function CircuitBuilder2D({
             className="flex items-center gap-2 px-4 py-1.5 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white font-bold text-xs rounded-xl shadow-lg shadow-emerald-500/25 transition transform active:scale-95"
           >
             <Play className="w-4 h-4 fill-current" />
-            <span>Execute In 3D World (Rooftop Lab)</span>
+            <span>Execute In Virtual World (Rooftop Lab)</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

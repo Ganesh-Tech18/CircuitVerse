@@ -78,7 +78,7 @@ export default function OpenWorldNav({
             }`}
           >
             <Box className="w-3.5 h-3.5" />
-            <span>3D World</span>
+            <span>Virtual World</span>
           </button>
         </div>
 

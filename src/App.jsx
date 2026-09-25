@@ -5,11 +5,13 @@ import CodeCompilerView from './components/CodeCompilerView';
 import EnvironmentFloatingHUD from './components/EnvironmentFloatingHUD';
 import BottomToolbar from './components/BottomToolbar';
 import PrintWiringGuideModal from './components/PrintWiringGuideModal';
+import CollaborationModal from './components/CollaborationModal';
 import { generateProceduralTabletopSnapshot } from './utils/tabletopSnapshotGenerator';
+import { EnvironmentSimulation } from './engine/EnvironmentSimulation';
 import { 
   GraduationCap, Home, Sprout, Factory, Navigation, 
   MousePointer, Cpu, Radio, Cog, Gauge, Activity, SunMedium, Code, 
-  Layers, Box, Sun, Cloud, MapPin, Zap, Settings, Printer 
+  Layers, Box, Sun, Cloud, MapPin, Zap, Settings, Printer, Users 
 } from 'lucide-react';
 
 // Default pre-wired cyber-physical benchtop lab circuit (Solar + MPPT + LED + Multimeter)
@@ -109,6 +111,23 @@ export default function App() {
   const [printModalMode, setPrintModalMode] = useState('2d');
   const [tabletopPhoto, setTabletopPhoto] = useState(null);
 
+  // Multiplayer Collaboration State (Cross-Tab & Shareable Link)
+  const [isCollabModalOpen, setIsCollabModalOpen] = useState(false);
+  const [roomCode, setRoomCode] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('room') || 'CIRCUIT-7492';
+    }
+    return 'CIRCUIT-7492';
+  });
+  const [isCollabActive, setIsCollabActive] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return !!params.get('room');
+    }
+    return false;
+  });
+
   const captureAndSetTabletopPhoto = () => {
     let photo = null;
     if (typeof window !== 'undefined' && window.__capture3DTabletopSnapshot) {
@@ -162,7 +181,15 @@ export default function App() {
     }
   }, [activeWeather]);
 
-  // Live simulation tick (Energizes electrical telemetry when running)
+  // Ensure 3D Canvas resizes to 100% full screen with 0 gap immediately upon mode switch
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      window.dispatchEvent(new Event('resize'));
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [activeMode]);
+
+  // Live simulation tick (Energizes electrical telemetry with physical PV and environmental models)
   useEffect(() => {
     if (!isRunning) {
       setVoltage(0.0);
@@ -170,20 +197,22 @@ export default function App() {
       setPower(0.0);
       return;
     }
+    const sim = new EnvironmentSimulation({ sunlight, temperature, clouds, timeOfDay });
     const interval = setInterval(() => {
-      const effectiveSun = Math.max(0, sunlight * (1 - clouds / 120));
-      const calcV = Number(Math.max(0.2, (effectiveSun / 800) * 5.21).toFixed(2));
-      const calcI = Number(Math.max(0.02, calcV * 0.096).toFixed(2));
-      const calcP = Number((calcV * calcI).toFixed(2));
+      sim.sunlight = sunlight;
+      sim.temperature = temperature;
+      sim.clouds = clouds;
+      sim.timeOfDay = timeOfDay;
+      const pv = sim.calculateSolarPVOutput();
 
-      setVoltage(calcV);
-      setCurrent(calcI);
-      setPower(calcP);
-      setHistory((prev) => [...prev.slice(-25), calcV]);
+      setVoltage(pv.voltage);
+      setCurrent(pv.current);
+      setPower(pv.power);
+      setHistory((prev) => [...prev.slice(-25), pv.voltage]);
     }, 400);
 
     return () => clearInterval(interval);
-  }, [isRunning, sunlight, clouds]);
+  }, [isRunning, sunlight, clouds, temperature, timeOfDay]);
 
   const handleReset = () => {
     setSunlight(800);
@@ -298,7 +327,7 @@ export default function App() {
           })}
         </div>
 
-        {/* Mode Switcher Tabs (2D Proteus / 3D World / Code) */}
+        {/* Mode Switcher Tabs (2D Proteus / Virtual World / Code) */}
         <div className="flex items-center bg-[#070b14] p-0.5 rounded-lg border border-orange-500/30 text-xs font-semibold gap-0.5 shrink-0">
           <button
             onClick={() => { setActiveMode('proteus'); setActiveTool('select'); }}
@@ -320,9 +349,24 @@ export default function App() {
             }`}
           >
             <Box className="w-3 h-3" />
-            <span>3D World</span>
+            <span>Virtual World</span>
           </button>
         </div>
+
+        {/* Multiplayer Collaborative Session Button */}
+        <button
+          onClick={() => setIsCollabModalOpen(true)}
+          className={`hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition shadow ${
+            isCollabActive
+              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.3)]'
+              : 'bg-orange-500/15 text-orange-400 border border-orange-500/30 hover:bg-orange-500/25'
+          }`}
+          title="Invite peers and collaborate on this circuit simultaneously"
+        >
+          <Users className="w-3.5 h-3.5" />
+          <span>{isCollabActive ? `Room: ${roomCode}` : 'Team Collab'}</span>
+          {isCollabActive && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />}
+        </button>
 
         {/* Environmental Metadata Status */}
         <div className="hidden sm:flex items-center gap-2.5 text-[11px] font-mono text-slate-300 shrink-0">
@@ -343,8 +387,8 @@ export default function App() {
 
       {/* ── Main Body: Left Vertical Icon Toolbar + Center Workspace (Hidden in Print) ── */}
       <div className="flex-1 flex overflow-hidden min-h-0 w-full max-w-full print:hidden">
-        {/* Left Toolbar */}
-        <aside className="w-14 shrink-0 bg-[#0b101d] border-r border-[#1a253c] flex flex-col items-center py-2 gap-1.5 z-30 select-none">
+        {/* Left Toolbar (Automatically hidden when in full-screen Virtual World) */}
+        <aside className={`w-14 shrink-0 bg-[#0b101d] border-r border-[#1a253c] flex flex-col items-center py-2 gap-1.5 z-30 select-none ${activeMode === 'world3d' ? 'hidden' : 'flex'}`}>
           {leftTools.map((tool) => {
             const Icon = tool.icon;
             const isToolActive = activeTool === tool.id;
@@ -459,6 +503,21 @@ export default function App() {
           setPlacedComponents(DEFAULT_PLACED_COMPONENTS);
           setWires(DEFAULT_WIRES);
         }}
+      />
+
+      {/* Real-time Multiplayer Collaboration Invite & Peer Sync Modal */}
+      <CollaborationModal
+        isOpen={isCollabModalOpen}
+        onClose={() => setIsCollabModalOpen(false)}
+        placedComponents={placedComponents}
+        setPlacedComponents={setPlacedComponents}
+        wires={wires}
+        setWires={setWires}
+        userName="Student"
+        roomCode={roomCode}
+        setRoomCode={setRoomCode}
+        isCollabActive={isCollabActive}
+        setIsCollabActive={setIsCollabActive}
       />
     </div>
   );
