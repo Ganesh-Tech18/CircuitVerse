@@ -119,9 +119,9 @@ export default function EnvironmentFloatingHUD({
             <TrendingUp className="w-3.5 h-3.5 text-sky-400" />
             <span>Scope View</span>
           </div>
-          <div className="flex gap-2 text-[10px] font-mono">
-            <span className="text-amber-400">● Voltage (V)</span>
-            <span className="text-cyan-400">● Current (A)</span>
+          <div className="flex items-center gap-2 text-[10px] font-mono font-bold">
+            <span className="text-amber-400">● {voltage.toFixed(2)} V</span>
+            <span className="text-cyan-400">● {current.toFixed(2)} A</span>
           </div>
         </div>
 
@@ -144,10 +144,11 @@ export default function EnvironmentFloatingHUD({
             />
           </svg>
         </div>
-        <div className="flex justify-between text-[10px] text-slate-400 font-mono mt-1">
-          <span>0 s</span>
-          <span>15 s</span>
-          <span>30 s</span>
+        <div className="flex justify-between items-center text-[10px] font-mono mt-1 px-0.5">
+          <span className="text-slate-400">0 s</span>
+          <span className="text-amber-300 font-bold bg-amber-500/10 px-1.5 py-0.2 rounded border border-amber-500/20">V: {voltage.toFixed(2)}V</span>
+          <span className="text-cyan-300 font-bold bg-cyan-500/10 px-1.5 py-0.2 rounded border border-cyan-500/20">I: {current.toFixed(2)}A</span>
+          <span className="text-slate-400">30 s</span>
         </div>
       </div>
     </>

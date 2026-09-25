@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   Printer, X, Cpu, Zap, AlertTriangle, CheckCircle, Info, ArrowRight, 
   RotateCcw, Sparkles, ShieldAlert, CheckSquare, Layers, FileText, Camera,
-  RefreshCw, Sun, Cloud, MapPin, Gauge
+  RefreshCw, Sun, Cloud, MapPin, Gauge, Download
 } from 'lucide-react';
 import { generateProceduralTabletopSnapshot } from '../utils/tabletopSnapshotGenerator';
 import { getWirePathSvg, getVerticalSegmentsFromWires } from './CircuitBuilderProteus';
@@ -201,10 +201,18 @@ export default function PrintWiringGuideModal({
     setLocalPhoto(tabletopPhoto);
   }, [tabletopPhoto]);
 
-  if (!isOpen) return null;
-
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleDownloadPhoto = () => {
+    if (!localPhoto) return;
+    const a = document.createElement('a');
+    a.href = localPhoto;
+    a.download = `CircuitVerse_Tabletop_Snapshot_${Date.now()}.jpg`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   };
 
   const handleRetakePhoto = () => {
@@ -331,6 +339,8 @@ export default function PrintWiringGuideModal({
   }
   const svgViewWidth = Math.max(680, maxX - minX);
   const svgViewHeight = Math.max(220, maxY - minY);
+
+  if (!isOpen) return null;
 
   return (
     <div id="printable-wiring-modal-backdrop" className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-y-auto">
@@ -837,14 +847,31 @@ export default function PrintWiringGuideModal({
 
               {/* SECTION 1: 3D TABLETOP CAMERA PHOTO (HIGH-RESOLUTION WORKBENCH VIEW) */}
               <div className="print-avoid-break bg-slate-950 p-4 rounded-xl border border-slate-800 print:border-slate-400 print:bg-white shadow-sm">
-                <div className="flex items-center justify-between mb-3 border-b border-slate-800 print:border-slate-300 pb-2">
+                <div className="flex items-center justify-between mb-3 border-b border-slate-800 print:border-slate-300 pb-2 flex-wrap gap-2">
                   <div className="flex items-center gap-2 font-bold text-xs text-emerald-400 print:text-black uppercase tracking-wider">
                     <Camera className="w-4 h-4 text-emerald-400" />
                     <span>1. 3D Environment Tabletop Camera Snapshot</span>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400 print:text-slate-600">
-                    Camera: 42° Isometric Lab Bench View
-                  </span>
+                  <div className="flex items-center gap-2 print-hide">
+                    {localPhoto && (
+                      <button
+                        onClick={handleDownloadPhoto}
+                        className="flex items-center gap-1.5 px-3 py-1 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 rounded-lg text-xs font-bold transition shadow-sm"
+                        title="Download 3D Tabletop Snapshot Image (.jpg)"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download Photo (JPG)</span>
+                      </button>
+                    )}
+                    <button
+                      onClick={handlePrint}
+                      className="flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white rounded-lg text-xs font-bold shadow transition active:scale-95"
+                      title="Print full 3D report to printer or PDF"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      <span>Print Report (PDF)</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Tabletop Photo Render */}

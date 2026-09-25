@@ -198,7 +198,16 @@ export default function App() {
   };
 
   const handleScreenshot = () => {
-    alert('📸 Screenshot captured! Saved to report.');
+    const photo = captureAndSetTabletopPhoto();
+    if (photo) {
+      const a = document.createElement('a');
+      a.href = photo;
+      a.download = `CircuitVerse_Tabletop_Snapshot_${Date.now()}.jpg`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+    handleOpenPrintModal('3d');
   };
 
   const leftTools = [
@@ -325,6 +334,9 @@ export default function App() {
           </span>
           <span className="flex items-center gap-1 text-slate-300">
             <Cloud className="w-3 h-3" /> {temperature}°C
+          </span>
+          <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold font-mono">
+            <Zap className="w-3 h-3 text-amber-400" /> {voltage.toFixed(2)} V
           </span>
         </div>
       </header>
