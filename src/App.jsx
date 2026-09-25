@@ -308,24 +308,21 @@ export default function App() {
   ];
 
   return (
-    <div className="w-full h-full min-h-screen max-w-full overflow-hidden print:overflow-visible print:h-auto print:min-h-0 print:block print:bg-white print:text-black bg-[#070b14] text-slate-100 flex flex-col font-sans select-none">
-      {/* ── Top Navbar (Hidden in Print) ── */}
-      <header className="h-12 shrink-0 bg-[#0b101d] border-b border-[#1a253c] px-3 flex items-center justify-between text-xs overflow-hidden z-40 print:hidden">
+    <div className="w-full h-full min-h-screen max-w-[100vw] overflow-x-hidden overflow-y-hidden print:overflow-visible print:h-auto print:min-h-0 print:block print:bg-white print:text-black bg-[#070b14] text-slate-100 flex flex-col font-sans select-none">
+      {/* ── Top Navbar (Hidden in Print, Fits 100% on Screen without overflowing) ── */}
+      <header className="h-12 w-full max-w-[100vw] shrink-0 bg-[#0b101d] border-b border-[#1a253c] px-2.5 flex items-center justify-between text-xs overflow-x-hidden z-40 print:hidden gap-1.5">
         {/* Brand */}
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <div className="w-7 h-7 rounded-lg bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400 font-bold text-sm shadow-[0_0_10px_rgba(249,115,22,0.3)]">
             ⚡
           </div>
-          <div className="flex items-baseline gap-1.5">
-            <span className="font-extrabold text-sm text-white tracking-tight">Open-World <span className="text-orange-400">Electronics Lab</span></span>
-            <span className="hidden md:inline text-[9px] bg-orange-500/15 text-orange-300 px-2 py-0.5 rounded font-mono border border-orange-500/30">
-              CircuitVerse • SIH26207
-            </span>
-          </div>
+          <span className="font-extrabold text-xs sm:text-sm text-white tracking-tight whitespace-nowrap">
+            Open-World <span className="text-orange-400">Electronics Lab</span>
+          </span>
         </div>
 
-        {/* Location Selectors (Classroom, House, Farm, Factory, Road) */}
-        <div className="hidden lg:flex items-center gap-1 bg-[#070b14] p-0.5 rounded-lg border border-[#1a253c]">
+        {/* Location Selectors (Classroom, House, Farm, Factory, Road - visible on wide screens) */}
+        <div className="hidden 2xl:flex items-center gap-1 bg-[#070b14] p-0.5 rounded-lg border border-[#1a253c] shrink-0">
           {[
             { id: 'classroom', label: 'Classroom', icon: GraduationCap },
             { id: 'house', label: 'House', icon: Home },
@@ -339,7 +336,7 @@ export default function App() {
               <button
                 key={loc.id}
                 onClick={() => { setActiveScene(loc.id); setActiveMode('world3d'); }}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded text-xs transition ${
+                className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition ${
                   isActive ? 'bg-[#1a253c] text-orange-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -350,50 +347,49 @@ export default function App() {
           })}
         </div>
 
-        {/* Mode Switcher Tabs (2D Proteus / Virtual World / Code) */}
+        {/* Mode Switcher Tabs (2D Proteus / Virtual World) */}
         <div className="flex items-center bg-[#070b14] p-0.5 rounded-lg border border-orange-500/30 text-xs font-semibold gap-0.5 shrink-0">
           <button
             onClick={() => { setActiveMode('proteus'); setActiveTool('select'); }}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded transition ${
+            className={`flex items-center gap-1 px-2 py-1 rounded transition ${
               activeMode === 'proteus'
                 ? 'bg-orange-600 text-white font-bold shadow-[0_0_12px_rgba(234,88,12,0.4)]'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <Layers className="w-3 h-3" />
-            <span>{getTranslation(currentLang, 'schematicView')}</span>
+            <span className="whitespace-nowrap">{getTranslation(currentLang, 'schematicView')}</span>
           </button>
           <button
             onClick={() => { setActiveMode('world3d'); setActiveTool('environment'); }}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded transition ${
+            className={`flex items-center gap-1 px-2 py-1 rounded transition ${
               activeMode === 'world3d'
                 ? 'bg-emerald-600 text-white font-bold shadow-[0_0_12px_rgba(16,185,129,0.4)]'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
             <Box className="w-3 h-3" />
-            <span>{getTranslation(currentLang, 'virtualWorldView')}</span>
+            <span className="whitespace-nowrap">{getTranslation(currentLang, 'virtualWorldView')}</span>
           </button>
         </div>
 
         {/* Solve for India Practical Problem Kits Button */}
         <button
           onClick={() => setIsIndiaKitsOpen(true)}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-gradient-to-r from-orange-500/20 via-white/10 to-emerald-500/20 text-amber-300 border border-amber-500/40 hover:scale-105 transition shadow shrink-0"
-          title="Practical Cyber-Physical Experiments for Indian Engineering (SIH/AICTE)"
+          className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-gradient-to-r from-orange-500/20 via-white/10 to-emerald-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/20 transition shadow shrink-0 whitespace-nowrap"
+          title="Practical Cyber-Physical Experiments for Indian Engineering"
         >
           <span>🇮🇳</span>
-          <span className="hidden sm:inline">{getTranslation(currentLang, 'solveForIndia')}</span>
+          <span className="hidden md:inline">{getTranslation(currentLang, 'solveForIndia')}</span>
         </button>
 
-        {/* Indian Hardware Cost & BOM Estimator Button */}
+        {/* Indian Hardware Cost Estimator Button */}
         <button
           onClick={() => setIsCostEstimatorOpen(true)}
-          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition shadow shrink-0"
-          title="Indian Hardware Cost & BOM Quotation (Robu.in / ElectronicsComp)"
+          className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition shadow shrink-0 whitespace-nowrap"
+          title="Indian Hardware Cost Quotation"
         >
-          <span className="font-bold text-emerald-400">₹</span>
-          <span className="hidden sm:inline">{getTranslation(currentLang, 'hardwareCost')}</span>
+          <span>{getTranslation(currentLang, 'hardwareCost')}</span>
         </button>
 
         {/* Regional Indian Language Switcher Dropdown */}
@@ -401,8 +397,8 @@ export default function App() {
           <select
             value={currentLang}
             onChange={(e) => setCurrentLang(e.target.value)}
-            className="bg-[#070b14] border border-[#1a253c] hover:border-amber-500/40 text-slate-200 text-xs rounded-lg px-2 py-1 outline-none cursor-pointer font-medium"
-            title="Switch Language / भाषा चुनें"
+            className="bg-[#070b14] border border-[#1a253c] hover:border-amber-500/40 text-slate-200 text-xs rounded-lg px-1.5 py-1 outline-none cursor-pointer font-medium"
+            title="Switch Language"
           >
             {Object.values(INDIAN_LANGUAGES).map((l) => (
               <option key={l.code} value={l.code} className="bg-slate-900 text-white">
@@ -415,7 +411,7 @@ export default function App() {
         {/* Multiplayer Collaborative Session Button */}
         <button
           onClick={() => setIsCollabModalOpen(true)}
-          className={`hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition shadow ${
+          className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition shadow shrink-0 whitespace-nowrap ${
             isCollabActive
               ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.3)]'
               : 'bg-orange-500/15 text-orange-400 border border-orange-500/30 hover:bg-orange-500/25'
@@ -423,19 +419,13 @@ export default function App() {
           title="Invite peers and collaborate on this circuit simultaneously"
         >
           <Users className="w-3.5 h-3.5" />
-          <span>{isCollabActive ? `Room: ${roomCode}` : 'Team Collab'}</span>
+          <span className="hidden sm:inline">{isCollabActive ? `Room: ${roomCode}` : 'Team Collab'}</span>
           {isCollabActive && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />}
         </button>
 
         {/* Environmental Metadata Status */}
-        <div className="hidden sm:flex items-center gap-2.5 text-[11px] font-mono text-slate-300 shrink-0">
-          <span className="flex items-center gap-1 text-amber-300">
-            <Sun className="w-3 h-3" /> {timeOfDay}
-          </span>
-          <span className="flex items-center gap-1 text-orange-400">
-            <MapPin className="w-3 h-3" /> Davanagere
-          </span>
-          <span className="flex items-center gap-1 text-slate-300">
+        <div className="flex items-center gap-2 text-[11px] font-mono text-slate-300 shrink-0">
+          <span className="hidden xl:flex items-center gap-1 text-slate-300">
             <Cloud className="w-3 h-3" /> {temperature}°C
           </span>
           <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold font-mono">

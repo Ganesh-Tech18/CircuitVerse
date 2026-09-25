@@ -10,8 +10,8 @@ const COMPONENT_VALUE_PRESETS = {
   capacitor: ['100pF', '10nF', '100nF', '1µF', '10µF', '47µF', '100µF', '470µF', '1000µF'],
   potentiometer: ['1kΩ', '5kΩ', '10kΩ', '20kΩ', '50kΩ', '100kΩ'],
   dc_source: ['3.3V', '5V', '9V', '12V', '24V'],
-  solar: ['5W (3V)', '10W (5.2V)', '25W (12V)', '50W (18V)'],
-  led: ['Red (1.8V)', 'Green (2.2V)', 'Blue (3.2V)', 'Yellow (2.0V)', 'White (3.3V)'],
+  solar: ['5W 3V', '10W 5.2V', '25W 12V', '50W 18V'],
+  led: ['Red 1.8V', 'Green 2.2V', 'Blue 3.2V', 'Yellow 2.0V', 'White 3.3V'],
   battery: ['3.7V Li-Po', '7.4V 2S', '11.1V 3S', '12V Lead-Acid']
 };
 
@@ -22,25 +22,25 @@ export const COMPONENT_CATALOG = [
   { type: 'potentiometer', label: 'Potentiometer', category: 'Passives', pins: [{ id: '1', name: '1', x: 0, y: 12 }, { id: 'w', name: 'W', x: 42, y: 44 }, { id: '2', name: '2', x: 84, y: 12 }], val: '10kΩ' },
   
   // Semiconductors
-  { type: 'diode', label: 'Diode (1N4007)', category: 'Semiconductors', pins: [{ id: 'a', name: 'A', x: 0, y: 22 }, { id: 'k', name: 'K', x: 64, y: 22 }] },
-  { type: 'led', label: 'LED (Green)', category: 'Semiconductors', pins: [{ id: 'anode', name: 'A (+)', x: 0, y: 22 }, { id: 'cathode', name: 'K (-)', x: 64, y: 22 }], val: '2.2V / 20mA' },
-  { type: 'transistor_npn', label: 'NPN (BC547)', category: 'Semiconductors', pins: [{ id: 'b', name: 'B', x: 0, y: 25 }, { id: 'c', name: 'C', x: 64, y: 6 }, { id: 'e', name: 'E', x: 64, y: 46 }] },
-  { type: 'transistor_pnp', label: 'PNP (BC557)', category: 'Semiconductors', pins: [{ id: 'b', name: 'B', x: 0, y: 25 }, { id: 'e', name: 'E', x: 64, y: 6 }, { id: 'c', name: 'C', x: 64, y: 46 }] },
+  { type: 'diode', label: 'Diode 1N4007', category: 'Semiconductors', pins: [{ id: 'a', name: 'A', x: 0, y: 22 }, { id: 'k', name: 'K', x: 64, y: 22 }] },
+  { type: 'led', label: 'LED Green', category: 'Semiconductors', pins: [{ id: 'anode', name: 'A +', x: 0, y: 22 }, { id: 'cathode', name: 'K -', x: 64, y: 22 }], val: '2.2V / 20mA' },
+  { type: 'transistor_npn', label: 'NPN BC547', category: 'Semiconductors', pins: [{ id: 'b', name: 'B', x: 0, y: 25 }, { id: 'c', name: 'C', x: 64, y: 6 }, { id: 'e', name: 'E', x: 64, y: 46 }] },
+  { type: 'transistor_pnp', label: 'PNP BC557', category: 'Semiconductors', pins: [{ id: 'b', name: 'B', x: 0, y: 25 }, { id: 'e', name: 'E', x: 64, y: 6 }, { id: 'c', name: 'C', x: 64, y: 46 }] },
 
   // Power & Sources
-  { type: 'battery', label: 'Battery Pack (12V)', category: 'Power', pins: [{ id: 'pos', name: 'BAT (+)', x: 0, y: 22 }, { id: 'neg', name: 'BAT (-)', x: 70, y: 22 }], val: '12V 2200mAh' },
-  { type: 'dc_source', label: 'DC Voltage (5V)', category: 'Power', pins: [{ id: 'pos', name: 'VCC (+)', x: 64, y: 12 }, { id: 'neg', name: 'GND (-)', x: 64, y: 42 }], val: '5.0V DC' },
-  { type: 'gnd', label: 'Ground (GND)', category: 'Power', pins: [{ id: 'gnd', name: 'GND', x: 25, y: 0 }] },
-  { type: 'solar', label: 'Solar PV Panel (10W)', category: 'Power', pins: [{ id: 'pos', name: 'V+', x: 0, y: 25 }, { id: 'neg', name: 'V-', x: 100, y: 25 }], val: '5.2V / 10W' },
+  { type: 'battery', label: 'Battery Pack 12V', category: 'Power', pins: [{ id: 'pos', name: 'BAT +', x: 0, y: 22 }, { id: 'neg', name: 'BAT -', x: 70, y: 22 }], val: '12V 2200mAh' },
+  { type: 'dc_source', label: 'DC Voltage 5V', category: 'Power', pins: [{ id: 'pos', name: 'VCC +', x: 64, y: 12 }, { id: 'neg', name: 'GND -', x: 64, y: 42 }], val: '5.0V DC' },
+  { type: 'gnd', label: 'Ground GND', category: 'Power', pins: [{ id: 'gnd', name: 'GND', x: 25, y: 0 }] },
+  { type: 'solar', label: 'Solar PV Panel 10W', category: 'Power', pins: [{ id: 'pos', name: 'V+', x: 0, y: 25 }, { id: 'neg', name: 'V-', x: 100, y: 25 }], val: '5.2V / 10W' },
   { type: 'controller', label: 'MPPT Charge Controller', category: 'Power', pins: [
     { id: 'pv_pos', name: 'PV+', x: 0, y: 15 }, { id: 'pv_neg', name: 'PV-', x: 0, y: 45 },
     { id: 'out_pos', name: 'BAT+', x: 125, y: 15 }, { id: 'out_neg', name: 'BAT-', x: 125, y: 45 }
-  ], val: '5V Regulated (2A)' },
+  ], val: '5V Regulated 2A' },
 
   // Sensors
   { type: 'ldr_module', label: 'LDR Light Sensor', category: 'Sensors', pins: [
     { id: 'vcc', name: 'VCC', x: 0, y: 12 }, { id: 'gnd', name: 'GND', x: 0, y: 28 }, { id: 'ao', name: 'AO', x: 92, y: 20 }
-  ], val: 'Analog (LDR)' },
+  ], val: 'Analog LDR' },
   { type: 'mq2_sensor', label: 'MQ-2 Gas / Smoke', category: 'Sensors', pins: [
     { id: 'vcc', name: 'VCC', x: 0, y: 12 }, { id: 'gnd', name: 'GND', x: 0, y: 28 }, { id: 'ao', name: 'AO', x: 92, y: 20 }
   ], val: 'Smoke/Gas 5V' },
@@ -53,7 +53,7 @@ export const COMPONENT_CATALOG = [
 
   // Actuators
   { type: 'servo_motor', label: 'SG90 Servo Motor', category: 'Actuators', pins: [
-    { id: 'pwm', name: 'SIG (PWM)', x: 0, y: 15 }, { id: 'vcc', name: '5V (Red)', x: 0, y: 30 }, { id: 'gnd', name: 'GND (Brn)', x: 0, y: 45 }
+    { id: 'pwm', name: 'SIG PWM', x: 0, y: 15 }, { id: 'vcc', name: '5V Red', x: 0, y: 30 }, { id: 'gnd', name: 'GND Brn', x: 0, y: 45 }
   ], val: '0° - 180°' },
   { type: 'dc_motor', label: 'DC Gear Motor', category: 'Actuators', pins: [{ id: 'm1', name: 'M+', x: 0, y: 22 }, { id: 'm2', name: 'M-', x: 80, y: 22 }], val: '6V / 200RPM' },
   { type: 'relay_module', label: '5V Relay Module', category: 'Actuators', pins: [
@@ -63,22 +63,22 @@ export const COMPONENT_CATALOG = [
   { type: 'buzzer', label: 'Active Piezo Buzzer', category: 'Actuators', pins: [{ id: 'pos', name: '+', x: 0, y: 20 }, { id: 'neg', name: '-', x: 60, y: 20 }], val: '5V / 2.3kHz' },
 
   // Instruments
-  { type: 'multimeter', label: 'Digital Multimeter', category: 'Instruments', pins: [{ id: 'red', name: 'V/Ω (Red)', x: 20, y: 65 }, { id: 'com', name: 'COM (Blk)', x: 70, y: 65 }], val: 'DC 20V Range' },
+  { type: 'multimeter', label: 'Digital Multimeter', category: 'Instruments', pins: [{ id: 'red', name: 'V/Ω Red', x: 20, y: 65 }, { id: 'com', name: 'COM Blk', x: 70, y: 65 }], val: 'DC 20V Range' },
   { type: 'oscilloscope', label: '2-CH Oscilloscope', category: 'Instruments', pins: [
     { id: 'ch1', name: 'CH1 In', x: 0, y: 20 }, { id: 'ch2', name: 'CH2 In', x: 0, y: 40 }, { id: 'gnd', name: 'GND', x: 100, y: 30 }
   ], val: '20MHz Dual CH' },
 
   // Microcontrollers
   { type: 'esp32', label: 'ESP32 NodeMCU DevKit', category: 'Microcontrollers', pins: [
-    { id: '3v3', name: '3V3', x: 0, y: 15 }, { id: 'gnd1', name: 'GND', x: 0, y: 30 }, { id: 'd2', name: 'D2 (LED)', x: 0, y: 45 },
-    { id: 'd4', name: 'D4', x: 0, y: 60 }, { id: 'd18', name: 'D18 (PWM)', x: 0, y: 75 },
-    { id: 'a0', name: 'A0 (VP)', x: 140, y: 15 }, { id: 'a1', name: 'A1 (VN)', x: 140, y: 30 }, { id: 'a2', name: 'A2 (G34)', x: 140, y: 45 },
-    { id: 'gnd2', name: 'GND', x: 140, y: 60 }, { id: '5v', name: 'VIN (5V)', x: 140, y: 75 }
+    { id: '3v3', name: '3V3', x: 0, y: 15 }, { id: 'gnd1', name: 'GND', x: 0, y: 30 }, { id: 'd2', name: 'D2 LED', x: 0, y: 45 },
+    { id: 'd4', name: 'D4', x: 0, y: 60 }, { id: 'd18', name: 'D18 PWM', x: 0, y: 75 },
+    { id: 'a0', name: 'A0 VP', x: 140, y: 15 }, { id: 'a1', name: 'A1 VN', x: 140, y: 30 }, { id: 'a2', name: 'A2 G34', x: 140, y: 45 },
+    { id: 'gnd2', name: 'GND', x: 140, y: 60 }, { id: '5v', name: 'VIN 5V', x: 140, y: 75 }
   ], val: 'ESP-WROOM-32' },
   { type: 'arduino_uno', label: 'Arduino Uno R3', category: 'Microcontrollers', pins: [
     { id: '5v', name: '5V', x: 0, y: 20 }, { id: '3v3', name: '3V3', x: 0, y: 35 }, { id: 'gnd', name: 'GND', x: 0, y: 50 },
     { id: 'a0', name: 'A0', x: 0, y: 70 }, { id: 'a1', name: 'A1', x: 0, y: 85 },
-    { id: 'd13', name: 'D13 (LED)', x: 140, y: 20 }, { id: 'd9', name: 'D9 (~PWM)', x: 140, y: 40 }, { id: 'd8', name: 'D8', x: 140, y: 60 }, { id: 'd4', name: 'D4', x: 140, y: 80 }
+    { id: 'd13', name: 'D13 LED', x: 140, y: 20 }, { id: 'd9', name: 'D9 PWM', x: 140, y: 40 }, { id: 'd8', name: 'D8', x: 140, y: 60 }, { id: 'd4', name: 'D4', x: 140, y: 80 }
   ], val: 'ATmega328P 16MHz' }
 ];
 
@@ -668,16 +668,16 @@ export default function CircuitBuilderProteus({
             onClick={handleRotate}
             disabled={!selectedCompId}
             className="flex items-center gap-1 px-2.5 py-1 bg-[#131c31] hover:bg-[#1a253c] disabled:opacity-30 disabled:hover:bg-[#131c31] text-slate-200 rounded-lg border border-[#22314e] text-[11px] transition"
-            title="Rotate Component (R)"
+            title="Rotate Component"
           >
             <RotateCw className="w-3 h-3 text-orange-400" />
-            <span>Rotate (R)</span>
+            <span>Rotate</span>
           </button>
           <button
             onClick={handleDelete}
             disabled={!selectedCompId}
             className="flex items-center gap-1 px-2.5 py-1 bg-rose-950/60 hover:bg-rose-900/80 disabled:opacity-30 disabled:hover:bg-rose-950/60 text-rose-300 rounded-lg border border-rose-800/80 text-[11px] transition"
-            title="Delete Selected Component (Del)"
+            title="Delete Selected Component"
           >
             <Trash2 className="w-3 h-3" />
             <span>Delete</span>
@@ -817,7 +817,7 @@ export default function CircuitBuilderProteus({
           {/* Quick Tips Box */}
           <div className="p-2 bg-[#070b14] border-t border-[#1a253c] text-[10px] text-slate-400 font-sans shrink-0 space-y-0.5">
             <div className="text-orange-400 font-bold">💡 Quick Shortcuts:</div>
-            <div>• <b>Click red pin</b> to start wiring (Green wire)</div>
+            <div>• <b>Click red pin</b> to start wiring</div>
             <div>• <b>Right click wire</b> to delete wire</div>
             <div>• <b>Right click component</b> to change value</div>
             <div>• <b>R key</b> to rotate | <b>Del key</b> to delete</div>
@@ -881,7 +881,7 @@ export default function CircuitBuilderProteus({
         >
           {/* Canvas Title Watermark */}
           <div className="absolute top-2 left-3 text-slate-300 font-mono text-xs font-bold pointer-events-none select-none">
-            PROTEUS SCHEMATIC WORKBENCH • SHEET 1 (WHITE DRAFTING SHEET)
+            PROTEUS SCHEMATIC WORKBENCH • SHEET 1
           </div>
 
           {/* In-Progress Manual Pathing Helper Banner */}
@@ -889,7 +889,7 @@ export default function CircuitBuilderProteus({
             <div className="absolute top-3 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 border border-orange-500 text-orange-300 px-4 py-2 rounded-full shadow-2xl flex items-center gap-3 text-xs font-mono backdrop-blur-md pointer-events-none select-none">
               <span className="w-2.5 h-2.5 rounded-full bg-orange-400 animate-ping shrink-0" />
               <span>
-                <b>Manual Wiring:</b> Click canvas to add 90° corner • <kbd className="px-1.5 py-0.5 bg-slate-800 text-orange-200 rounded border border-orange-500/40 text-[10px]">Space</kbd> flip ({wiringCornerStyle === 'HV' ? 'Horizontal First' : 'Vertical First'}) • <kbd className="px-1.5 py-0.5 bg-slate-800 text-orange-200 rounded border border-orange-500/40 text-[10px]">Backspace</kbd> undo corner • Click destination pin to finish • <kbd className="px-1.5 py-0.5 bg-slate-800 text-orange-200 rounded border border-orange-500/40 text-[10px]">Esc</kbd> cancel
+                <b>Manual Wiring:</b> Click canvas to add 90° corner • <kbd className="px-1.5 py-0.5 bg-slate-800 text-orange-200 rounded border border-orange-500/40 text-[10px]">Space</kbd> flip {wiringCornerStyle === 'HV' ? 'Horizontal First' : 'Vertical First'} • <kbd className="px-1.5 py-0.5 bg-slate-800 text-orange-200 rounded border border-orange-500/40 text-[10px]">Backspace</kbd> undo corner • Click destination pin to finish • <kbd className="px-1.5 py-0.5 bg-slate-800 text-orange-200 rounded border border-orange-500/40 text-[10px]">Esc</kbd> cancel
               </span>
             </div>
           )}

@@ -63,7 +63,7 @@ export default function SolveForIndiaModal({
           {/* Left Sidebar: Kit Selector */}
           <div className="w-full md:w-80 border-r border-slate-800 bg-slate-950/50 p-3 space-y-2 overflow-y-auto">
             <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-2 py-1">
-              Select Problem Kit (5)
+              Select Problem Kit
             </div>
 
             {SOLVE_FOR_INDIA_KITS.map((kit) => {
@@ -151,7 +151,7 @@ export default function SolveForIndiaModal({
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider flex items-center gap-2">
                   <Layers className="w-4 h-4 text-emerald-400" />
-                  Included Hardware Components ({activeKit.components.length})
+                  Included Hardware Components: {activeKit.components.length}
                 </h4>
                 <span className="text-xs font-mono font-bold text-emerald-400">
                   Total Kit Cost: ₹{activeKit.estimatedCostINR}
@@ -177,7 +177,7 @@ export default function SolveForIndiaModal({
             {/* Microcontroller Firmware Snippet Preview */}
             <div className="bg-slate-950 rounded-xl border border-slate-800 p-4 space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono text-slate-400">Embedded Firmware (C++ / Arduino IDE)</span>
+                <span className="text-xs font-mono text-slate-400">Embedded Firmware C++ Arduino IDE</span>
                 <span className="text-[11px] text-emerald-400 font-semibold">Pre-compiled for Simulation</span>
               </div>
               <pre className="text-[11px] font-mono text-emerald-300 bg-slate-900/90 p-3 rounded-lg overflow-x-auto max-h-36 border border-slate-800">

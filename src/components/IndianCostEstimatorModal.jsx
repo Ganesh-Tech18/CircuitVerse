@@ -2,15 +2,15 @@ import React, { useState, useMemo } from 'react';
 import { X, Printer, ShoppingBag, ExternalLink, Calculator, CheckCircle, IndianRupee, Layers, Download } from 'lucide-react';
 import { getTranslation } from '../utils/indianLanguages';
 
-// Baseline Indian pricing table (average rates across Robu.in, ElectronicsComp, Amazon.in)
+// Baseline Indian pricing table across Robu.in, ElectronicsComp, Amazon India
 export const INDIAN_COMPONENT_PRICES = {
-  arduino_uno: { name: 'Arduino Uno R3 (ATmega328P)', price: 440, store: 'Robu.in', sku: 'RBU-UNO-R3' },
+  arduino_uno: { name: 'Arduino Uno R3 ATmega328P', price: 440, store: 'Robu.in', sku: 'RBU-UNO-R3' },
   esp32: { name: 'ESP32 NodeMCU Wi-Fi + BLE DevKit', price: 420, store: 'Robu.in', sku: 'RBU-ESP32-30P' },
-  resistor: { name: 'Carbon Film Resistor 1/4W (Pack of 10)', price: 15, store: 'ElectronicsComp', sku: 'EC-RES-10P' },
+  resistor: { name: 'Carbon Film Resistor 1/4W Pack of 10', price: 15, store: 'ElectronicsComp', sku: 'EC-RES-10P' },
   capacitor: { name: 'Electrolytic Capacitor 25V', price: 12, store: 'ElectronicsComp', sku: 'EC-CAP-25V' },
   potentiometer: { name: '10K Rotary Potentiometer with Knob', price: 25, store: 'Quartz Components', sku: 'QC-POT-10K' },
   diode: { name: '1N4007 Rectifier Diode', price: 5, store: 'ElectronicsComp', sku: 'EC-DIO-1N4' },
-  led: { name: 'Diffused 5mm LED (High-Lumen)', price: 5, store: 'Robu.in', sku: 'RBU-LED-5MM' },
+  led: { name: 'Diffused 5mm LED High-Lumen', price: 5, store: 'Robu.in', sku: 'RBU-LED-5MM' },
   transistor_npn: { name: 'BC547 NPN Bipolar Transistor', price: 6, store: 'ElectronicsComp', sku: 'EC-TRN-547' },
   transistor_pnp: { name: 'BC557 PNP Bipolar Transistor', price: 6, store: 'ElectronicsComp', sku: 'EC-TRN-557' },
   battery: { name: '12V 2200mAh Li-ion Rechargeable Pack', price: 480, store: 'Robu.in', sku: 'RBU-BAT-12V' },
@@ -105,16 +105,16 @@ export default function IndianCostEstimatorModal({
 
   const handleCopyBOM = () => {
     const lines = [
-      'CIRCUITVERSE - PROJECT HARDWARE BILL OF MATERIALS (BOM)',
+      'CIRCUITVERSE - PROJECT HARDWARE BILL OF MATERIALS',
       `Date: ${new Date().toLocaleDateString('en-IN')}`,
       '-------------------------------------------------------',
       ...bomData.map(i => `${i.name} | Qty: ${i.qty} | Unit: ₹${i.unitPrice} | Total: ₹${i.totalPrice} [${i.store}]`),
       includeJumperBreadboard ? 'Breadboard 400 pts + Jumper Wire Set | Qty: 1 | ₹120' : '',
       '-------------------------------------------------------',
       `Subtotal: ₹${rawSubtotal}`,
-      includeGST ? `GST (18%): ₹${gstAmount}` : 'GST: Nil',
+      includeGST ? `GST 18%: ₹${gstAmount}` : 'GST: Nil',
       `Grand Total: ₹${grandTotal}`,
-      'Estimated for Indian Maker Ecosystem (Robu.in / ElectronicsComp / Amazon India)'
+      'Estimated for Indian Maker Ecosystem Robu.in, ElectronicsComp, Amazon India'
     ].filter(Boolean).join('\n');
 
     navigator.clipboard.writeText(lines);
@@ -176,7 +176,7 @@ export default function IndianCostEstimatorModal({
             <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-3.5">
               <span className="text-xs text-slate-400 block mb-1">Workbench Items</span>
               <span className="text-2xl font-bold text-white">
-                {placedComponents.length > 0 ? placedComponents.length : `${bomData.length} (Preset)`}
+                {placedComponents.length > 0 ? placedComponents.length : `${bomData.length} Preset`}
               </span>
               <span className="text-[10px] text-slate-400 block mt-0.5">
                 {placedComponents.length > 0 ? 'Live from 3D/2D' : 'Starter Sample'}
@@ -190,7 +190,7 @@ export default function IndianCostEstimatorModal({
             </div>
 
             <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-3.5">
-              <span className="text-xs text-slate-400 block mb-1">GST (18% HSN 8542)</span>
+              <span className="text-xs text-slate-400 block mb-1">GST 18%</span>
               <span className="text-2xl font-bold text-amber-400">₹{gstAmount}</span>
               <span className="text-[10px] text-amber-300/70 block mt-0.5">
                 {includeGST ? 'Applied' : 'Exempted'}
@@ -213,7 +213,7 @@ export default function IndianCostEstimatorModal({
                 onChange={(e) => setIncludeGST(e.target.checked)}
                 className="w-4 h-4 rounded text-emerald-600 bg-slate-900 border-slate-700 focus:ring-emerald-500"
               />
-              <span>Include 18% GST (Standard Indian Electronic Hardware Tax)</span>
+              <span>Include 18% GST Standard Indian Electronic Hardware Tax</span>
             </label>
 
             <label className="flex items-center gap-2 cursor-pointer select-none">
@@ -223,7 +223,7 @@ export default function IndianCostEstimatorModal({
                 onChange={(e) => setIncludeJumperBreadboard(e.target.checked)}
                 className="w-4 h-4 rounded text-emerald-600 bg-slate-900 border-slate-700 focus:ring-emerald-500"
               />
-              <span>Include Solderless Breadboard & Male-to-Male Jumper Wires (+₹120)</span>
+              <span>Include Solderless Breadboard & Male-to-Male Jumper Wires + ₹120</span>
             </label>
           </div>
 
@@ -235,8 +235,8 @@ export default function IndianCostEstimatorModal({
                   <th className="py-3 px-4">Component Description</th>
                   <th className="py-3 px-3">SKU / Code</th>
                   <th className="py-3 px-3 text-center">Qty</th>
-                  <th className="py-3 px-3 text-right">Unit Price (₹)</th>
-                  <th className="py-3 px-3 text-right">Total (₹)</th>
+                  <th className="py-3 px-3 text-right">Unit Price ₹</th>
+                  <th className="py-3 px-3 text-right">Total ₹</th>
                   <th className="py-3 px-4 text-right">Recommended Vendor</th>
                 </tr>
               </thead>
@@ -296,7 +296,7 @@ export default function IndianCostEstimatorModal({
               >
                 <div>
                   <div className="font-semibold text-white group-hover:text-emerald-400">Robu.in</div>
-                  <div className="text-[10px] text-slate-400">Fast Shipping (India)</div>
+                  <div className="text-[10px] text-slate-400">Fast Shipping in India</div>
                 </div>
                 <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-white" />
               </a>

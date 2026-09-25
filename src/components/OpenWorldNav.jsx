@@ -27,9 +27,6 @@ export default function OpenWorldNav({
           <span className="font-bold text-slate-100 text-sm tracking-wide">
             Open-World <span className="text-sky-400 font-extrabold">Electronics Lab</span>
           </span>
-          <span className="text-[10px] text-slate-400 hidden sm:inline font-mono">
-            CircuitVerse • SIH26207
-          </span>
         </div>
       </div>
 

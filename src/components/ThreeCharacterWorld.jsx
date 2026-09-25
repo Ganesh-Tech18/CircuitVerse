@@ -1387,7 +1387,7 @@ export default function ThreeCharacterWorld({
           <button
             onClick={() => setCameraMode('fpp')}
             className={`px-2.5 py-1 rounded transition ${cameraMode === 'fpp' ? 'bg-orange-500 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-200'}`}
-            title="First-Person View (WASD + Mouse)"
+            title="First-Person View"
           >
             1st Person
           </button>
@@ -1401,7 +1401,7 @@ export default function ThreeCharacterWorld({
           <button
             onClick={() => setCameraMode('orbit')}
             className={`px-2.5 py-1 rounded transition ${cameraMode === 'orbit' ? 'bg-orange-500 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-200'}`}
-            title="Orbit Workbench Inspection (Click & drag to orbit, scroll to zoom)"
+            title="Orbit Workbench Inspection"
           >
             Inspect Orbit
           </button>
@@ -1417,8 +1417,8 @@ export default function ThreeCharacterWorld({
           >
             <option value="LOW">Low</option>
             <option value="MEDIUM">Med</option>
-            <option value="HIGH">High (PBR)</option>
-            <option value="ULTRA">Ultra (4K)</option>
+            <option value="HIGH">High PBR</option>
+            <option value="ULTRA">Ultra 4K</option>
           </select>
         </div>
 
@@ -1430,7 +1430,7 @@ export default function ThreeCharacterWorld({
               ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow'
               : 'bg-slate-900 text-slate-400 border-slate-700 hover:text-slate-200'
           }`}
-          title="Toggle soft volumetric sun rays (Crepuscular Beams)"
+          title="Toggle soft volumetric sun rays"
         >
           <Sun className="w-3 h-3 text-amber-400" />
           <span>Rays: {sunRaysEnabled ? 'ON' : 'OFF'}</span>
