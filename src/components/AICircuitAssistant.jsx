@@ -2,8 +2,50 @@ import React, { useState, useRef, useEffect } from 'react';
 import { 
   Bot, MessageSquare, Send, Sparkles, X, Minimize2, Maximize2, 
   HelpCircle, CheckCircle2, AlertTriangle, Cpu, Zap, ArrowRight, 
-  Layers, RefreshCw, Lightbulb, Compass
+  Layers, RefreshCw, Lightbulb, Compass, Mic, MicOff, Volume2, VolumeX,
+  GraduationCap, Award, HelpCircle as QuestionIcon
 } from 'lucide-react';
+import { getTranslation } from '../utils/indianLanguages';
+
+// Curated AICTE & Indian University Engineering Practical Viva-Voce Questions
+const VIVA_QUESTIONS = [
+  {
+    category: 'Basic Electrical (BEEE)',
+    question: "What is Ohm's Law and what are its physical limitations?",
+    answer: "Ohm's Law states that electric current through a conductor between two points is directly proportional to voltage across the two points (V = I * R), provided temperature and other physical conditions remain constant. Limitations: It does not apply to non-linear devices like diodes, transistors, vacuum tubes, or electrolytes.",
+    hint: "Think about constant temperature requirement and non-linear semiconductors."
+  },
+  {
+    category: 'Semiconductor Devices',
+    question: "Why does an LED need a series current-limiting resistor?",
+    answer: "An LED has very low internal dynamic resistance above its forward voltage threshold (Vf ≈ 1.8V to 3.2V). Without a series resistor, excessive forward current (>30mA) causes thermal runaway and destroys the PN junction immediately.",
+    hint: "Ohm's Law formula: R = (Vsupply - Vf) / If."
+  },
+  {
+    category: 'Sensors & IoT',
+    question: "How does an LDR (Light Dependent Resistor) sense light intensity?",
+    answer: "An LDR uses photoconductivity. When light photons with energy greater than the bandgap fall on cadmium sulfide (CdS), valence electrons are excited into the conduction band, increasing free charge carriers and dropping the electrical resistance from mega-ohms in darkness to a few hundred ohms under bright light.",
+    hint: "Dark resistance is very high; light triggers photon-electron excitation."
+  },
+  {
+    category: 'Microcontrollers & Embedded',
+    question: "What is the difference between Analog pins and PWM Digital pins on Arduino/ESP32?",
+    answer: "Analog pins connect to an internal Analog-to-Digital Converter (ADC) to read variable voltage inputs (0-5V mapped to 0-1023). PWM (Pulse Width Modulation) pins are digital outputs that simulate analog voltage output by rapidly switching between 0V and 5V with varying duty cycles (analogWrite 0-255).",
+    hint: "ADC reads inputs; PWM approximates variable output via duty cycle."
+  },
+  {
+    category: 'Power & Energy',
+    question: "What is the role of an MPPT Charge Controller in Solar PV setups?",
+    answer: "Maximum Power Point Tracking (MPPT) digitally matches the changing electrical characteristics of the solar panel array to optimal battery charging voltage, extracting up to 30% more power than simple PWM controllers, especially during cold or overcast weather.",
+    hint: "It finds the peak of the P-V characteristic curve (Vmp * Imp)."
+  },
+  {
+    category: 'Safety & Protection',
+    question: "Why is a flyback freewheeling diode placed across a relay coil or DC motor?",
+    answer: "When a relay coil or inductive motor is switched off, the collapsing magnetic field induces a high-voltage reverse EMF spike (V = -L * di/dt) that can destroy the switching transistor or microcontroller pin. The flyback diode safely dissipates this stored inductive energy.",
+    hint: "Lenz's Law and inductive kickback protection."
+  }
+];
 
 export default function AICircuitAssistant({
   placedComponents = [],
@@ -14,13 +56,23 @@ export default function AICircuitAssistant({
   activeWeather = 'Sunny',
   sunlight = 800,
   temperature = 32,
-  isRunning = true
+  isRunning = true,
+  currentLang = 'en'
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
-  const [activeTab, setActiveTab] = useState('chat'); // 'chat' | 'diagnostics' | 'guide'
+  const [activeTab, setActiveTab] = useState('chat'); // 'chat' | 'diagnostics' | 'viva' | 'guide'
   const [inputMessage, setInputMessage] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+
+  // Voice Interaction State
+  const [isListening, setIsListening] = useState(false);
+  const [speechEnabled, setSpeechEnabled] = useState(true);
+  const recognitionRef = useRef(null);
+
+  // Viva Practice State
+  const [currentVivaIdx, setCurrentVivaIdx] = useState(0);
+  const [showVivaAnswer, setShowVivaAnswer] = useState(false);
 
   // Chat message history
   const [messages, setMessages] = useState([
@@ -28,7 +80,7 @@ export default function AICircuitAssistant({
       id: 1,
       sender: 'bot',
       time: 'Just now',
-      text: "👋 Hello! I am **CircuitBot AI**, your intelligent lab co-pilot. I can help you connect components, calculate resistor values, debug wiring faults, or explain circuit theory. How can I assist your experiment today?"
+      text: "🙏 **Namaste! I am CircuitBot AI**, your cyber-physical electronics assistant.\n\nI can help you build circuits, debug wiring faults, calculate resistor & power specs, or conduct **AI Viva-Voce Practice** for your university exams. How can I assist you today?"
     }
   ]);
 
@@ -40,12 +92,91 @@ export default function AICircuitAssistant({
     }
   }, [messages, isOpen, activeTab]);
 
+  // Web Speech API: Voice Output (TTS)
+  const speakText = (text) => {
+    if (!speechEnabled || typeof window === 'undefined' || !window.speechSynthesis) return;
+    try {
+      window.speechSynthesis.cancel();
+      // Clean markdown symbols for natural speech
+      const cleanText = text.replace(/[*#$`]/g, '').slice(0, 280);
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.rate = 1.05;
+      utterance.pitch = 1.0;
+      window.speechSynthesis.speak(utterance);
+    } catch (e) {
+      console.warn('Speech synthesis error:', e);
+    }
+  };
+
+  // Web Speech API: Voice Recognition (STT)
+  const toggleVoiceListening = () => {
+    if (typeof window === 'undefined') return;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      alert("Voice recognition is not supported in this browser. Please use Chrome or Edge.");
+      return;
+    }
+
+    if (isListening) {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+      setIsListening(false);
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      
+      // Map language code for recognition
+      const langMap = {
+        en: 'en-IN',
+        hi: 'hi-IN',
+        kn: 'kn-IN',
+        ta: 'ta-IN',
+        te: 'te-IN',
+        mr: 'mr-IN'
+      };
+      recognition.lang = langMap[currentLang] || 'en-IN';
+
+      recognition.onstart = () => {
+        setIsListening(true);
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        setInputMessage(transcript);
+        setIsListening(false);
+        handleSendMessage(transcript);
+      };
+
+      recognition.onerror = (err) => {
+        console.warn('Speech recognition error:', err);
+        setIsListening(false);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (err) {
+      console.warn('Failed to start speech recognition:', err);
+      setIsListening(false);
+    }
+  };
+
   // Quick prompt suggestions
   const quickPrompts = [
     { label: "⚡ How to wire 5V LED?", prompt: "How do I correctly connect a 5mm LED and resistor on the breadboard without burning it?" },
     { label: "🔍 Check circuit faults", prompt: "Can you analyze my current circuit connection and check for short circuits or missing wires?" },
     { label: "☀️ How does Solar PV work?", prompt: "Explain how sunlight intensity and temperature affect the Solar Panel voltage and current output." },
-    { label: "📐 Calculate Ohm's Law", prompt: `Given voltage ${voltage.toFixed(2)}V and current ${current.toFixed(2)}A, calculate the circuit resistance and power.` }
+    { label: "📐 Calculate Ohm's Law", prompt: `Given voltage ${voltage.toFixed(2)}V and current ${current.toFixed(2)}A, calculate the circuit resistance and power.` },
+    { label: "🌾 Kisan Irrigation wiring", prompt: "Explain how the Kisan Urja Soil Moisture sensor triggers the relay and submersible pump." }
   ];
 
   // Smart Circuit Diagnostic Engine
@@ -54,14 +185,14 @@ export default function AICircuitAssistant({
     const recommendations = [];
     let status = 'healthy';
 
-    const hasPower = placedComponents.some(c => ['solar', 'battery', 'power'].includes(c.type));
+    const hasPower = placedComponents.some(c => ['solar', 'battery', 'power', 'dc_source'].includes(c.type));
     const hasLoad = placedComponents.some(c => ['led', 'dc_motor', 'servo_motor', 'resistor', 'buzzer'].includes(c.type));
     const hasLED = placedComponents.some(c => c.type === 'led');
     const hasResistor = placedComponents.some(c => c.type === 'resistor');
     const hasMultimeter = placedComponents.some(c => c.type === 'multimeter');
 
     if (!hasPower) {
-      issues.push("No power source found. Add a Solar PV Panel or DC Power Source to energize your circuit.");
+      issues.push("No power source found. Add a Solar PV Panel or 12V Battery to energize your circuit.");
       status = 'warning';
     }
 
@@ -105,23 +236,28 @@ export default function AICircuitAssistant({
     if (q.includes('led') || q.includes('diode')) {
       return `### 💡 5mm LED Connection Guide:
 1. **Identify Polarity**:
-   - **Anode (+)**: Longer lead. Connects to the **Positive Supply (+5V)** through a current-limiting resistor.
-   - **Cathode (-)**: Shorter lead with a flat notch on the epoxy body. Connects to **Ground (GND)**.
+   - **Anode (+)**: Longer lead. Connects to **+5V** through a current-limiting resistor.
+   - **Cathode (-)**: Shorter lead with a flat notch. Connects to **Ground (GND)**.
 2. **Resistor Selection**:
-   - For a 5V supply and typical Red/Green LED ($V_f \\approx 2.0\\text{V}, I_f \\approx 15\\text{mA}$):
+   - For 5V supply and typical Red/Green LED ($V_f \\approx 2.0\\text{V}, I_f \\approx 15\\text{mA}$):
    - $$R = \\frac{V_{supply} - V_f}{I_f} = \\frac{5.0 - 2.0}{0.015} = 200\\,\\Omega$$
-   - Use standard **220Ω** (Red-Red-Brown-Gold) or **330Ω** (Orange-Orange-Brown-Gold) resistor.
-3. **Breadboard Routing**:
-   - Plug the LED into separate tie-point rows (e.g. Row 10 and Row 11). Never plug both pins into the same numbered row!`;
+   - Use standard **220Ω** (Red-Red-Brown-Gold) or **330Ω** resistor.`;
+    }
+
+    if (q.includes('kisan') || q.includes('irrigation') || q.includes('pump')) {
+      return `### 🌾 Kisan Urja Smart Irrigation Architecture:
+1. **Sensor**: Soil moisture probe outputs analog voltage (0-5V) to pin **A0**.
+2. **Controller Logic**: When analog value exceeds threshold (soil dry), MCU pulls Digital Pin 8 **HIGH**.
+3. **Relay Actuation**: The 5V relay energizes, closing the **Normally Open (NO)** contact to complete the 12V submersible pump loop.
+4. **Water Conservation**: Automatically shuts off when soil saturation reaches optimal levels!`;
     }
 
     if (q.includes('solar') || q.includes('sun') || q.includes('pv') || q.includes('weather')) {
       return `### ☀️ Solar PV Panel Physics:
 - **Current Output**: Directly proportional to Solar Irradiance ($G$). At 1000 W/m² (Sunny), short-circuit current reaches peak. Under cloudy/rainy skies, current drops significantly.
-- **Voltage Output**: Influenced by temperature. Silicon cells have a negative temperature coefficient (approx $-0.4\\%/^\\circ\\text{C}$):
+- **Voltage Output**: Silicon cells have a negative temperature coefficient (approx $-0.4\\%/^\\circ\\text{C}$):
   $$V_{oc}(T) = V_{oc,STC} - \\beta \\times (T - 25^\\circ\\text{C})$$
-  As the panel heats up in the hot sun, maximum voltage decreases slightly!
-- **Optimal Connection**: Connect panel (+) to Solar Charge Controller Input (+) and (-) to Input (-).`;
+  As the panel heats up in the hot Indian summer sun, maximum voltage decreases slightly!`;
     }
 
     if (q.includes('short') || q.includes('check') || q.includes('fault') || q.includes('diagnos')) {
@@ -143,18 +279,7 @@ ${d.recommendations.length > 0 ? `\n**💡 Recommendations:**\n` + d.recommendat
 - **Ohm's Law**: $V = I \\times R$
 - **Current Formula**: $I = \\frac{V}{R}$
 - **Equivalent Resistance**: $R = \\frac{V}{I} = \\frac{${voltage.toFixed(2)}}{${current.toFixed(2)}} = \\mathbf{${r}\\,\\Omega}$
-- **Electrical Power**: $P = V \\times I = ${voltage.toFixed(2)} \\times ${current.toFixed(2)} = \\mathbf{${power.toFixed(2)}\\,\\text{W}}$
-- When you increase series resistance, circuit current will drop according to inverse proportionality.`;
-    }
-
-    if (q.includes('multimeter') || q.includes('measure') || q.includes('probe')) {
-      return `### 🎛️ Multimeter Probe Connection Guide:
-1. **Voltage Measurement ($V$)**:
-   - Connect **RED Probe** to the \`V / Ω\` jack and the component's high-potential terminal.
-   - Connect **BLACK Probe** to \`COM\` (Common Ground).
-   - Multimeter is always connected in **PARALLEL** across the component!
-2. **Current Measurement ($A$)**:
-   - Must be connected in **SERIES** by breaking the circuit loop so current flows through the meter.`;
+- **Electrical Power**: $P = V \\times I = ${voltage.toFixed(2)} \\times ${current.toFixed(2)} = \\mathbf{${power.toFixed(2)}\\,\\text{W}}$`;
     }
 
     return `I understand you are asking about: "${userQuery}".
@@ -162,7 +287,7 @@ ${d.recommendations.length > 0 ? `\n**💡 Recommendations:**\n` + d.recommendat
 To get the most accurate circuit behavior:
 1. Ensure components are connected via positive rail (Red) and ground rail (Blue) on the breadboard.
 2. Check that active actuators (motors/servos) have sufficient current drive.
-3. You can click **"Run Diagnostics"** in the top tab to automatically inspect your active circuit connections!`;
+3. You can click **"Diagnostics"** to inspect connection faults, or **"AI Viva Practice"** to prepare for practical exams!`;
   };
 
   const handleSendMessage = (textToSend = inputMessage) => {
@@ -190,7 +315,8 @@ To get the most accurate circuit behavior:
       };
       setMessages(prev => [...prev, botMsg]);
       setIsTyping(false);
-    }, 600);
+      speakText(replyText);
+    }, 500);
   };
 
   // Close on Escape key
@@ -204,6 +330,8 @@ To get the most accurate circuit behavior:
     return () => window.removeEventListener('keydown', handleKey);
   }, [isOpen]);
 
+  const activeViva = VIVA_QUESTIONS[currentVivaIdx];
+
   return (
     <>
       {/* ── Floating Launcher Button (Bottom-right) ── */}
@@ -211,7 +339,7 @@ To get the most accurate circuit behavior:
         <button
           onClick={() => { setIsOpen(true); setIsMinimized(false); }}
           className="absolute bottom-20 right-5 z-40 flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white font-bold shadow-[0_0_25px_rgba(234,88,12,0.5)] hover:scale-105 active:scale-95 transition-all border border-orange-400/40 cursor-pointer group"
-          title="Open AI Circuit Connection Assistant"
+          title="Open AI Circuit Assistant & Voice Lab"
         >
           <div className="relative">
             <Bot className="w-5 h-5 text-white animate-pulse" />
@@ -220,21 +348,21 @@ To get the most accurate circuit behavior:
           </div>
           <div className="text-left font-sans">
             <div className="text-xs font-extrabold tracking-tight flex items-center gap-1">
-              CircuitBot AI
-              <span className="text-[9px] bg-white/20 px-1.5 py-0.2 rounded font-mono font-normal">v2.4</span>
+              Namaste CircuitBot
+              <span className="text-[9px] bg-white/20 px-1.5 py-0.2 rounded font-mono font-normal">AI</span>
             </div>
-            <div className="text-[10px] text-orange-100 font-normal opacity-90">Assistant & Fault Checker</div>
+            <div className="text-[10px] text-orange-100 font-normal opacity-90">Voice Co-Pilot & Viva Prep</div>
           </div>
         </button>
       )}
 
-      {/* ── Main AI Assistant Window (Positioned cleanly below top navbar with clear exit) ── */}
+      {/* ── Main AI Assistant Window ── */}
       {isOpen && (
         <div 
-          className={`fixed z-50 transition-all duration-200 shadow-[0_10px_40px_rgba(0,0,0,0.85)] border border-[#1e293b] rounded-2xl overflow-hidden flex flex-col bg-[#0b101d]/98 backdrop-blur-xl ${
+          className={`fixed z-50 transition-all duration-200 shadow-[0_10px_40px_rgba(0,0,0,0.85)] border border-orange-500/30 rounded-2xl overflow-hidden flex flex-col bg-[#0b101d]/98 backdrop-blur-xl ${
             isMinimized 
               ? 'bottom-20 right-5 w-72 h-14' 
-              : 'top-14 bottom-20 right-4 w-[410px] max-w-[calc(100vw-2rem)]'
+              : 'top-14 bottom-20 right-4 w-[430px] max-w-[calc(100vw-2rem)]'
           }`}
         >
           {/* Quick Exit Floating Tab on Left Border */}
@@ -247,26 +375,35 @@ To get the most accurate circuit behavior:
           </button>
 
           {/* Top Bar Header */}
-          <div className="h-13 shrink-0 bg-gradient-to-r from-[#0f172a] via-[#131c31] to-[#0f172a] border-b border-[#1e293b] px-3.5 flex items-center justify-between">
+          <div className="h-13 shrink-0 bg-gradient-to-r from-orange-950/60 via-[#131c31] to-[#0f172a] border-b border-[#1e293b] px-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400 shadow-[0_0_12px_rgba(249,115,22,0.3)]">
                 <Bot className="w-4 h-4" />
               </div>
               <div>
                 <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                  CircuitBot AI
+                  Namaste CircuitBot AI
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 </div>
                 <div className="text-[10px] text-slate-400 flex items-center gap-1 font-mono">
-                  <span>Lab Co-Pilot</span>
+                  <span>Voice Lab Co-Pilot</span>
                   <span>•</span>
-                  <span className="text-emerald-400">Live Active</span>
+                  <span className="text-emerald-400">Online</span>
                 </div>
               </div>
             </div>
 
-            {/* Window Controls: Obvious Exit Option */}
+            {/* Window Controls: Speech Toggle + Minimize + Exit */}
             <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setSpeechEnabled(!speechEnabled)}
+                className={`w-7 h-7 rounded-lg flex items-center justify-center transition ${
+                  speechEnabled ? 'text-emerald-400 hover:bg-emerald-500/20' : 'text-slate-500 hover:bg-slate-800'
+                }`}
+                title={speechEnabled ? "Voice Output Active (Click to Mute)" : "Voice Muted (Click to Unmute)"}
+              >
+                {speechEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              </button>
               <button
                 onClick={() => setIsMinimized(!isMinimized)}
                 className="w-7 h-7 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition"
@@ -287,49 +424,63 @@ To get the most accurate circuit behavior:
 
           {!isMinimized && (
             <>
-              {/* Tab Navigation */}
+              {/* Tab Navigation: AI Chat, Diagnostics, Viva Prep, Wiring Guide */}
               <div className="flex items-center bg-[#070b14] border-b border-[#1a253c] px-2 py-1 gap-1 text-xs font-medium">
                 <button
                   onClick={() => setActiveTab('chat')}
-                  className={`flex-1 py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition text-[11px] ${
+                  className={`flex-1 py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 transition text-[11px] ${
                     activeTab === 'chat' 
                       ? 'bg-orange-500/20 text-orange-400 font-bold border border-orange-500/30' 
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span>AI Chat</span>
+                  <MessageSquare className="w-3 h-3" />
+                  <span>Chat</span>
                 </button>
+
                 <button
                   onClick={() => setActiveTab('diagnostics')}
-                  className={`flex-1 py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition text-[11px] ${
+                  className={`flex-1 py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 transition text-[11px] ${
                     activeTab === 'diagnostics' 
                       ? 'bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30' 
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  <Cpu className="w-3.5 h-3.5" />
-                  <span>Diagnostics</span>
+                  <Cpu className="w-3 h-3" />
+                  <span>Health</span>
                   {diagnosticResult.issues.length > 0 && (
-                    <span className="w-4 h-4 rounded-full bg-red-500/30 text-red-400 text-[9px] font-bold flex items-center justify-center border border-red-500/40">
+                    <span className="w-3.5 h-3.5 rounded-full bg-red-500/30 text-red-400 text-[8px] font-bold flex items-center justify-center">
                       {diagnosticResult.issues.length}
                     </span>
                   )}
                 </button>
+
+                <button
+                  onClick={() => setActiveTab('viva')}
+                  className={`flex-1 py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 transition text-[11px] ${
+                    activeTab === 'viva' 
+                      ? 'bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30' 
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  <GraduationCap className="w-3 h-3 text-amber-400" />
+                  <span>AI Viva</span>
+                </button>
+
                 <button
                   onClick={() => setActiveTab('guide')}
-                  className={`flex-1 py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition text-[11px] ${
+                  className={`flex-1 py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 transition text-[11px] ${
                     activeTab === 'guide' 
                       ? 'bg-blue-500/20 text-blue-400 font-bold border border-blue-500/30' 
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  <Compass className="w-3.5 h-3.5" />
-                  <span>Wiring Guide</span>
+                  <Compass className="w-3 h-3" />
+                  <span>Guide</span>
                 </button>
               </div>
 
-              {/* Tab 1: AI Chat */}
+              {/* Tab 1: AI Chat with Voice */}
               {activeTab === 'chat' && (
                 <div className="flex-1 flex flex-col min-h-0">
                   {/* Messages Scroll Area */}
@@ -364,7 +515,7 @@ To get the most accurate circuit behavior:
                         <div className="w-6 h-6 rounded-lg bg-orange-500/20 flex items-center justify-center text-xs">
                           🤖
                         </div>
-                        <span className="animate-pulse">CircuitBot is analyzing connections...</span>
+                        <span className="animate-pulse">CircuitBot is formulating explanation...</span>
                       </div>
                     )}
                     <div ref={messagesEndRef} />
@@ -383,16 +534,32 @@ To get the most accurate circuit behavior:
                     ))}
                   </div>
 
-                  {/* Input Box */}
+                  {/* Input Box with Microphone Voice STT */}
                   <div className="p-2.5 bg-[#0b101d] border-t border-[#1a253c] flex items-center gap-2">
                     <input
                       type="text"
                       value={inputMessage}
                       onChange={(e) => setInputMessage(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                      placeholder="Ask about wiring, pinouts, calculations..."
-                      className="flex-1 bg-[#131c31] border border-slate-700/70 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-orange-500"
+                      placeholder={isListening ? "Listening... Speak now..." : "Ask in English, Hindi, Kannada, Tamil..."}
+                      className={`flex-1 bg-[#131c31] border rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition ${
+                        isListening ? 'border-red-500 ring-2 ring-red-500/40 animate-pulse' : 'border-slate-700/70 focus:border-orange-500'
+                      }`}
                     />
+
+                    {/* Mic Button */}
+                    <button
+                      onClick={toggleVoiceListening}
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center transition shadow ${
+                        isListening 
+                          ? 'bg-red-600 hover:bg-red-500 text-white animate-bounce' 
+                          : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
+                      }`}
+                      title={isListening ? "Stop Listening" : "Speak with Voice (STT)"}
+                    >
+                      {isListening ? <MicOff className="w-3.5 h-3.5 text-white" /> : <Mic className="w-3.5 h-3.5 text-orange-400" />}
+                    </button>
+
                     <button
                       onClick={() => handleSendMessage()}
                       disabled={!inputMessage.trim()}
@@ -422,11 +589,11 @@ To get the most accurate circuit behavior:
                     )}
                     <div>
                       <div className="font-bold text-white text-xs">
-                        {diagnosticResult.status === 'healthy' ? 'Circuit Status: Normal' : 'Action Required'}
+                        {diagnosticResult.status === 'healthy' ? 'Circuit Health: Normal' : 'Action Required'}
                       </div>
                       <div className="text-[11px] text-slate-300 mt-0.5">
                         {diagnosticResult.status === 'healthy' 
-                          ? 'All placed components have valid voltage references and closed paths.' 
+                          ? 'All placed components have closed paths and active references.' 
                           : 'Potential connection bottlenecks or open leads identified.'}
                       </div>
                     </div>
@@ -489,21 +656,87 @@ To get the most accurate circuit behavior:
                       ))}
                     </div>
                   )}
-
-                  <button
-                    onClick={() => {
-                      setActiveTab('chat');
-                      handleSendMessage("Please analyze my circuit and explain how to fix the current warnings.");
-                    }}
-                    className="w-full py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow"
-                  >
-                    <span>Ask CircuitBot to Fix These</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
                 </div>
               )}
 
-              {/* Tab 3: Wiring Guide */}
+              {/* Tab 3: AI Viva-Voce Practice for Indian Engineering Students */}
+              {activeTab === 'viva' && (
+                <div className="flex-1 overflow-y-auto p-4 space-y-4 font-sans text-xs">
+                  <div className="bg-gradient-to-r from-amber-950/50 to-orange-950/40 border border-amber-500/30 rounded-xl p-3 flex items-center justify-between">
+                    <div>
+                      <div className="font-bold text-white text-xs flex items-center gap-1.5">
+                        <GraduationCap className="w-4 h-4 text-amber-400" />
+                        AICTE Engineering Viva-Voce Practice
+                      </div>
+                      <div className="text-[10px] text-amber-200/80 mt-0.5">
+                        Standard oral exam questions asked in university lab assessments
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                      Q {currentVivaIdx + 1}/{VIVA_QUESTIONS.length}
+                    </span>
+                  </div>
+
+                  {/* Question Card */}
+                  <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+                    <div className="text-[10px] uppercase font-bold text-cyan-400 tracking-wider">
+                      Domain: {activeViva.category}
+                    </div>
+                    <h4 className="text-sm font-bold text-white leading-snug">
+                      "{activeViva.question}"
+                    </h4>
+
+                    <div className="text-[11px] text-slate-400 italic bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80">
+                      💡 <strong>Viva Examiner Hint:</strong> {activeViva.hint}
+                    </div>
+
+                    {showVivaAnswer ? (
+                      <div className="p-3 rounded-lg bg-emerald-950/30 border border-emerald-500/40 space-y-1.5 animate-in fade-in">
+                        <div className="text-emerald-400 font-bold text-[11px] flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Model Answer & Technical Rationale:
+                        </div>
+                        <p className="text-slate-200 text-xs leading-relaxed">
+                          {activeViva.answer}
+                        </p>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => {
+                          setShowVivaAnswer(true);
+                          speakText(activeViva.answer);
+                        }}
+                        className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-lg border border-slate-700 font-semibold text-xs transition"
+                      >
+                        Reveal Model Viva Answer
+                      </button>
+                    )}
+
+                    <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
+                      <button
+                        onClick={() => {
+                          setShowVivaAnswer(false);
+                          setCurrentVivaIdx((prev) => (prev - 1 + VIVA_QUESTIONS.length) % VIVA_QUESTIONS.length);
+                        }}
+                        className="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs transition"
+                      >
+                        Previous Q
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowVivaAnswer(false);
+                          setCurrentVivaIdx((prev) => (prev + 1) % VIVA_QUESTIONS.length);
+                        }}
+                        className="flex-1 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-lg text-xs transition"
+                      >
+                        Next Viva Question →
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Tab 4: Wiring Guide */}
               {activeTab === 'guide' && (
                 <div className="flex-1 overflow-y-auto p-4 space-y-3 font-sans text-xs">
                   <div className="font-bold text-white text-xs">Standard Breadboard Connection Protocol</div>

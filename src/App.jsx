@@ -13,6 +13,9 @@ import {
   MousePointer, Cpu, Radio, Cog, Gauge, Activity, SunMedium, Code, 
   Layers, Box, Sun, Cloud, MapPin, Zap, Settings, Printer, Users 
 } from 'lucide-react';
+import { INDIAN_LANGUAGES, getTranslation } from './utils/indianLanguages';
+import IndianCostEstimatorModal from './components/IndianCostEstimatorModal';
+import SolveForIndiaModal from './components/SolveForIndiaModal';
 
 // Default pre-wired cyber-physical benchtop lab circuit (Solar + MPPT + LED + Multimeter)
 const DEFAULT_PLACED_COMPONENTS = [
@@ -127,6 +130,26 @@ export default function App() {
     }
     return false;
   });
+
+  // Regional Indian Language and High-Impact Features State
+  const [currentLang, setCurrentLang] = useState('en');
+  const [isIndiaKitsOpen, setIsIndiaKitsOpen] = useState(false);
+  const [isCostEstimatorOpen, setIsCostEstimatorOpen] = useState(false);
+
+  const handleLoadIndianKit = (kit) => {
+    if (!kit) return;
+    setPlacedComponents(kit.components || []);
+    setWires(kit.wires || []);
+    if (kit.scene) setActiveScene(kit.scene);
+    if (kit.weather) {
+      const formatted = kit.weather.charAt(0).toUpperCase() + kit.weather.slice(1);
+      setActiveWeather(formatted);
+    }
+    setIsRunning(true);
+    setVoltage(4.98);
+    setCurrent(0.48);
+    setPower(2.39);
+  };
 
   const captureAndSetTabletopPhoto = () => {
     let photo = null;
@@ -338,7 +361,7 @@ export default function App() {
             }`}
           >
             <Layers className="w-3 h-3" />
-            <span>2D Circuit Layer</span>
+            <span>{getTranslation(currentLang, 'schematicView')}</span>
           </button>
           <button
             onClick={() => { setActiveMode('world3d'); setActiveTool('environment'); }}
@@ -349,8 +372,44 @@ export default function App() {
             }`}
           >
             <Box className="w-3 h-3" />
-            <span>Virtual World</span>
+            <span>{getTranslation(currentLang, 'virtualWorldView')}</span>
           </button>
+        </div>
+
+        {/* Solve for India Practical Problem Kits Button */}
+        <button
+          onClick={() => setIsIndiaKitsOpen(true)}
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-gradient-to-r from-orange-500/20 via-white/10 to-emerald-500/20 text-amber-300 border border-amber-500/40 hover:scale-105 transition shadow shrink-0"
+          title="Practical Cyber-Physical Experiments for Indian Engineering (SIH/AICTE)"
+        >
+          <span>🇮🇳</span>
+          <span className="hidden sm:inline">{getTranslation(currentLang, 'solveForIndia')}</span>
+        </button>
+
+        {/* Indian Hardware Cost & BOM Estimator Button */}
+        <button
+          onClick={() => setIsCostEstimatorOpen(true)}
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition shadow shrink-0"
+          title="Indian Hardware Cost & BOM Quotation (Robu.in / ElectronicsComp)"
+        >
+          <span className="font-bold text-emerald-400">₹</span>
+          <span className="hidden sm:inline">{getTranslation(currentLang, 'hardwareCost')}</span>
+        </button>
+
+        {/* Regional Indian Language Switcher Dropdown */}
+        <div className="flex items-center shrink-0">
+          <select
+            value={currentLang}
+            onChange={(e) => setCurrentLang(e.target.value)}
+            className="bg-[#070b14] border border-[#1a253c] hover:border-amber-500/40 text-slate-200 text-xs rounded-lg px-2 py-1 outline-none cursor-pointer font-medium"
+            title="Switch Language / भाषा चुनें"
+          >
+            {Object.values(INDIAN_LANGUAGES).map((l) => (
+              <option key={l.code} value={l.code} className="bg-slate-900 text-white">
+                {l.flag} {l.nativeName}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Multiplayer Collaborative Session Button */}
@@ -446,6 +505,7 @@ export default function App() {
               isRunning={isRunning}
               placedComponents={placedComponents}
               wires={wires}
+              currentLang={currentLang}
             />
             {activeMode === 'world3d' && (
               <>
@@ -518,6 +578,22 @@ export default function App() {
         setRoomCode={setRoomCode}
         isCollabActive={isCollabActive}
         setIsCollabActive={setIsCollabActive}
+      />
+
+      {/* Indian Hardware Cost & BOM Estimator Modal */}
+      <IndianCostEstimatorModal
+        isOpen={isCostEstimatorOpen}
+        onClose={() => setIsCostEstimatorOpen(false)}
+        placedComponents={placedComponents}
+        currentLang={currentLang}
+      />
+
+      {/* Solve for India Practical Problem Kits Modal */}
+      <SolveForIndiaModal
+        isOpen={isIndiaKitsOpen}
+        onClose={() => setIsIndiaKitsOpen(false)}
+        onLoadKit={handleLoadIndianKit}
+        currentLang={currentLang}
       />
     </div>
   );

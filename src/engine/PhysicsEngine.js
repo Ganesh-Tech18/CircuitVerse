@@ -44,10 +44,10 @@ export class PhysicsEngine {
     const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), rotation.y);
 
     const moveDir = new THREE.Vector3();
-    if (keys.w) moveDir.add(forward);
-    if (keys.s) moveDir.sub(forward);
-    if (keys.d) moveDir.add(right);
-    if (keys.a) moveDir.sub(right);
+    if (keys.w || keys.arrowup) moveDir.add(forward);
+    if (keys.s || keys.arrowdown) moveDir.sub(forward);
+    if (keys.d || keys.arrowright) moveDir.add(right);
+    if (keys.a || keys.arrowleft) moveDir.sub(right);
 
     if (moveDir.lengthSq() > 0) {
       moveDir.normalize();

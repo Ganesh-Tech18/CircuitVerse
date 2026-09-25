@@ -25,7 +25,8 @@ export default function ThreeCharacterWorld({
   isRunning = true,
   placedComponents = [],
   wires = [],
-  onTelemetryUpdate = null
+  onTelemetryUpdate = null,
+  currentLang = 'en'
 }) {
   const mountRef = useRef(null);
 
@@ -345,13 +346,13 @@ export default function ThreeCharacterWorld({
     };
     window.__capture3DTabletopSnapshot = captureTabletopPhoto;
 
-    // 10. Input Event Listeners & Direct Component Raycasting
+    // 10. Input Event Listeners & Direct Component Raycasting (WASD + Arrow Keys)
     const onKeyDown = (e) => {
       const k = e.key.toLowerCase();
-      if (k === 'w') keys.current.w = true;
-      if (k === 'a') keys.current.a = true;
-      if (k === 's') keys.current.s = true;
-      if (k === 'd') keys.current.d = true;
+      if (k === 'w' || e.code === 'ArrowUp') keys.current.w = true;
+      if (k === 'a' || e.code === 'ArrowLeft') keys.current.a = true;
+      if (k === 's' || e.code === 'ArrowDown') keys.current.s = true;
+      if (k === 'd' || e.code === 'ArrowRight') keys.current.d = true;
       if (e.shiftKey) keys.current.shift = true;
       if (e.code === 'Space') keys.current.space = true;
       if (k === 'c') {
@@ -369,10 +370,10 @@ export default function ThreeCharacterWorld({
 
     const onKeyUp = (e) => {
       const k = e.key.toLowerCase();
-      if (k === 'w') keys.current.w = false;
-      if (k === 'a') keys.current.a = false;
-      if (k === 's') keys.current.s = false;
-      if (k === 'd') keys.current.d = false;
+      if (k === 'w' || e.code === 'ArrowUp') keys.current.w = false;
+      if (k === 'a' || e.code === 'ArrowLeft') keys.current.a = false;
+      if (k === 's' || e.code === 'ArrowDown') keys.current.s = false;
+      if (k === 'd' || e.code === 'ArrowRight') keys.current.d = false;
       if (!e.shiftKey) keys.current.shift = false;
       if (e.code === 'Space') keys.current.space = false;
     };
@@ -1438,7 +1439,7 @@ export default function ThreeCharacterWorld({
 
       {/* ── Keybindings & Navigation Reminder ── */}
       <div className="absolute bottom-20 left-4 z-20 hidden md:flex items-center gap-3 bg-slate-950/80 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800 text-[11px] font-mono text-slate-300">
-        <span><b className="text-amber-400">WASD</b>: Walk</span>
+        <span><b className="text-amber-400">WASD / Arrow Keys</b>: Walk</span>
         <span><b className="text-amber-400">Shift</b>: Sprint</span>
         <span><b className="text-amber-400">Space</b>: Jump</span>
         <span><b className="text-amber-400">C</b>: Crouch</span>
@@ -1534,6 +1535,7 @@ export default function ThreeCharacterWorld({
         sunlight={sunlight}
         temperature={temperature}
         isRunning={isRunning}
+        currentLang={currentLang}
       />
 
     </div>
