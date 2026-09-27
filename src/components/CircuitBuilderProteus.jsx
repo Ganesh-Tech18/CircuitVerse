@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { 
   Play, Trash2, RotateCw, Cpu, CheckCircle2, ArrowRight, Printer,
-  ChevronDown, FileText, Camera, Edit3, X, Sliders, Check, Zap, Sparkles
+  ChevronDown, FileText, Camera, Edit3, X, Sliders, Check, Zap, Sparkles, Search
 } from 'lucide-react';
 import Oscilloscope2DWidget from './Oscilloscope2DWidget';
 
@@ -497,6 +497,7 @@ export default function CircuitBuilderProteus({
   const [draggedComp, setDraggedComp] = useState(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isPrintMenuOpen, setIsPrintMenuOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
   // Context Menu State for Editing Variable Values (Right Click)
   const [contextMenu, setContextMenu] = useState(null);
@@ -723,7 +724,18 @@ export default function CircuitBuilderProteus({
   };
 
   const categories = ['All', 'Passives', 'Semiconductors', 'Power', 'Sensors', 'Actuators', 'Instruments', 'Microcontrollers'];
-  const filteredCatalog = COMPONENT_CATALOG.filter(c => !activeCategory || activeCategory === 'All' || c.category === activeCategory);
+  const filteredCatalog = COMPONENT_CATALOG.filter(c => {
+    const matchesCategory = !activeCategory || activeCategory === 'All' || c.category === activeCategory;
+    if (!matchesCategory) return false;
+    if (!searchTerm.trim()) return true;
+    const q = searchTerm.toLowerCase();
+    return (
+      c.label.toLowerCase().includes(q) ||
+      c.type.toLowerCase().includes(q) ||
+      (c.val && c.val.toLowerCase().includes(q)) ||
+      c.category.toLowerCase().includes(q)
+    );
+  });
 
   const selectedComp = placedComponents.find(c => c.id === selectedCompId);
 
@@ -843,6 +855,29 @@ export default function CircuitBuilderProteus({
             <span className="text-[10px] bg-white/10 text-white px-1.5 py-0.5 rounded border border-white/20 font-mono">
               {filteredCatalog.length} Parts
             </span>
+          </div>
+
+          {/* Live Search Component Input */}
+          <div className="p-2 border-b border-[#1a253c] bg-[#070b14] shrink-0">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search components (e.g. LED, solar)..."
+                className="w-full pl-8 pr-7 py-1.5 bg-[#0e1726] border border-[#22314e] focus:border-white rounded-lg text-xs text-white placeholder-slate-500 outline-none transition"
+              />
+              {searchTerm && (
+                <button 
+                  onClick={() => setSearchTerm('')}
+                  className="absolute right-2 top-2 text-slate-400 hover:text-white"
+                  title="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Category Filter Pills */}

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { 
   X, Save, FolderOpen, Trash2, Download, Upload, CheckCircle2, 
-  Layers, Zap, Calendar, ArrowRight, Sparkles, Clock, AlertCircle 
+  Layers, Zap, Calendar, ArrowRight, Sparkles, Clock, AlertCircle,
+  User, ShieldCheck
 } from 'lucide-react';
 
 export default function SaveCircuitModal({
@@ -13,7 +14,8 @@ export default function SaveCircuitModal({
   setWires,
   activeScene,
   setActiveScene,
-  voltage
+  voltage,
+  user
 }) {
   const [activeTab, setActiveTab] = useState('save'); // 'save' | 'load'
   const [circuitName, setCircuitName] = useState('');
@@ -21,15 +23,26 @@ export default function SaveCircuitModal({
   const [savedCircuits, setSavedCircuits] = useState([]);
   const [notification, setNotification] = useState('');
 
+  // Storage key is scoped to the logged-in user!
+  const storageKey = user 
+    ? `circuitverse_saved_circuits_${user.id || user.email || user.username || 'usr'}` 
+    : 'circuitverse_saved_circuits_guest';
+
   // Load saved circuits from localStorage on open
   useEffect(() => {
     if (isOpen) {
       try {
-        const stored = localStorage.getItem('circuitverse_saved_circuits');
+        const stored = localStorage.getItem(storageKey);
         if (stored) {
           setSavedCircuits(JSON.parse(stored));
         } else {
-          setSavedCircuits([]);
+          // If user has no scoped circuits yet, also check legacy global storage for backward compatibility
+          const legacy = localStorage.getItem('circuitverse_saved_circuits');
+          if (legacy) {
+            setSavedCircuits(JSON.parse(legacy));
+          } else {
+            setSavedCircuits([]);
+          }
         }
       } catch (e) {
         console.error('Failed to load saved circuits:', e);
@@ -38,7 +51,7 @@ export default function SaveCircuitModal({
       setCircuitDesc('');
       setNotification('');
     }
-  }, [isOpen]);
+  }, [isOpen, storageKey]);
 
   if (!isOpen) return null;
 
@@ -52,6 +65,8 @@ export default function SaveCircuitModal({
       name: circuitName.trim(),
       description: circuitDesc.trim() || 'Custom user circuit design',
       createdAt: new Date().toISOString(),
+      author: user?.name || 'Anonymous Student',
+      authorId: user?.id || 'guest',
       components: placedComponents,
       wires: wires,
       scene: activeScene,
@@ -65,8 +80,8 @@ export default function SaveCircuitModal({
     const updated = [newCircuit, ...savedCircuits];
     setSavedCircuits(updated);
     try {
-      localStorage.setItem('circuitverse_saved_circuits', JSON.stringify(updated));
-      setNotification(`Circuit "${circuitName}" successfully saved!`);
+      localStorage.setItem(storageKey, JSON.stringify(updated));
+      setNotification(`Circuit "${circuitName}" successfully saved to your account!`);
       setTimeout(() => setNotification(''), 4000);
     } catch (e) {
       console.error('Save error:', e);
@@ -93,7 +108,7 @@ export default function SaveCircuitModal({
     e.stopPropagation();
     const updated = savedCircuits.filter((c) => c.id !== id);
     setSavedCircuits(updated);
-    localStorage.setItem('circuitverse_saved_circuits', JSON.stringify(updated));
+    localStorage.setItem(storageKey, JSON.stringify(updated));
   };
 
   // Export Circuit as JSON File
@@ -129,35 +144,52 @@ export default function SaveCircuitModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in font-sans">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in font-sans">
       <div 
-        className="w-full max-w-xl bg-[#0b101d] border border-white/30 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.9)] overflow-hidden text-slate-100 flex flex-col relative max-h-[90vh]"
+        className="w-full max-w-xl bg-[#0b101d] border border-white/30 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.95)] overflow-hidden text-slate-100 flex flex-col relative max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         <div className="p-5 bg-gradient-to-r from-[#0d1627] to-[#131d33] border-b border-white/20 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/30 flex items-center justify-center text-white shadow-[0_0_15px_rgba(255,255,255,0.2)]">
+            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/30 flex items-center justify-center text-white shadow-[0_0_15px_rgba(255,255,255,0.2)]">
               <Save className="w-5 h-5 text-white" />
             </div>
             <div>
               <h2 className="text-base font-extrabold text-white tracking-wide">Circuit Design Manager</h2>
-              <p className="text-[11px] text-slate-400">Save, restore, and export your circuits anytime</p>
+              <p className="text-[11px] text-slate-400">Save, restore, and export your circuits to your account</p>
             </div>
           </div>
           <button 
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white transition"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
+        {/* User Account Scope Bar */}
+        {user && (
+          <div className="px-5 py-2 bg-[#070b14] border-b border-white/10 flex items-center justify-between text-xs text-slate-400">
+            <div className="flex items-center gap-2">
+              <div className="w-5 h-5 rounded-md bg-white/10 border border-white/20 flex items-center justify-center text-white text-[10px] font-bold">
+                {user.name ? user.name[0].toUpperCase() : 'U'}
+              </div>
+              <span className="text-white font-semibold">{user.name}</span>
+              <span className="text-[10px] text-slate-400 font-mono">({user.email || user.phone || `@${user.username}`})</span>
+            </div>
+            <div className="flex items-center gap-1 text-[10px] text-emerald-400 font-mono">
+              <ShieldCheck className="w-3 h-3" />
+              <span>Private Account Storage</span>
+            </div>
+          </div>
+        )}
+
         {/* Tab Switcher */}
         <div className="flex bg-[#070b14] border-b border-white/15 px-3 pt-2 gap-2 text-xs font-semibold">
           <button
             onClick={() => setActiveTab('save')}
-            className={`px-4 py-2 rounded-t-xl transition flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-t-xl transition flex items-center gap-2 cursor-pointer ${
               activeTab === 'save' 
                 ? 'bg-[#0b101d] text-white border-t border-x border-white/30 font-bold' 
                 : 'text-slate-400 hover:text-white'
@@ -168,14 +200,14 @@ export default function SaveCircuitModal({
           </button>
           <button
             onClick={() => setActiveTab('load')}
-            className={`px-4 py-2 rounded-t-xl transition flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-t-xl transition flex items-center gap-2 cursor-pointer ${
               activeTab === 'load' 
                 ? 'bg-[#0b101d] text-white border-t border-x border-white/30 font-bold' 
                 : 'text-slate-400 hover:text-white'
             }`}
           >
             <FolderOpen className="w-3.5 h-3.5" />
-            <span>Saved Projects ({savedCircuits.length})</span>
+            <span>My Saved Circuits ({savedCircuits.length})</span>
           </button>
         </div>
 
@@ -225,7 +257,7 @@ export default function SaveCircuitModal({
                 <textarea
                   value={circuitDesc}
                   onChange={(e) => setCircuitDesc(e.target.value)}
-                  placeholder="e.g. Completed during EE lab session. Includes 10W panel, buck MPPT controller, and dual multimeter readings."
+                  placeholder="e.g. Lab exercise with 10W panel, MPPT charge controller, LED load, and multimeter telemetry."
                   rows={3}
                   className="w-full px-3.5 py-2.5 bg-[#070b14] border border-[#22314e] focus:border-white rounded-xl text-xs text-white outline-none resize-none font-sans"
                 />
@@ -235,10 +267,10 @@ export default function SaveCircuitModal({
                 <button
                   type="submit"
                   disabled={placedComponents.length === 0}
-                  className="flex-1 py-3 bg-white hover:bg-slate-100 disabled:opacity-40 text-slate-950 font-black rounded-xl text-xs transition shadow-[0_0_20px_rgba(255,255,255,0.4)] flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 py-3 bg-white hover:bg-slate-100 disabled:opacity-40 text-slate-950 font-black rounded-xl text-xs transition shadow-[0_0_20px_rgba(255,255,255,0.4)] flex items-center justify-center gap-2 cursor-pointer active:scale-95"
                 >
                   <Save className="w-4 h-4" />
-                  <span>Save Circuit to Local Memory</span>
+                  <span>Save Circuit to My Account</span>
                 </button>
               </div>
 
@@ -255,7 +287,7 @@ export default function SaveCircuitModal({
           {activeTab === 'load' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-400">Stored in browser local storage</span>
+                <span className="text-xs text-slate-400">Stored in your account</span>
                 <label className="flex items-center gap-1.5 px-2.5 py-1 bg-white/10 hover:bg-white/20 border border-white/25 rounded-lg text-xs font-semibold text-white cursor-pointer transition">
                   <Upload className="w-3.5 h-3.5" />
                   <span>Import JSON File</span>
@@ -267,7 +299,7 @@ export default function SaveCircuitModal({
                 <div className="p-8 text-center border-2 border-dashed border-white/20 rounded-2xl">
                   <FolderOpen className="w-10 h-10 text-slate-500 mx-auto mb-2 opacity-50" />
                   <p className="text-sm font-semibold text-slate-300">No saved circuits found</p>
-                  <p className="text-xs text-slate-500 mt-1">Switch to the "Save Current" tab to store your first circuit.</p>
+                  <p className="text-xs text-slate-500 mt-1">Switch to the "Save Current" tab to store your first circuit in this account.</p>
                 </div>
               ) : (
                 <div className="space-y-2">

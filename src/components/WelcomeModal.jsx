@@ -4,19 +4,19 @@ import {
   X, Activity, Compass, GraduationCap, Users, ShieldCheck 
 } from 'lucide-react';
 
-export default function WelcomeModal({ isOpen, onClose, onEnter2D, onEnter3D }) {
+export default function WelcomeModal({ isOpen, onClose, onEnterWorld, onEnter2D, onEnter3D }) {
   const [dontShowAgain, setDontShowAgain] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSelectMode = (mode) => {
+  const handleEnterWorld = () => {
     if (dontShowAgain) {
       localStorage.setItem('circuitverse_skip_welcome', 'true');
     }
-    if (mode === '2d') {
+    if (onEnterWorld) {
+      onEnterWorld();
+    } else if (onEnter2D) {
       onEnter2D();
-    } else {
-      onEnter3D();
     }
     onClose();
   };
@@ -34,9 +34,9 @@ export default function WelcomeModal({ isOpen, onClose, onEnter2D, onEnter3D }) 
         {/* Modal Top Hero */}
         <div className="p-6 pb-4 bg-gradient-to-b from-[#101b2d] to-[#09111e] border-b border-white/15 relative">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-mono font-bold text-white shadow-sm">
-              <Sparkles className="w-3.5 h-3.5 text-white animate-spin" />
-              <span>SMART INDIA HACKATHON 2024 • ROUND 2 BENGALURU</span>
+            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[11px] font-medium text-white shadow-sm">
+              <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Cyber-Physical Simulation Platform</span>
             </div>
             <button 
               onClick={onClose}
@@ -90,44 +90,33 @@ export default function WelcomeModal({ isOpen, onClose, onEnter2D, onEnter3D }) 
             </div>
           </div>
 
-          {/* Primary Action Buttons: Enter Studio or Enter World */}
-          <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Primary Action Button: Enter your World */}
+          <div className="pt-2">
             <button
-              onClick={() => handleSelectMode('2d')}
-              className="p-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-950 font-black text-sm transition shadow-[0_0_25px_rgba(255,255,255,0.4)] flex items-center justify-between group active:scale-95 cursor-pointer"
+              onClick={handleEnterWorld}
+              className="w-full p-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-950 font-black text-sm transition shadow-[0_0_30px_rgba(255,255,255,0.45)] flex items-center justify-between group active:scale-[0.98] cursor-pointer"
             >
-              <div className="flex items-center gap-3 text-left">
-                <div className="w-10 h-10 rounded-xl bg-slate-950 text-white flex items-center justify-center shadow">
-                  <Zap className="w-5 h-5 fill-current" />
+              <div className="flex items-center gap-3.5 text-left">
+                <div className="w-11 h-11 rounded-xl bg-slate-950 text-white flex items-center justify-center shadow">
+                  <Play className="w-5 h-5 fill-current text-white ml-0.5" />
                 </div>
                 <div>
-                  <div className="text-sm font-extrabold text-slate-950">Enter 2D Circuit Studio</div>
-                  <div className="text-[10px] text-slate-600 font-semibold">Start building schematics & wiring</div>
+                  <div className="text-base font-black text-slate-950 flex items-center gap-2">
+                    <span>Enter your World</span>
+                    <span className="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 text-[10px] font-mono font-bold">START</span>
+                  </div>
+                  <div className="text-xs text-slate-600 font-semibold">Open Interactive 2D Schematic & 3D Virtual Lab</div>
                 </div>
               </div>
-              <ArrowRight className="w-5 h-5 text-slate-950 group-hover:translate-x-1 transition-transform" />
-            </button>
-
-            <button
-              onClick={() => handleSelectMode('3d')}
-              className="p-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-sm transition shadow-[0_0_25px_rgba(16,185,129,0.4)] flex items-center justify-between group active:scale-95 cursor-pointer"
-            >
-              <div className="flex items-center gap-3 text-left">
-                <div className="w-10 h-10 rounded-xl bg-slate-950 text-emerald-400 flex items-center justify-center shadow">
-                  <Box className="w-5 h-5 fill-current" />
-                </div>
-                <div>
-                  <div className="text-sm font-extrabold text-slate-950">Enter 3D Virtual World</div>
-                  <div className="text-[10px] text-emerald-950 font-semibold">Explore 3D lab & physical testing</div>
-                </div>
+              <div className="w-9 h-9 rounded-xl bg-slate-100 group-hover:bg-slate-200 flex items-center justify-center transition-colors">
+                <ArrowRight className="w-5 h-5 text-slate-950 group-hover:translate-x-1 transition-transform" />
               </div>
-              <ArrowRight className="w-5 h-5 text-slate-950 group-hover:translate-x-1 transition-transform" />
             </button>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3 bg-[#070b14] border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+        <div className="px-6 py-3.5 bg-[#070b14] border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
           <label className="flex items-center gap-2 cursor-pointer select-none">
             <input
               type="checkbox"
@@ -137,7 +126,6 @@ export default function WelcomeModal({ isOpen, onClose, onEnter2D, onEnter3D }) 
             />
             <span className="text-[11px] text-slate-400">Don't show this intro on startup</span>
           </label>
-          <span className="text-[11px] font-mono text-slate-500">v2.4 Production • Pure White Edition</span>
         </div>
       </div>
     </div>

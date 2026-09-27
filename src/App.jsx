@@ -10,6 +10,7 @@ import WaveformMonitorModal from './components/WaveformMonitorModal';
 import AuthModal from './components/AuthModal';
 import SaveCircuitModal from './components/SaveCircuitModal';
 import WelcomeModal from './components/WelcomeModal';
+import AccountSettingsModal from './components/AccountSettingsModal';
 import { generateProceduralTabletopSnapshot } from './utils/tabletopSnapshotGenerator';
 import { EnvironmentSimulation } from './engine/EnvironmentSimulation';
 import { 
@@ -154,6 +155,8 @@ export default function App() {
   });
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
+  const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
+  const [authNotice, setAuthNotice] = useState('');
   const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState(() => {
     if (typeof window !== 'undefined') {
       return localStorage.getItem('circuitverse_skip_welcome') !== 'true';
@@ -161,6 +164,16 @@ export default function App() {
     return true;
   });
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+
+  // Enforce sign-in before saving circuits
+  const handleOpenSaveModal = () => {
+    if (!user) {
+      setAuthNotice('Please sign in or create an account to save circuits to your private profile.');
+      setIsAuthModalOpen(true);
+      return;
+    }
+    setIsSaveModalOpen(true);
+  };
 
   const handleLoadIndianKit = (kit) => {
     if (!kit) return;
@@ -511,9 +524,9 @@ export default function App() {
                 <button
                   onClick={() => {
                     setIsMoreFeaturesOpen(false);
-                    setIsSaveModalOpen(true);
+                    handleOpenSaveModal();
                   }}
-                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c]"
+                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c] cursor-pointer"
                 >
                   <Save className="w-4 h-4 text-emerald-400 shrink-0" />
                   <div>
@@ -526,14 +539,18 @@ export default function App() {
                 <button
                   onClick={() => {
                     setIsMoreFeaturesOpen(false);
-                    setIsAuthModalOpen(true);
+                    if (user) {
+                      setIsAccountModalOpen(true);
+                    } else {
+                      setIsAuthModalOpen(true);
+                    }
                   }}
-                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c]"
+                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c] cursor-pointer"
                 >
                   <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
                   <div>
-                    <div className="text-xs font-semibold">Account & OTP Security</div>
-                    <div className="text-[10px] text-slate-400">Google OAuth & mobile SMS authorization</div>
+                    <div className="text-xs font-semibold">Account & Profile Settings</div>
+                    <div className="text-[10px] text-slate-400">Edit username, avatar & account security</div>
                   </div>
                 </button>
 
@@ -544,7 +561,7 @@ export default function App() {
                     setPrintModalMode('2d');
                     setIsPrintModalOpen(true);
                   }}
-                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c]"
+                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c] cursor-pointer"
                 >
                   <Printer className="w-4 h-4 text-white shrink-0" />
                   <div>
@@ -572,9 +589,9 @@ export default function App() {
             </span>
           </button>
 
-          {/* Quick Save Circuit Button */}
+          {/* Quick Save Circuit Button (Requires Sign In) */}
           <button
-            onClick={() => setIsSaveModalOpen(true)}
+            onClick={handleOpenSaveModal}
             className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/30 font-bold text-xs transition shadow-sm active:scale-95 cursor-pointer"
             title="Save Circuit & Access Stored Projects"
           >
@@ -590,27 +607,44 @@ export default function App() {
                 className="flex items-center gap-1.5 p-1 pr-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 text-white text-xs transition cursor-pointer"
                 title={user.name}
               >
-                <img src={user.avatar} alt={user.name} className="w-6 h-6 rounded-lg object-cover border border-white/40" />
+                {user.avatar ? (
+                  <img src={user.avatar} alt={user.name} className="w-6 h-6 rounded-lg object-cover border border-white/40" />
+                ) : (
+                  <div className="w-6 h-6 rounded-lg bg-slate-800 border border-white/30 flex items-center justify-center text-white font-bold text-[10px]">
+                    {user.name ? user.name[0].toUpperCase() : <User className="w-3.5 h-3.5 text-slate-300" />}
+                  </div>
+                )}
                 <span className="font-bold text-xs max-w-[80px] truncate hidden lg:inline">{user.name.split(' ')[0]}</span>
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               </button>
 
               {isUserMenuOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-52 bg-[#0b101d] border border-white/25 rounded-2xl shadow-[0_12px_30px_rgba(0,0,0,0.85)] p-2 z-50 text-left backdrop-blur-md animate-fade-in font-sans">
+                <div className="absolute right-0 top-full mt-1.5 w-56 bg-[#0b101d] border border-white/25 rounded-2xl shadow-[0_12px_30px_rgba(0,0,0,0.85)] p-2 z-50 text-left backdrop-blur-md animate-fade-in font-sans">
                   <div className="px-3 py-2 border-b border-white/10">
                     <div className="text-xs font-bold text-white truncate">{user.name}</div>
                     <div className="text-[10px] text-emerald-400 font-mono flex items-center gap-1 mt-0.5">
                       <ShieldCheck className="w-3 h-3" />
-                      <span>{user.method || 'Verified User'}</span>
+                      <span>{user.method || 'Verified Account'}</span>
                     </div>
                   </div>
 
                   <button
                     onClick={() => {
                       setIsUserMenuOpen(false);
-                      setIsSaveModalOpen(true);
+                      setIsAccountModalOpen(true);
                     }}
-                    className="w-full px-3 py-2 hover:bg-[#131c31] rounded-xl text-left flex items-center gap-2 text-xs text-slate-200 hover:text-white transition mt-1"
+                    className="w-full px-3 py-2 hover:bg-[#131c31] rounded-xl text-left flex items-center gap-2 text-xs text-slate-200 hover:text-white transition mt-1 cursor-pointer"
+                  >
+                    <User className="w-3.5 h-3.5 text-white" />
+                    <span>Account & Avatar Settings</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setIsUserMenuOpen(false);
+                      handleOpenSaveModal();
+                    }}
+                    className="w-full px-3 py-2 hover:bg-[#131c31] rounded-xl text-left flex items-center gap-2 text-xs text-slate-200 hover:text-white transition mt-0.5 cursor-pointer"
                   >
                     <FolderOpen className="w-3.5 h-3.5 text-white" />
                     <span>My Saved Circuits</span>
@@ -622,7 +656,7 @@ export default function App() {
                       setUser(null);
                       setIsUserMenuOpen(false);
                     }}
-                    className="w-full px-3 py-2 hover:bg-rose-950/40 rounded-xl text-left flex items-center gap-2 text-xs text-rose-300 hover:text-rose-200 transition border-t border-white/10 mt-1"
+                    className="w-full px-3 py-2 hover:bg-rose-950/40 rounded-xl text-left flex items-center gap-2 text-xs text-rose-300 hover:text-rose-200 transition border-t border-white/10 mt-1 cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Log Out</span>
@@ -822,11 +856,21 @@ export default function App() {
       {/* User Authentication Modal (Google, Mobile OTP, Email) */}
       <AuthModal
         isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-        onLoginSuccess={(userData) => setUser(userData)}
+        onClose={() => {
+          setIsAuthModalOpen(false);
+          setAuthNotice('');
+        }}
+        onLoginSuccess={(userData) => {
+          setUser(userData);
+          if (authNotice) {
+            setIsSaveModalOpen(true);
+          }
+          setAuthNotice('');
+        }}
+        initialNotice={authNotice}
       />
 
-      {/* Save & Load Circuit Projects Modal */}
+      {/* Save & Load Circuit Projects Modal (Scoped to Account) */}
       <SaveCircuitModal
         isOpen={isSaveModalOpen}
         onClose={() => setIsSaveModalOpen(false)}
@@ -837,19 +881,24 @@ export default function App() {
         activeScene={activeScene}
         setActiveScene={setActiveScene}
         voltage={voltage}
+        user={user}
+      />
+
+      {/* Account Profile & Avatar Settings Modal */}
+      <AccountSettingsModal
+        isOpen={isAccountModalOpen}
+        onClose={() => setIsAccountModalOpen(false)}
+        user={user}
+        onUpdateUser={(updated) => setUser(updated)}
       />
 
       {/* Startup Welcome Intro Modal */}
       <WelcomeModal
         isOpen={isWelcomeModalOpen}
         onClose={() => setIsWelcomeModalOpen(false)}
-        onEnter2D={() => {
+        onEnterWorld={() => {
           setActiveMode('proteus');
           setActiveTool('select');
-        }}
-        onEnter3D={() => {
-          setActiveMode('world3d');
-          setActiveTool('environment');
         }}
       />
     </div>

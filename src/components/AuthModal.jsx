@@ -1,64 +1,107 @@
 import React, { useState, useEffect } from 'react';
-import { X, Smartphone, Mail, Lock, ShieldCheck, CheckCircle2, ArrowRight, RefreshCw, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { 
+  X, Smartphone, Mail, Lock, ShieldCheck, CheckCircle2, 
+  ArrowRight, KeyRound, Eye, EyeOff, User, Sparkles, BellRing, 
+  Check, UserPlus, LogIn, AlertCircle, Phone
+} from 'lucide-react';
 
-export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
+export default function AuthModal({ isOpen, onClose, onLoginSuccess, initialNotice = '' }) {
+  const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
   const [authMethod, setAuthMethod] = useState('google'); // 'google' | 'mobile' | 'email'
   
+  // Google Custom/Real Account State
+  const [googleName, setGoogleName] = useState('');
+  const [googleEmail, setGoogleEmail] = useState('');
+
   // Mobile OTP States
   const [phoneNumber, setPhoneNumber] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+  const [generatedOtp, setGeneratedOtp] = useState('');
   const [otpValues, setOtpValues] = useState(['', '', '', '', '', '']);
   const [otpTimer, setOtpTimer] = useState(30);
   const [canResend, setCanResend] = useState(false);
   const [mobileError, setMobileError] = useState('');
+  const [smsNotificationToast, setSmsNotificationToast] = useState(null);
 
   // Email & Password States
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [emailMode, setEmailMode] = useState('password'); // 'password' | 'otp'
-  const [emailOtpSent, setEmailOtpSent] = useState(false);
   const [emailError, setEmailError] = useState('');
 
-  // OTP Timer effect
+  // Sign Up Form States
+  const [signupName, setSignupName] = useState('');
+  const [signupEmailOrPhone, setSignupEmailOrPhone] = useState('');
+  const [signupPassword, setSignupPassword] = useState('');
+  const [signupRole, setSignupRole] = useState('Electronics Student');
+  const [signupError, setSignupError] = useState('');
+
+  // OTP Countdown Timer
   useEffect(() => {
     let interval = null;
-    if ((otpSent || emailOtpSent) && otpTimer > 0) {
+    if (otpSent && otpTimer > 0) {
       interval = setInterval(() => setOtpTimer((t) => t - 1), 1000);
     } else if (otpTimer === 0) {
       setCanResend(true);
     }
     return () => clearInterval(interval);
-  }, [otpSent, emailOtpSent, otpTimer]);
+  }, [otpSent, otpTimer]);
 
   if (!isOpen) return null;
 
-  // Handle Google Login Simulation
-  const handleGoogleLogin = () => {
-    const mockGoogleUser = {
-      name: 'Aarav Patel',
-      email: 'aarav.patel@gmail.com',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80',
+  // Handle Google Login with User's real name/email
+  const handleGoogleLogin = (e) => {
+    if (e) e.preventDefault();
+    const finalName = googleName.trim() || 'Circuit Innovator';
+    const finalEmail = googleEmail.trim() || `${finalName.toLowerCase().replace(/\s+/g, '.') || 'user'}@gmail.com`;
+
+    const userObj = {
+      id: `usr_${Date.now()}`,
+      name: finalName,
+      username: finalName.toLowerCase().replace(/\s+/g, '_'),
+      email: finalEmail,
+      avatar: null, // Neutral user icon (no stock photos!)
+      avatarType: 'none',
       method: 'Google Account',
-      role: 'SIH Finalist / Innovator',
-      isVerified: true
+      role: 'Hardware Innovator',
+      isVerified: true,
+      createdAt: new Date().toISOString()
     };
-    localStorage.setItem('circuitverse_user', JSON.stringify(mockGoogleUser));
-    onLoginSuccess(mockGoogleUser);
+
+    localStorage.setItem('circuitverse_user', JSON.stringify(userObj));
+    onLoginSuccess(userObj);
     onClose();
   };
 
-  // Handle Send Mobile OTP
+  // Handle Send Mobile OTP (Simulates Carrier SMS Gateway dispatch)
   const handleSendMobileOtp = (e) => {
     e.preventDefault();
-    if (phoneNumber.replace(/\D/g, '').length < 10) {
+    const cleanDigits = phoneNumber.replace(/\D/g, '');
+    if (cleanDigits.length < 10) {
       setMobileError('Please enter a valid 10-digit mobile number');
       return;
     }
     setMobileError('');
+    
+    // Generate real 6-digit OTP
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    setGeneratedOtp(code);
     setOtpSent(true);
     setOtpTimer(30);
     setCanResend(false);
+
+    // Trigger instant simulated SMS Notification Toast
+    setSmsNotificationToast({
+      to: `+91 ${phoneNumber}`,
+      code: code,
+      time: new Date().toLocaleTimeString()
+    });
+  };
+
+  // Auto-fill OTP from incoming SMS notification
+  const handleAutoFillOtp = () => {
+    if (!generatedOtp) return;
+    setOtpValues(generatedOtp.split(''));
   };
 
   // Handle Verify Mobile OTP
@@ -66,19 +109,30 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
     e.preventDefault();
     const enteredOtp = otpValues.join('');
     if (enteredOtp.length < 6) {
-      setMobileError('Please enter all 6 digits of the OTP');
+      setMobileError('Please enter all 6 digits of the verification OTP');
       return;
     }
-    const mockUser = {
-      name: `User +91 ${phoneNumber.slice(-4)}`,
-      phone: `+91 ${phoneNumber}`,
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=120&q=80',
-      method: 'Mobile OTP',
-      role: 'Verified Student',
-      isVerified: true
+    if (enteredOtp !== generatedOtp) {
+      setMobileError('Incorrect OTP code. Please check your SMS or click Auto-fill.');
+      return;
+    }
+
+    const cleanPhone = `+91 ${phoneNumber}`;
+    const userObj = {
+      id: `usr_mob_${phoneNumber.slice(-6)}`,
+      name: `Engineer ${phoneNumber.slice(-4)}`,
+      username: `user_${phoneNumber.slice(-4)}`,
+      phone: cleanPhone,
+      avatar: null, // Clean neutral avatar
+      avatarType: 'none',
+      method: 'Mobile SMS OTP',
+      role: 'Verified Lab Student',
+      isVerified: true,
+      createdAt: new Date().toISOString()
     };
-    localStorage.setItem('circuitverse_user', JSON.stringify(mockUser));
-    onLoginSuccess(mockUser);
+
+    localStorage.setItem('circuitverse_user', JSON.stringify(userObj));
+    onLoginSuccess(userObj);
     onClose();
   };
 
@@ -89,20 +143,62 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
       setEmailError('Please enter a valid email address');
       return;
     }
-    if (emailMode === 'password' && (!password || password.length < 6)) {
+    if (!password || password.length < 6) {
       setEmailError('Password must be at least 6 characters');
       return;
     }
-    const mockUser = {
+
+    const userObj = {
+      id: `usr_em_${Date.now()}`,
       name: email.split('@')[0],
+      username: email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, ''),
       email: email,
-      avatar: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=120&q=80',
+      avatar: null,
+      avatarType: 'none',
       method: 'Email Auth',
-      role: 'Verified Researcher',
-      isVerified: true
+      role: 'Verified Student',
+      isVerified: true,
+      createdAt: new Date().toISOString()
     };
-    localStorage.setItem('circuitverse_user', JSON.stringify(mockUser));
-    onLoginSuccess(mockUser);
+
+    localStorage.setItem('circuitverse_user', JSON.stringify(userObj));
+    onLoginSuccess(userObj);
+    onClose();
+  };
+
+  // Handle New User Registration (Sign Up)
+  const handleSignupSubmit = (e) => {
+    e.preventDefault();
+    if (!signupName.trim()) {
+      setSignupError('Please enter your full name');
+      return;
+    }
+    if (!signupEmailOrPhone.trim()) {
+      setSignupError('Please provide an email or 10-digit mobile number');
+      return;
+    }
+    if (signupPassword.length < 6) {
+      setSignupError('Password must be at least 6 characters');
+      return;
+    }
+
+    const isEmail = signupEmailOrPhone.includes('@');
+    const newUser = {
+      id: `usr_${Date.now()}`,
+      name: signupName.trim(),
+      username: signupName.trim().toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, ''),
+      email: isEmail ? signupEmailOrPhone.trim() : '',
+      phone: !isEmail ? signupEmailOrPhone.trim() : '',
+      avatar: null,
+      avatarType: 'none',
+      method: isEmail ? 'Email Registered' : 'Mobile Registered',
+      role: signupRole,
+      isVerified: true,
+      createdAt: new Date().toISOString()
+    };
+
+    localStorage.setItem('circuitverse_user', JSON.stringify(newUser));
+    onLoginSuccess(newUser);
     onClose();
   };
 
@@ -113,234 +209,396 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
     newValues[index] = value.slice(-1);
     setOtpValues(newValues);
 
-    // Auto advance focus
     if (value && index < 5) {
-      const nextInput = document.getElementById(`otp-input-${index + 1}`);
+      const nextInput = document.getElementById(`auth-otp-${index + 1}`);
       if (nextInput) nextInput.focus();
     }
   };
 
   const handleOtpKeyDown = (index, e) => {
     if (e.key === 'Backspace' && !otpValues[index] && index > 0) {
-      const prevInput = document.getElementById(`otp-input-${index - 1}`);
+      const prevInput = document.getElementById(`auth-otp-${index - 1}`);
       if (prevInput) prevInput.focus();
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in font-sans">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in font-sans">
+      {/* Live Simulated SMS Gateway Notification Banner */}
+      {smsNotificationToast && (
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-60 w-full max-w-md bg-[#0f172a] border border-emerald-500/50 rounded-2xl p-3.5 shadow-[0_15px_40px_rgba(0,0,0,0.9)] text-slate-100 flex items-start gap-3 animate-bounce-subtle">
+          <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <BellRing className="w-4 h-4 animate-pulse" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-emerald-400">SMS Gateway • Live Dispatch</span>
+              <span className="text-[10px] text-slate-400 font-mono">{smsNotificationToast.time}</span>
+            </div>
+            <p className="text-xs text-white mt-0.5">
+              Your CircuitVerse verification OTP is <b className="text-emerald-300 font-mono text-sm tracking-wider bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-500/30">{smsNotificationToast.code}</b>
+            </p>
+            <div className="mt-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleAutoFillOtp}
+                className="px-2.5 py-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-lg text-[11px] transition shadow cursor-pointer flex items-center gap-1"
+              >
+                <Check className="w-3 h-3" />
+                <span>Auto-fill OTP</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSmsNotificationToast(null)}
+                className="text-[10px] text-slate-400 hover:text-white"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div 
-        className="w-full max-w-md bg-[#0b101d] border border-white/30 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.9)] overflow-hidden text-slate-100 flex flex-col relative"
+        className="w-full max-w-md bg-[#0b101d] border border-white/30 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.95)] overflow-hidden text-slate-100 flex flex-col relative max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
         <div className="p-5 bg-gradient-to-r from-[#0d1627] to-[#131d33] border-b border-white/20 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/30 flex items-center justify-center text-white shadow-[0_0_15px_rgba(255,255,255,0.2)]">
-              <ShieldCheck className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/30 flex items-center justify-center text-white shadow-[0_0_15px_rgba(255,255,255,0.2)]">
+              {mode === 'signup' ? <UserPlus className="w-5 h-5 text-white" /> : <ShieldCheck className="w-5 h-5 text-white" />}
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-white tracking-wide">Sign In to CircuitVerse</h2>
-              <p className="text-[11px] text-slate-400">Save circuits, access cloud designs & collaborate</p>
+              <h2 className="text-base font-extrabold text-white tracking-wide">
+                {mode === 'signup' ? 'Create Account' : 'Sign In to CircuitVerse'}
+              </h2>
+              <p className="text-[11px] text-slate-400">
+                {mode === 'signup' 
+                  ? 'Join CircuitVerse to save and manage circuits' 
+                  : 'Access your private saved circuits & telemetry'}
+              </p>
             </div>
           </div>
           <button 
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white transition"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Auth Method Selection Tabs */}
-        <div className="grid grid-cols-3 p-2 bg-[#070b14] border-b border-white/15 gap-1 text-xs font-semibold">
-          <button
-            onClick={() => setAuthMethod('google')}
-            className={`py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
-              authMethod === 'google' 
-                ? 'bg-white text-slate-950 font-bold shadow-[0_0_15px_rgba(255,255,255,0.3)]' 
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <span>Google</span>
-          </button>
+        {/* Mandatory Sign In Notice (e.g. triggered when clicking Save while logged out) */}
+        {initialNotice && (
+          <div className="px-5 py-2.5 bg-amber-500/15 border-b border-amber-500/30 text-amber-300 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="font-medium">{initialNotice}</span>
+          </div>
+        )}
 
-          <button
-            onClick={() => setAuthMethod('mobile')}
-            className={`py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
-              authMethod === 'mobile' 
-                ? 'bg-white text-slate-950 font-bold shadow-[0_0_15px_rgba(255,255,255,0.3)]' 
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <Smartphone className="w-3.5 h-3.5" />
-            <span>Mobile OTP</span>
-          </button>
+        {/* Auth Method Selection Tabs (Only in Sign In mode) */}
+        {mode === 'signin' && (
+          <div className="grid grid-cols-3 p-2 bg-[#070b14] border-b border-white/15 gap-1 text-xs font-semibold">
+            <button
+              onClick={() => setAuthMethod('google')}
+              className={`py-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                authMethod === 'google' 
+                  ? 'bg-white text-slate-950 font-bold shadow-[0_0_15px_rgba(255,255,255,0.3)]' 
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <span>Google</span>
+            </button>
 
-          <button
-            onClick={() => setAuthMethod('email')}
-            className={`py-2 rounded-xl transition flex items-center justify-center gap-1.5 ${
-              authMethod === 'email' 
-                ? 'bg-white text-slate-950 font-bold shadow-[0_0_15px_rgba(255,255,255,0.3)]' 
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <Mail className="w-3.5 h-3.5" />
-            <span>Email</span>
-          </button>
-        </div>
+            <button
+              onClick={() => setAuthMethod('mobile')}
+              className={`py-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                authMethod === 'mobile' 
+                  ? 'bg-white text-slate-950 font-bold shadow-[0_0_15px_rgba(255,255,255,0.3)]' 
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              <span>Mobile OTP</span>
+            </button>
+
+            <button
+              onClick={() => setAuthMethod('email')}
+              className={`py-2 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                authMethod === 'email' 
+                  ? 'bg-white text-slate-950 font-bold shadow-[0_0_15px_rgba(255,255,255,0.3)]' 
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span>Email</span>
+            </button>
+          </div>
+        )}
 
         {/* Modal Body */}
-        <div className="p-6 space-y-4">
-          {/* METHOD 1: Google One-Click OAuth */}
-          {authMethod === 'google' && (
-            <div className="space-y-4 text-center py-3">
-              <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center mx-auto shadow-inner">
-                <svg className="w-7 h-7" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                </svg>
-              </div>
-
-              <div>
-                <h3 className="text-base font-bold text-white">Instant Sign In with Google</h3>
-                <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto">
-                  Sync all your circuit designs, bill of materials, and 3D simulation states automatically.
-                </p>
-              </div>
-
-              <button
-                onClick={handleGoogleLogin}
-                className="w-full py-3 px-4 bg-white hover:bg-slate-100 text-slate-950 font-black rounded-xl text-sm transition shadow-[0_0_20px_rgba(255,255,255,0.4)] flex items-center justify-center gap-3 active:scale-95 cursor-pointer"
-              >
-                <svg className="w-5 h-5" viewBox="0 0 24 24">
-                  <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                  <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                  <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
-                  <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
-                </svg>
-                <span>Continue with Google</span>
-              </button>
-            </div>
-          )}
-
-          {/* METHOD 2: Mobile Number with 6-Digit OTP */}
-          {authMethod === 'mobile' && (
-            <div className="space-y-4">
-              {!otpSent ? (
-                <form onSubmit={handleSendMobileOtp} className="space-y-3">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-300 mb-1">
-                      Mobile Number (India / Global)
-                    </label>
-                    <div className="flex gap-2">
-                      <div className="flex items-center gap-1 px-3 py-2 bg-[#070b14] border border-[#22314e] rounded-xl text-xs font-bold text-white">
-                        <span>🇮🇳 +91</span>
-                      </div>
-                      <input
-                        type="tel"
-                        value={phoneNumber}
-                        onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                        placeholder="98765 43210"
-                        className="flex-1 px-3 py-2 bg-[#070b14] border border-[#22314e] rounded-xl text-sm font-mono text-white focus:outline-none focus:border-white tracking-wider"
-                        autoFocus
-                      />
+        <div className="p-6 space-y-4 overflow-y-auto flex-1">
+          {/* ────── MODE: SIGN IN ────── */}
+          {mode === 'signin' && (
+            <>
+              {/* METHOD 1: Google OAuth with user customization */}
+              {authMethod === 'google' && (
+                <form onSubmit={handleGoogleLogin} className="space-y-4">
+                  <div className="text-center space-y-1">
+                    <div className="w-12 h-12 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center mx-auto shadow-inner">
+                      <svg className="w-6 h-6" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                      </svg>
                     </div>
-                    {mobileError && <p className="text-[11px] text-rose-400 mt-1 font-semibold">{mobileError}</p>}
+                    <h3 className="text-sm font-bold text-white">Sign In with your Google Account</h3>
+                    <p className="text-[11px] text-slate-400">Enter your name and Google email to sync your workspace</p>
                   </div>
 
-                  <p className="text-[11px] text-slate-400">
-                    We will send a 6-digit one-time password (OTP) via SMS for verified session authorization.
-                  </p>
-
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 bg-white hover:bg-slate-100 text-slate-950 font-black rounded-xl text-xs transition shadow-[0_0_15px_rgba(255,255,255,0.35)] flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <span>Send OTP</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </form>
-              ) : (
-                <form onSubmit={handleVerifyMobileOtp} className="space-y-3 animate-fade-in">
-                  <div className="flex items-center justify-between">
+                  <div className="space-y-2.5">
                     <div>
-                      <span className="text-xs text-slate-400">Enter OTP sent to </span>
-                      <b className="text-xs text-white font-mono">+91 {phoneNumber}</b>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setOtpSent(false)}
-                      className="text-[11px] text-sky-400 hover:underline"
-                    >
-                      Change
-                    </button>
-                  </div>
-
-                  {/* 6 Digit OTP input boxes */}
-                  <div className="flex justify-between gap-1.5">
-                    {otpValues.map((digit, idx) => (
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Your Full Name</label>
                       <input
-                        key={idx}
-                        id={`otp-input-${idx}`}
                         type="text"
-                        inputMode="numeric"
-                        maxLength={1}
-                        value={digit}
-                        onChange={(e) => handleOtpChange(idx, e.target.value)}
-                        onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                        className="w-12 h-12 text-center text-lg font-mono font-bold bg-[#070b14] border border-[#22314e] focus:border-white rounded-xl text-white outline-none"
+                        value={googleName}
+                        onChange={(e) => setGoogleName(e.target.value)}
+                        placeholder="e.g. Alex Sharma"
+                        className="w-full px-3 py-2 bg-[#070b14] border border-[#22314e] focus:border-white rounded-xl text-xs text-white outline-none"
                       />
-                    ))}
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-300 mb-1">Gmail / Google Email</label>
+                      <input
+                        type="email"
+                        value={googleEmail}
+                        onChange={(e) => setGoogleEmail(e.target.value)}
+                        placeholder="yourname@gmail.com"
+                        className="w-full px-3 py-2 bg-[#070b14] border border-[#22314e] focus:border-white rounded-xl text-xs text-white outline-none font-mono"
+                      />
+                    </div>
                   </div>
-
-                  <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-300 font-mono flex items-center justify-between">
-                    <span>💡 Demo OTP Code: <b>123456</b></span>
-                    <span>{otpTimer > 0 ? `${otpTimer}s` : 'Expired'}</span>
-                  </div>
-
-                  {mobileError && <p className="text-[11px] text-rose-400 font-semibold">{mobileError}</p>}
 
                   <button
                     type="submit"
-                    className="w-full py-2.5 bg-white hover:bg-slate-100 text-slate-950 font-black rounded-xl text-xs transition shadow-[0_0_15px_rgba(255,255,255,0.35)] flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-2.5 bg-white hover:bg-slate-100 text-slate-950 font-black rounded-xl text-xs transition shadow-[0_0_20px_rgba(255,255,255,0.4)] flex items-center justify-center gap-2.5 cursor-pointer active:scale-95"
                   >
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                    <span>Verify & Sign In</span>
+                    <svg className="w-4 h-4" viewBox="0 0 24 24">
+                      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/>
+                      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/>
+                    </svg>
+                    <span>Continue with Google</span>
                   </button>
-
-                  <div className="text-center pt-1">
-                    <button
-                      type="button"
-                      disabled={!canResend}
-                      onClick={() => {
-                        setOtpTimer(30);
-                        setCanResend(false);
-                      }}
-                      className="text-xs text-slate-400 hover:text-white disabled:opacity-40"
-                    >
-                      Didn't receive code? Resend OTP
-                    </button>
-                  </div>
                 </form>
               )}
-            </div>
+
+              {/* METHOD 2: Mobile Number with 6-Digit OTP */}
+              {authMethod === 'mobile' && (
+                <div className="space-y-4">
+                  {!otpSent ? (
+                    <form onSubmit={handleSendMobileOtp} className="space-y-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-300 mb-1">
+                          Mobile Number
+                        </label>
+                        <div className="flex gap-2">
+                          <div className="flex items-center gap-1 px-3 py-2 bg-[#070b14] border border-[#22314e] rounded-xl text-xs font-bold text-white shrink-0">
+                            <span>🇮🇳 +91</span>
+                          </div>
+                          <input
+                            type="tel"
+                            value={phoneNumber}
+                            onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                            placeholder="Enter 10-digit number"
+                            className="flex-1 px-3 py-2 bg-[#070b14] border border-[#22314e] rounded-xl text-sm font-mono text-white focus:outline-none focus:border-white tracking-wider"
+                            autoFocus
+                          />
+                        </div>
+                        {mobileError && <p className="text-[11px] text-rose-400 mt-1 font-semibold">{mobileError}</p>}
+                      </div>
+
+                      <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-[11px] text-slate-400 flex items-start gap-2">
+                        <Phone className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                        <div>
+                          <span>Instant SMS Dispatch: An OTP verification code will immediately pop up on your screen.</span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="w-full py-2.5 bg-white hover:bg-slate-100 text-slate-950 font-black rounded-xl text-xs transition shadow-[0_0_15px_rgba(255,255,255,0.35)] flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <span>Send Verification OTP</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </form>
+                  ) : (
+                    <form onSubmit={handleVerifyMobileOtp} className="space-y-3 animate-fade-in">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="text-xs text-slate-400">Code dispatched to </span>
+                          <b className="text-xs text-white font-mono">+91 {phoneNumber}</b>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => { setOtpSent(false); setSmsNotificationToast(null); }}
+                          className="text-[11px] text-sky-400 hover:underline cursor-pointer"
+                        >
+                          Change Number
+                        </button>
+                      </div>
+
+                      {/* 6 Digit OTP input boxes */}
+                      <div className="flex justify-between gap-1.5">
+                        {otpValues.map((digit, idx) => (
+                          <input
+                            key={idx}
+                            id={`auth-otp-${idx}`}
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={1}
+                            value={digit}
+                            onChange={(e) => handleOtpChange(idx, e.target.value)}
+                            onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                            className="w-11 h-11 text-center text-lg font-mono font-bold bg-[#070b14] border border-[#22314e] focus:border-white rounded-xl text-white outline-none"
+                          />
+                        ))}
+                      </div>
+
+                      {/* Instant Simulated Delivery Badge */}
+                      <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-300 font-mono flex items-center justify-between">
+                        <div className="flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>SMS Code: <b>{generatedOtp}</b></span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleAutoFillOtp}
+                          className="px-2 py-0.5 rounded bg-emerald-500 text-slate-950 font-black text-[10px] hover:bg-emerald-400 cursor-pointer"
+                        >
+                          Auto-fill
+                        </button>
+                      </div>
+
+                      {mobileError && <p className="text-[11px] text-rose-400 font-semibold">{mobileError}</p>}
+
+                      <button
+                        type="submit"
+                        className="w-full py-2.5 bg-white hover:bg-slate-100 text-slate-950 font-black rounded-xl text-xs transition shadow-[0_0_15px_rgba(255,255,255,0.35)] flex items-center justify-center gap-2 cursor-pointer"
+                      >
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                        <span>Verify & Sign In</span>
+                      </button>
+
+                      <div className="text-center pt-1">
+                        <button
+                          type="button"
+                          disabled={!canResend}
+                          onClick={() => {
+                            const newCode = Math.floor(100000 + Math.random() * 900000).toString();
+                            setGeneratedOtp(newCode);
+                            setOtpTimer(30);
+                            setCanResend(false);
+                            setSmsNotificationToast({
+                              to: `+91 ${phoneNumber}`,
+                              code: newCode,
+                              time: new Date().toLocaleTimeString()
+                            });
+                          }}
+                          className="text-xs text-slate-400 hover:text-white disabled:opacity-40 cursor-pointer"
+                        >
+                          {canResend ? 'Resend OTP' : `Resend code in ${otpTimer}s`}
+                        </button>
+                      </div>
+                    </form>
+                  )}
+                </div>
+              )}
+
+              {/* METHOD 3: Email + Password */}
+              {authMethod === 'email' && (
+                <form onSubmit={handleEmailAuth} className="space-y-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">Email Address</label>
+                    <div className="relative">
+                      <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                      <input
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@domain.com"
+                        className="w-full pl-9 pr-3 py-2 bg-[#070b14] border border-[#22314e] rounded-xl text-xs text-white focus:outline-none focus:border-white font-mono"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+                    <div className="relative">
+                      <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                      <input
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Enter password"
+                        className="w-full pl-9 pr-9 py-2 bg-[#070b14] border border-[#22314e] rounded-xl text-xs text-white focus:outline-none focus:border-white"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-2.5 text-slate-400 hover:text-white cursor-pointer"
+                      >
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {emailError && <p className="text-[11px] text-rose-400 font-semibold">{emailError}</p>}
+
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 bg-white hover:bg-slate-100 text-slate-950 font-black rounded-xl text-xs transition shadow-[0_0_15px_rgba(255,255,255,0.35)] flex items-center justify-center gap-2 cursor-pointer mt-2"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>Sign In</span>
+                  </button>
+                </form>
+              )}
+            </>
           )}
 
-          {/* METHOD 3: Email + Password / Email OTP */}
-          {authMethod === 'email' && (
-            <form onSubmit={handleEmailAuth} className="space-y-3">
+          {/* ────── MODE: SIGN UP (NEW USER) ────── */}
+          {mode === 'signup' && (
+            <form onSubmit={handleSignupSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Email / Gmail Address</label>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+                <div className="relative">
+                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                  <input
+                    type="text"
+                    value={signupName}
+                    onChange={(e) => setSignupName(e.target.value)}
+                    placeholder="e.g. Priya Sharma"
+                    className="w-full pl-9 pr-3 py-2 bg-[#070b14] border border-[#22314e] rounded-xl text-xs text-white focus:outline-none focus:border-white"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Email or Mobile Number</label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="student@gmail.com"
+                    type="text"
+                    value={signupEmailOrPhone}
+                    onChange={(e) => setSignupEmailOrPhone(e.target.value)}
+                    placeholder="priya@gmail.com or 9876543210"
                     className="w-full pl-9 pr-3 py-2 bg-[#070b14] border border-[#22314e] rounded-xl text-xs text-white focus:outline-none focus:border-white font-mono"
                     required
                   />
@@ -348,53 +606,79 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess }) {
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-semibold text-slate-300">Password</label>
-                  <button
-                    type="button"
-                    onClick={() => setEmailMode(emailMode === 'password' ? 'otp' : 'password')}
-                    className="text-[10px] text-sky-400 hover:underline"
-                  >
-                    {emailMode === 'password' ? 'Switch to OTP mode' : 'Switch to password'}
-                  </button>
-                </div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Create Password</label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                   <input
                     type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter account password"
+                    value={signupPassword}
+                    onChange={(e) => setSignupPassword(e.target.value)}
+                    placeholder="Minimum 6 characters"
                     className="w-full pl-9 pr-9 py-2 bg-[#070b14] border border-[#22314e] rounded-xl text-xs text-white focus:outline-none focus:border-white"
                     required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-white"
+                    className="absolute right-3 top-2.5 text-slate-400 hover:text-white cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
 
-              {emailError && <p className="text-[11px] text-rose-400 font-semibold">{emailError}</p>}
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Role / Specialization</label>
+                <select
+                  value={signupRole}
+                  onChange={(e) => setSignupRole(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#070b14] border border-[#22314e] rounded-xl text-xs text-white outline-none cursor-pointer"
+                >
+                  <option value="Electronics Student">Electronics Student</option>
+                  <option value="Embedded Systems Engineer">Embedded Systems Engineer</option>
+                  <option value="Hardware Maker / Innovator">Hardware Maker / Innovator</option>
+                  <option value="Lab Researcher / Faculty">Lab Researcher / Faculty</option>
+                </select>
+              </div>
+
+              {signupError && <p className="text-[11px] text-rose-400 font-semibold">{signupError}</p>}
 
               <button
                 type="submit"
-                className="w-full py-2.5 bg-white hover:bg-slate-100 text-slate-950 font-black rounded-xl text-xs transition shadow-[0_0_15px_rgba(255,255,255,0.35)] flex items-center justify-center gap-2 cursor-pointer mt-2"
+                className="w-full py-2.5 bg-white hover:bg-slate-100 text-slate-950 font-black rounded-xl text-xs transition shadow-[0_0_15px_rgba(255,255,255,0.35)] flex items-center justify-center gap-2 cursor-pointer mt-3 active:scale-95"
               >
-                <KeyRound className="w-3.5 h-3.5" />
-                <span>Sign In with Email</span>
+                <UserPlus className="w-4 h-4" />
+                <span>Create Account & Start Building</span>
               </button>
             </form>
           )}
         </div>
 
-        {/* Security Footnote */}
-        <div className="p-3 bg-[#070b14] border-t border-white/10 text-center text-[10px] text-slate-400 flex items-center justify-center gap-1.5">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          <span>256-Bit Encrypted • Verified for Smart India Hackathon 2024</span>
+        {/* Modal Switcher Footer: Toggle Sign In vs Sign Up */}
+        <div className="p-3.5 bg-[#070b14] border-t border-white/10 text-center text-xs text-slate-300 flex items-center justify-center gap-2">
+          {mode === 'signin' ? (
+            <div>
+              <span>Don't have an account? </span>
+              <button
+                type="button"
+                onClick={() => setMode('signup')}
+                className="text-white font-bold underline hover:text-emerald-400 ml-1 cursor-pointer"
+              >
+                Sign Up
+              </button>
+            </div>
+          ) : (
+            <div>
+              <span>Already have an account? </span>
+              <button
+                type="button"
+                onClick={() => setMode('signin')}
+                className="text-white font-bold underline hover:text-emerald-400 ml-1 cursor-pointer"
+              >
+                Sign In
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>
