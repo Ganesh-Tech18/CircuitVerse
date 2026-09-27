@@ -10,7 +10,7 @@ export const INDIAN_LANGUAGES = {
     dict: {
       appName: 'CircuitVerse 3D',
       tagline: 'Cyber-Physical Open-World Electronics Lab',
-      schematicView: 'Proteus 2D Schematic',
+      schematicView: '2D Circuit Schematic',
       virtualWorldView: 'Virtual World 3D',
       hybridSplitView: 'Hybrid Split View',
       solveForIndia: 'Solve for India Kits',

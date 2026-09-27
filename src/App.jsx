@@ -6,14 +6,14 @@ import EnvironmentFloatingHUD from './components/EnvironmentFloatingHUD';
 import BottomToolbar from './components/BottomToolbar';
 import PrintWiringGuideModal from './components/PrintWiringGuideModal';
 import CollaborationModal from './components/CollaborationModal';
+import WaveformMonitorModal from './components/WaveformMonitorModal';
 import { generateProceduralTabletopSnapshot } from './utils/tabletopSnapshotGenerator';
 import { EnvironmentSimulation } from './engine/EnvironmentSimulation';
 import { 
   GraduationCap, Home, Sprout, Factory, Navigation, 
   MousePointer, Cpu, Radio, Cog, Gauge, Activity, SunMedium, Code, 
-  Layers, Box, Sun, Cloud, MapPin, Zap, Settings, Printer, Users 
+  Layers, Box, Sun, Cloud, MapPin, Zap, Settings, Printer, Users, ChevronDown, Sparkles 
 } from 'lucide-react';
-import { INDIAN_LANGUAGES, getTranslation } from './utils/indianLanguages';
 import IndianCostEstimatorModal from './components/IndianCostEstimatorModal';
 import SolveForIndiaModal from './components/SolveForIndiaModal';
 
@@ -25,8 +25,8 @@ const DEFAULT_PLACED_COMPONENTS = [
     label: 'Solar PV Panel (10W)',
     category: 'Power',
     pins: [
-      { id: 'pos', name: 'V+', x: 0, y: 25 },
-      { id: 'neg', name: 'V-', x: 100, y: 25 }
+      { id: 'pos', name: 'V+', x: 0, y: 24 },
+      { id: 'neg', name: 'V-', x: 100, y: 24 }
     ],
     x: 50,
     y: 90,
@@ -38,10 +38,10 @@ const DEFAULT_PLACED_COMPONENTS = [
     label: 'MPPT Charge Controller',
     category: 'Power',
     pins: [
-      { id: 'pv_pos', name: 'PV+', x: 0, y: 15 },
-      { id: 'pv_neg', name: 'PV-', x: 0, y: 45 },
-      { id: 'out_pos', name: 'BAT+', x: 120, y: 15 },
-      { id: 'out_neg', name: 'BAT-', x: 120, y: 45 }
+      { id: 'pv_pos', name: 'PV+', x: 0, y: 16 },
+      { id: 'pv_neg', name: 'PV-', x: 0, y: 34 },
+      { id: 'out_pos', name: 'BAT+', x: 100, y: 16 },
+      { id: 'out_neg', name: 'BAT-', x: 100, y: 34 }
     ],
     x: 230,
     y: 90,
@@ -53,8 +53,8 @@ const DEFAULT_PLACED_COMPONENTS = [
     label: 'LED (Green)',
     category: 'Semiconductors',
     pins: [
-      { id: 'anode', name: 'A (+)', x: 0, y: 20 },
-      { id: 'cathode', name: 'K (-)', x: 60, y: 20 }
+      { id: 'anode', name: 'A (+)', x: 0, y: 24 },
+      { id: 'cathode', name: 'K (-)', x: 100, y: 24 }
     ],
     x: 420,
     y: 100,
@@ -66,8 +66,8 @@ const DEFAULT_PLACED_COMPONENTS = [
     label: 'Digital Multimeter',
     category: 'Instruments',
     pins: [
-      { id: 'red', name: 'V/Ω (Red)', x: 20, y: 65 },
-      { id: 'com', name: 'COM (Blk)', x: 70, y: 65 }
+      { id: 'red', name: 'V/Ω (Red)', x: 25, y: 48 },
+      { id: 'com', name: 'COM (Blk)', x: 75, y: 48 }
     ],
     x: 550,
     y: 70,
@@ -135,6 +135,9 @@ export default function App() {
   const [currentLang, setCurrentLang] = useState('en');
   const [isIndiaKitsOpen, setIsIndiaKitsOpen] = useState(false);
   const [isCostEstimatorOpen, setIsCostEstimatorOpen] = useState(false);
+  const [isWaveformOpen, setIsWaveformOpen] = useState(false);
+  const [isEnvDropdownOpen, setIsEnvDropdownOpen] = useState(false);
+  const [isMoreFeaturesOpen, setIsMoreFeaturesOpen] = useState(false);
 
   const handleLoadIndianKit = (kit) => {
     if (!kit) return;
@@ -307,130 +310,213 @@ export default function App() {
     }
   ];
 
+  const SCENE_OPTIONS = [
+    { id: 'classroom', label: 'Classroom', icon: GraduationCap, desc: 'Physics & EE Laboratory' },
+    { id: 'house', label: 'House', icon: Home, desc: 'Home Automation & IoT' },
+    { id: 'farm', label: 'Farm', icon: Sprout, desc: 'Agri-Tech & Solar Pumps' },
+    { id: 'factory', label: 'Factory', icon: Factory, desc: 'Industrial Automation' },
+    { id: 'road', label: 'Road', icon: Navigation, desc: 'EV & Smart Infrastructure' },
+  ];
+  const currentSceneObj = SCENE_OPTIONS.find((s) => s.id === activeScene) || SCENE_OPTIONS[0];
+  const CurrentSceneIcon = currentSceneObj.icon;
+
   return (
     <div className="w-full h-full min-h-screen max-w-[100vw] overflow-x-hidden overflow-y-hidden print:overflow-visible print:h-auto print:min-h-0 print:block print:bg-white print:text-black bg-[#070b14] text-slate-100 flex flex-col font-sans select-none">
       {/* ── Top Navbar (Hidden in Print, Fits 100% on Screen without overflowing) ── */}
-      <header className="h-12 w-full max-w-[100vw] shrink-0 bg-[#0b101d] border-b border-[#1a253c] px-2.5 flex items-center justify-between text-xs overflow-x-hidden z-40 print:hidden gap-1.5">
+      <header className="h-12 w-full max-w-[100vw] shrink-0 bg-[#0b101d] border-b border-[#1a253c] px-3 flex items-center justify-between text-xs overflow-visible relative z-40 print:hidden gap-2">
         {/* Brand */}
         <div className="flex items-center gap-2 shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400 font-bold text-sm shadow-[0_0_10px_rgba(249,115,22,0.3)]">
+          <div className="w-7 h-7 rounded-lg bg-white/10 border border-white/40 flex items-center justify-center text-white font-bold text-sm shadow-[0_0_12px_rgba(255,255,255,0.3)]">
             ⚡
           </div>
           <span className="font-extrabold text-xs sm:text-sm text-white tracking-tight whitespace-nowrap">
-            Open-World <span className="text-orange-400">Electronics Lab</span>
+            Open-World <span className="text-white/80">Electronics Lab</span>
           </span>
         </div>
 
-        {/* Location Selectors (Classroom, House, Farm, Factory, Road - visible on wide screens) */}
-        <div className="hidden 2xl:flex items-center gap-1 bg-[#070b14] p-0.5 rounded-lg border border-[#1a253c] shrink-0">
-          {[
-            { id: 'classroom', label: 'Classroom', icon: GraduationCap },
-            { id: 'house', label: 'House', icon: Home },
-            { id: 'farm', label: 'Farm', icon: Sprout },
-            { id: 'factory', label: 'Factory', icon: Factory },
-            { id: 'road', label: 'Road', icon: Navigation },
-          ].map((loc) => {
-            const Icon = loc.icon;
-            const isActive = activeScene === loc.id;
-            return (
-              <button
-                key={loc.id}
-                onClick={() => { setActiveScene(loc.id); setActiveMode('world3d'); }}
-                className={`flex items-center gap-1 px-2 py-1 rounded text-xs transition ${
-                  isActive ? 'bg-[#1a253c] text-orange-400 font-semibold' : 'text-slate-400 hover:text-slate-200'
-                }`}
+        {/* Center Cluster: Environment Dropdown + Mode Switcher + More Features Dropdown */}
+        <div className="flex items-center gap-2 overflow-visible">
+          {/* Select Environment Dropdown */}
+          <div className="relative">
+            <button
+              onClick={() => {
+                setIsEnvDropdownOpen(!isEnvDropdownOpen);
+                setIsMoreFeaturesOpen(false);
+              }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#070b14] hover:bg-[#131c31] border border-white/20 hover:border-white/40 text-slate-200 text-xs font-semibold transition active:scale-95 shadow-sm"
+              title="Select Simulation Environment"
+            >
+              <CurrentSceneIcon className="w-3.5 h-3.5 text-white" />
+              <span>{currentSceneObj.label}</span>
+              <ChevronDown className="w-3 h-3 text-slate-400" />
+            </button>
+
+            {isEnvDropdownOpen && (
+              <div 
+                className="absolute left-0 top-full mt-1.5 w-52 bg-[#0b101d] border border-white/25 rounded-xl shadow-[0_12px_30px_rgba(0,0,0,0.85)] py-1.5 z-50 text-left font-sans backdrop-blur-md animate-fade-in"
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{loc.label}</span>
-              </button>
-            );
-          })}
+                <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-[#1a253c]">
+                  Select Environment
+                </div>
+                {SCENE_OPTIONS.map((loc) => {
+                  const Icon = loc.icon;
+                  const isCur = activeScene === loc.id;
+                  return (
+                    <button
+                      key={loc.id}
+                      onClick={() => {
+                        setActiveScene(loc.id);
+                        setActiveMode('world3d');
+                        setIsEnvDropdownOpen(false);
+                      }}
+                      className={`w-full px-3 py-2 flex items-center justify-between text-left transition ${
+                        isCur ? 'bg-white/10 text-white font-bold' : 'text-slate-300 hover:bg-[#131c31] hover:text-white'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Icon className={`w-3.5 h-3.5 ${isCur ? 'text-white' : 'text-slate-400'}`} />
+                        <div>
+                          <div className="text-xs">{loc.label}</div>
+                          <div className="text-[9px] text-slate-500 font-normal">{loc.desc}</div>
+                        </div>
+                      </div>
+                      {isCur && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Mode Switcher Tabs (2D Circuit Schematic / Virtual World 3D) - Pure White Theme */}
+          <div className="flex items-center bg-[#070b14] p-0.5 rounded-lg border border-white/20 text-xs font-semibold gap-0.5 shrink-0">
+            <button
+              onClick={() => { setActiveMode('proteus'); setActiveTool('select'); }}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded transition ${
+                activeMode === 'proteus'
+                  ? 'bg-white text-slate-950 font-bold shadow-[0_0_12px_rgba(255,255,255,0.4)]'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span className="whitespace-nowrap">2D Circuit Schematic</span>
+            </button>
+            <button
+              onClick={() => { setActiveMode('world3d'); setActiveTool('environment'); }}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded transition ${
+                activeMode === 'world3d'
+                  ? 'bg-emerald-500 text-slate-950 font-bold shadow-[0_0_12px_rgba(16,185,129,0.4)]'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Box className="w-3.5 h-3.5" />
+              <span className="whitespace-nowrap">Virtual World 3D</span>
+            </button>
+          </div>
+
+          {/* More Features Dropdown Button (Hardware Cost, Solve for India, Team Collab, Print) */}
+          <div className="relative">
+            <button
+              onClick={() => {
+                setIsMoreFeaturesOpen(!isMoreFeaturesOpen);
+                setIsEnvDropdownOpen(false);
+              }}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#070b14] hover:bg-[#131c31] border border-white/20 hover:border-white/40 text-slate-200 text-xs font-semibold transition active:scale-95 shadow-sm"
+              title="More Engineering Features"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-white" />
+              <span>More Features</span>
+              <ChevronDown className="w-3 h-3 text-slate-400" />
+            </button>
+
+            {isMoreFeaturesOpen && (
+              <div 
+                className="absolute left-0 top-full mt-1.5 w-64 bg-[#0b101d] border border-white/25 rounded-xl shadow-[0_12px_30px_rgba(0,0,0,0.85)] py-1.5 z-50 text-left font-sans backdrop-blur-md animate-fade-in"
+              >
+                <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-[#1a253c]">
+                  Engineering & Innovation Tools
+                </div>
+                
+                {/* Hardware Cost Quotation */}
+                <button
+                  onClick={() => {
+                    setIsMoreFeaturesOpen(false);
+                    setIsCostEstimatorOpen(true);
+                  }}
+                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition"
+                >
+                  <span className="text-emerald-400 font-bold font-mono text-sm shrink-0">₹</span>
+                  <div>
+                    <div className="text-xs font-semibold">Hardware Cost Estimator</div>
+                    <div className="text-[10px] text-slate-400">Bill of Materials & Indian component rates</div>
+                  </div>
+                </button>
+
+                {/* Solve for India Kits */}
+                <button
+                  onClick={() => {
+                    setIsMoreFeaturesOpen(false);
+                    setIsIndiaKitsOpen(true);
+                  }}
+                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c]"
+                >
+                  <span className="text-base shrink-0">🇮🇳</span>
+                  <div>
+                    <div className="text-xs font-semibold">Solve for India Kits</div>
+                    <div className="text-[10px] text-slate-400">Solar pumps, EV telemetry & smart village IoT</div>
+                  </div>
+                </button>
+
+                {/* Team Collab */}
+                <button
+                  onClick={() => {
+                    setIsMoreFeaturesOpen(false);
+                    setIsCollabModalOpen(true);
+                  }}
+                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c]"
+                >
+                  <Users className="w-4 h-4 text-sky-400 shrink-0" />
+                  <div>
+                    <div className="text-xs font-semibold">Team Collaboration</div>
+                    <div className="text-[10px] text-slate-400">
+                      {isCollabActive ? `Active Room: ${roomCode}` : 'Invite peers with room link'}
+                    </div>
+                  </div>
+                </button>
+
+                {/* Print Manual */}
+                <button
+                  onClick={() => {
+                    setIsMoreFeaturesOpen(false);
+                    setPrintModalMode('2d');
+                    setIsPrintModalOpen(true);
+                  }}
+                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c]"
+                >
+                  <Printer className="w-4 h-4 text-white shrink-0" />
+                  <div>
+                    <div className="text-xs font-semibold">Print & Blueprint Manual</div>
+                    <div className="text-[10px] text-slate-400">CAD schematic, parts list & viva guide</div>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Mode Switcher Tabs (2D Proteus / Virtual World) */}
-        <div className="flex items-center bg-[#070b14] p-0.5 rounded-lg border border-orange-500/30 text-xs font-semibold gap-0.5 shrink-0">
+        {/* Right Action: Real-Time Detailed Waveform Monitor Button */}
+        <div className="flex items-center gap-2 shrink-0">
           <button
-            onClick={() => { setActiveMode('proteus'); setActiveTool('select'); }}
-            className={`flex items-center gap-1 px-2 py-1 rounded transition ${
-              activeMode === 'proteus'
-                ? 'bg-orange-600 text-white font-bold shadow-[0_0_12px_rgba(234,88,12,0.4)]'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
+            onClick={() => setIsWaveformOpen(true)}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/30 font-bold text-xs transition shadow-[0_0_15px_rgba(255,255,255,0.15)] group active:scale-95 cursor-pointer"
+            title="Open Detailed Real-Time Waveform & Oscilloscope Analysis"
           >
-            <Layers className="w-3 h-3" />
-            <span className="whitespace-nowrap">{getTranslation(currentLang, 'schematicView')}</span>
+            <Activity className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+            <span className="font-semibold text-xs tracking-wide">Waveform Monitor</span>
+            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[11px] border border-emerald-500/30">
+              {voltage.toFixed(2)} V
+            </span>
           </button>
-          <button
-            onClick={() => { setActiveMode('world3d'); setActiveTool('environment'); }}
-            className={`flex items-center gap-1 px-2 py-1 rounded transition ${
-              activeMode === 'world3d'
-                ? 'bg-emerald-600 text-white font-bold shadow-[0_0_12px_rgba(16,185,129,0.4)]'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            <Box className="w-3 h-3" />
-            <span className="whitespace-nowrap">{getTranslation(currentLang, 'virtualWorldView')}</span>
-          </button>
-        </div>
-
-        {/* Solve for India Practical Problem Kits Button */}
-        <button
-          onClick={() => setIsIndiaKitsOpen(true)}
-          className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-gradient-to-r from-orange-500/20 via-white/10 to-emerald-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/20 transition shadow shrink-0 whitespace-nowrap"
-          title="Practical Cyber-Physical Experiments for Indian Engineering"
-        >
-          <span>🇮🇳</span>
-          <span className="hidden md:inline">{getTranslation(currentLang, 'solveForIndia')}</span>
-        </button>
-
-        {/* Indian Hardware Cost Estimator Button */}
-        <button
-          onClick={() => setIsCostEstimatorOpen(true)}
-          className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition shadow shrink-0 whitespace-nowrap"
-          title="Indian Hardware Cost Quotation"
-        >
-          <span>{getTranslation(currentLang, 'hardwareCost')}</span>
-        </button>
-
-        {/* Regional Indian Language Switcher Dropdown */}
-        <div className="flex items-center shrink-0">
-          <select
-            value={currentLang}
-            onChange={(e) => setCurrentLang(e.target.value)}
-            className="bg-[#070b14] border border-[#1a253c] hover:border-amber-500/40 text-slate-200 text-xs rounded-lg px-1.5 py-1 outline-none cursor-pointer font-medium"
-            title="Switch Language"
-          >
-            {Object.values(INDIAN_LANGUAGES).map((l) => (
-              <option key={l.code} value={l.code} className="bg-slate-900 text-white">
-                {l.flag} {l.nativeName}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Multiplayer Collaborative Session Button */}
-        <button
-          onClick={() => setIsCollabModalOpen(true)}
-          className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition shadow shrink-0 whitespace-nowrap ${
-            isCollabActive
-              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.3)]'
-              : 'bg-orange-500/15 text-orange-400 border border-orange-500/30 hover:bg-orange-500/25'
-          }`}
-          title="Invite peers and collaborate on this circuit simultaneously"
-        >
-          <Users className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">{isCollabActive ? `Room: ${roomCode}` : 'Team Collab'}</span>
-          {isCollabActive && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />}
-        </button>
-
-        {/* Environmental Metadata Status */}
-        <div className="flex items-center gap-2 text-[11px] font-mono text-slate-300 shrink-0">
-          <span className="hidden xl:flex items-center gap-1 text-slate-300">
-            <Cloud className="w-3 h-3" /> {temperature}°C
-          </span>
-          <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold font-mono">
-            <Zap className="w-3 h-3 text-amber-400" /> {voltage.toFixed(2)} V
-          </span>
         </div>
       </header>
 
@@ -449,8 +535,8 @@ export default function App() {
                 title={tool.label}
                 className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 transition ${
                   isToolActive
-                    ? 'bg-orange-500/20 text-orange-400 border border-orange-500/40 shadow-[0_0_10px_rgba(249,115,22,0.3)]'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-[#131c31]'
+                    ? 'bg-white/20 text-white border border-white/50 shadow-[0_0_12px_rgba(255,255,255,0.25)]'
+                    : 'text-slate-400 hover:text-white hover:bg-[#131c31]'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -584,6 +670,15 @@ export default function App() {
         onClose={() => setIsIndiaKitsOpen(false)}
         onLoadKit={handleLoadIndianKit}
         currentLang={currentLang}
+      />
+
+      {/* Real-time Detailed Waveform Scope Monitor Modal */}
+      <WaveformMonitorModal
+        isOpen={isWaveformOpen}
+        onClose={() => setIsWaveformOpen(false)}
+        voltage={voltage}
+        current={current}
+        isRunning={isRunning}
       />
     </div>
   );

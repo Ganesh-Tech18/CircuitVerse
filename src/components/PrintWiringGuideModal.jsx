@@ -653,7 +653,7 @@ export default function PrintWiringGuideModal({
                       <g transform={`translate(${minX + svgViewWidth - 165}, ${minY + svgViewHeight - 34})`}>
                         <rect width="160" height="30" fill="#0f172a" stroke="#334155" strokeWidth="1" rx="2" className="print:fill-white print:stroke-black" />
                         <text x="6" y="11" fill="#38bdf8" fontSize="7.5" fontWeight="bold" fontFamily="monospace" className="print:fill-black">
-                          CAD: PROTEUS ISIS 2D LAYER
+                          CAD: CIRCUIT BLUEPRINT 2D LAYER
                         </text>
                         <text x="6" y="22" fill="#94a3b8" fontSize="6.5" fontFamily="monospace" className="print:fill-black">
                           SHEET: 01/01 • STATUS: VERIFIED
