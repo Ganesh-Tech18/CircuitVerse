@@ -660,11 +660,15 @@ export default function ThreeCharacterWorld({
       lastTime = time;
 
       // Update Player Physics Movement
-      physicsRef.current.update(dt, keys.current, cameraRotation.current);
-
-      // Synchronize Camera with Player Position
-      if (camera) {
-        physicsRef.current.updateCamera(camera, cameraRotation.current);
+      try {
+        if (physicsRef.current) {
+          physicsRef.current.updatePlayer(dt, keys.current, cameraRotation.current);
+          if (camera) {
+            physicsRef.current.updateCamera(camera, cameraRotation.current);
+          }
+        }
+      } catch (err) {
+        console.warn('Physics loop error:', err);
       }
 
       // Check Proximity to 3D Tabletop Components

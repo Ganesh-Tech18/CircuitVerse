@@ -30,6 +30,13 @@ export class PhysicsEngine {
   }
 
   /**
+   * Update kinematic player physics with delta time (alias for updatePlayer)
+   */
+  update(dt, keys, rotation) {
+    return this.updatePlayer(dt, keys, rotation);
+  }
+
+  /**
    * Update kinematic player physics with delta time
    */
   updatePlayer(dt, keys, rotation) {
