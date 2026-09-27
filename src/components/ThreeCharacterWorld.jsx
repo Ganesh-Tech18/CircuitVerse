@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { 
   Eye, Move, Sparkles, X, CheckCircle, Info, Zap, Moon, Sun, 
   CloudRain, Gauge, Activity, Camera, Sliders, Shield, RefreshCw, Cpu,
-  Plus, Cable, SunMedium, AlertTriangle, Trash2, Check, Layers, RotateCw
+  Plus, Cable, SunMedium, AlertTriangle, Trash2, Check, Layers, RotateCw,
+  FolderOpen, Play, CheckCheck, SlidersHorizontal
 } from 'lucide-react';
 import { RealisticLighting } from '../engine/RealisticLighting';
 import { PhysicsEngine } from '../engine/PhysicsEngine';
@@ -13,6 +14,8 @@ import { createWoodMaterial, createMetalMaterial } from '../engine/PBRMaterials'
 import { generateProceduralTabletopSnapshot } from '../utils/tabletopSnapshotGenerator';
 import CircuitoComponentPicker from './CircuitoComponentPicker';
 import { HumanHandRig } from '../engine/HumanHandRig';
+import { buildDetailed3DComponent } from '../engine/Detailed3DComponents';
+import { SAMPLE_CIRCUITS } from '../engine/SampleCircuits';
 
 // Component presets available for 1-click addition directly inside the 3D World
 const COMPONENT_3D_CATALOG = [
@@ -138,8 +141,8 @@ export function get3DComponentPins(comp, pos3D) {
     pins.push({ id: 'out_pos', name: 'BAT+', pos: new THREE.Vector3(pos3D.x + 0.04, pos3D.y + 0.08, pos3D.z + 0.12), color: 0xef4444 });
     pins.push({ id: 'out_neg', name: 'BAT-', pos: new THREE.Vector3(pos3D.x + 0.11, pos3D.y + 0.08, pos3D.z + 0.12), color: 0x22c55e });
   } else if (comp.type === 'led') {
-    pins.push({ id: 'anode', name: 'A (+)', pos: new THREE.Vector3(pos3D.x - 0.035, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
-    pins.push({ id: 'cathode', name: 'K (-)', pos: new THREE.Vector3(pos3D.x + 0.035, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
+    pins.push({ id: 'anode', name: 'A (+)', pos: new THREE.Vector3(pos3D.x - 0.025, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
+    pins.push({ id: 'cathode', name: 'K (-)', pos: new THREE.Vector3(pos3D.x + 0.025, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
   } else if (comp.type === 'resistor') {
     pins.push({ id: '1', name: '1', pos: new THREE.Vector3(pos3D.x - 0.055, pos3D.y + 0.03, pos3D.z), color: 0x38bdf8 });
     pins.push({ id: '2', name: '2', pos: new THREE.Vector3(pos3D.x + 0.055, pos3D.y + 0.03, pos3D.z), color: 0x38bdf8 });
@@ -147,8 +150,33 @@ export function get3DComponentPins(comp, pos3D) {
     pins.push({ id: 'pos', name: 'BAT+', pos: new THREE.Vector3(pos3D.x - 0.07, pos3D.y + 0.07, pos3D.z), color: 0xef4444 });
     pins.push({ id: 'neg', name: 'BAT-', pos: new THREE.Vector3(pos3D.x + 0.07, pos3D.y + 0.07, pos3D.z), color: 0x22c55e });
   } else if (comp.type === 'multimeter') {
-    pins.push({ id: 'red', name: 'V/Ω (Red)', pos: new THREE.Vector3(pos3D.x - 0.05, pos3D.y + 0.05, pos3D.z + 0.14), color: 0xef4444 });
-    pins.push({ id: 'com', name: 'COM (Blk)', pos: new THREE.Vector3(pos3D.x + 0.05, pos3D.y + 0.05, pos3D.z + 0.14), color: 0x0f172a });
+    pins.push({ id: 'red', name: 'V/Ω (Red)', pos: new THREE.Vector3(pos3D.x - 0.06, pos3D.y + 0.12, pos3D.z + 0.16), color: 0xef4444 });
+    pins.push({ id: 'com', name: 'COM (Blk)', pos: new THREE.Vector3(pos3D.x + 0.06, pos3D.y + 0.12, pos3D.z + 0.16), color: 0x09090b });
+  } else if (comp.type === 'servo_motor') {
+    pins.push({ id: 'vcc', name: '5V', pos: new THREE.Vector3(pos3D.x - 0.08, pos3D.y + 0.06, pos3D.z), color: 0xef4444 });
+    pins.push({ id: 'gnd', name: 'GND', pos: new THREE.Vector3(pos3D.x - 0.08, pos3D.y + 0.04, pos3D.z), color: 0x78350f });
+    pins.push({ id: 'pwm', name: 'SIG', pos: new THREE.Vector3(pos3D.x - 0.08, pos3D.y + 0.08, pos3D.z), color: 0xf97316 });
+  } else if (comp.type === 'dc_motor') {
+    pins.push({ id: 'm1', name: 'M+', pos: new THREE.Vector3(pos3D.x - 0.20, pos3D.y + 0.08, pos3D.z - 0.04), color: 0xef4444 });
+    pins.push({ id: 'm2', name: 'M-', pos: new THREE.Vector3(pos3D.x - 0.20, pos3D.y + 0.08, pos3D.z + 0.04), color: 0x22c55e });
+  } else if (comp.type === 'buzzer') {
+    pins.push({ id: 'pos', name: '+', pos: new THREE.Vector3(pos3D.x - 0.03, pos3D.y + 0.08, pos3D.z), color: 0xef4444 });
+    pins.push({ id: 'neg', name: '-', pos: new THREE.Vector3(pos3D.x + 0.03, pos3D.y + 0.08, pos3D.z), color: 0x22c55e });
+  } else if (comp.type === 'relay_module') {
+    pins.push({ id: 'vcc', name: 'VCC', pos: new THREE.Vector3(pos3D.x - 0.06, pos3D.y + 0.03, pos3D.z - 0.08), color: 0xef4444 });
+    pins.push({ id: 'gnd', name: 'GND', pos: new THREE.Vector3(pos3D.x - 0.02, pos3D.y + 0.03, pos3D.z - 0.08), color: 0x09090b });
+    pins.push({ id: 'in', name: 'IN', pos: new THREE.Vector3(pos3D.x + 0.04, pos3D.y + 0.03, pos3D.z - 0.08), color: 0x38bdf8 });
+    pins.push({ id: 'no', name: 'NO', pos: new THREE.Vector3(pos3D.x - 0.05, pos3D.y + 0.12, pos3D.z + 0.12), color: 0xf59e0b });
+    pins.push({ id: 'com', name: 'COM', pos: new THREE.Vector3(pos3D.x, pos3D.y + 0.12, pos3D.z + 0.12), color: 0xf59e0b });
+  } else if (comp.type === 'ultrasonic') {
+    pins.push({ id: 'vcc', name: 'VCC', pos: new THREE.Vector3(pos3D.x - 0.06, pos3D.y + 0.01, pos3D.z), color: 0xef4444 });
+    pins.push({ id: 'trig', name: 'TRIG', pos: new THREE.Vector3(pos3D.x - 0.02, pos3D.y + 0.01, pos3D.z), color: 0xf59e0b });
+    pins.push({ id: 'echo', name: 'ECHO', pos: new THREE.Vector3(pos3D.x + 0.02, pos3D.y + 0.01, pos3D.z), color: 0x38bdf8 });
+    pins.push({ id: 'gnd', name: 'GND', pos: new THREE.Vector3(pos3D.x + 0.06, pos3D.y + 0.01, pos3D.z), color: 0x09090b });
+  } else if (comp.type === 'dht11') {
+    pins.push({ id: 'vcc', name: 'VCC', pos: new THREE.Vector3(pos3D.x - 0.04, pos3D.y + 0.01, pos3D.z), color: 0xef4444 });
+    pins.push({ id: 'data', name: 'DATA', pos: new THREE.Vector3(pos3D.x, pos3D.y + 0.01, pos3D.z), color: 0x38bdf8 });
+    pins.push({ id: 'gnd', name: 'GND', pos: new THREE.Vector3(pos3D.x + 0.04, pos3D.y + 0.01, pos3D.z), color: 0x09090b });
   } else if (comp.type === 'l298n_driver') {
     pins.push({ id: 'vcc12', name: '12V', pos: new THREE.Vector3(pos3D.x - 0.10, pos3D.y + 0.04, pos3D.z - 0.08), color: 0xef4444 });
     pins.push({ id: 'gnd', name: 'GND', pos: new THREE.Vector3(pos3D.x - 0.10, pos3D.y + 0.04, pos3D.z - 0.03), color: 0x22c55e });
@@ -176,6 +204,11 @@ export function get3DComponentPins(comp, pos3D) {
     pins.push({ id: 'gnd1', name: 'GND', pos: new THREE.Vector3(pos3D.x - 0.10, pos3D.y + 0.04, pos3D.z + 0.03), color: 0x22c55e });
     pins.push({ id: '5v', name: '5V', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.04, pos3D.z - 0.03), color: 0xef4444 });
     pins.push({ id: 'a0', name: 'A0', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.04, pos3D.z + 0.03), color: 0x38bdf8 });
+    pins.push({ id: 'd13', name: 'D13', pos: new THREE.Vector3(pos3D.x + 0.14, pos3D.y + 0.05, pos3D.z - 0.15), color: 0x22c55e });
+    pins.push({ id: 'd9', name: 'D9', pos: new THREE.Vector3(pos3D.x + 0.08, pos3D.y + 0.05, pos3D.z - 0.15), color: 0x38bdf8 });
+    pins.push({ id: 'd8', name: 'D8', pos: new THREE.Vector3(pos3D.x + 0.04, pos3D.y + 0.05, pos3D.z - 0.15), color: 0x38bdf8 });
+    pins.push({ id: 'd4', name: 'D4', pos: new THREE.Vector3(pos3D.x - 0.04, pos3D.y + 0.05, pos3D.z - 0.15), color: 0x38bdf8 });
+    pins.push({ id: 'gnd', name: 'GND', pos: new THREE.Vector3(pos3D.x - 0.14, pos3D.y + 0.05, pos3D.z + 0.15), color: 0x09090b });
   } else {
     pins.push({ id: '1', name: 'T1', pos: new THREE.Vector3(pos3D.x - 0.05, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
     pins.push({ id: '2', name: 'T2', pos: new THREE.Vector3(pos3D.x + 0.05, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
@@ -252,6 +285,35 @@ export default function ThreeCharacterWorld({
   const [breadboardOffset, setBreadboardOffset] = useState({ x: 0.0, z: 0.35, rot: 0 });
   const breadboardOffsetRef = useRef(breadboardOffset);
   useEffect(() => { breadboardOffsetRef.current = breadboardOffset; }, [breadboardOffset]);
+
+  // Live Component Drag & Placement Mode
+  const [pendingPlacementPart, setPendingPlacementPart] = useState(null);
+  const pendingPlacementPartRef = useRef(null);
+  useEffect(() => { pendingPlacementPartRef.current = pendingPlacementPart; }, [pendingPlacementPart]);
+  const placementGhostRef = useRef(null);
+
+  // First-Person Technician Hands Visibility Toggle
+  const [isTechnicianHandsVisible, setIsTechnicianHandsVisible] = useState(true);
+  useEffect(() => {
+    if (handRigRef.current) {
+      handRigRef.current.isEnabled = isTechnicianHandsVisible;
+      handRigRef.current.root.visible = isTechnicianHandsVisible;
+    }
+  }, [isTechnicianHandsVisible]);
+
+  // Sample Circuits Menu Toggle & Handler
+  const [showSampleMenu, setShowSampleMenu] = useState(false);
+  const handleLoadSampleCircuit = (circuit) => {
+    if (setPlacedComponents) {
+      setPlacedComponents(circuit.components);
+    }
+    if (setWires) {
+      setWires(circuit.wires);
+    }
+    setShowSampleMenu(false);
+    setWiringMessage(`Loaded "${circuit.name}" with full pre-routed wiring!`);
+    setTimeout(() => setWiringMessage(''), 3500);
+  };
 
   // Articulated 3D Human Hand Rig & Table Group Refs
   const handRigRef = useRef(null);
@@ -410,31 +472,13 @@ export default function ThreeCharacterWorld({
     }
   }, [activeWeather]);
 
-  // 1-Click Component Placement in 3D
+  // Interactive Drag & Place for new components chosen from library
   const handleAddPart3D = (catalogItem) => {
-    if (!setPlacedComponents) return;
-    const id = `${catalogItem.type}_${Date.now()}`;
-    const newComp = {
-      id,
-      type: catalogItem.type,
-      label: catalogItem.label,
-      category: catalogItem.category,
-      pins: catalogItem.pins,
-      x: 80 + (placedComponents.length % 5) * 55,
-      y: 80 + (placedComponents.length % 5) * 40,
-      rotation: 0,
-      val: catalogItem.val || ''
-    };
-    setPlacedComponents((prev) => [...prev, newComp]);
-
-    // Animate Human Technician Hand placing component onto the workbench!
-    if (handRigRef.current) {
-      const targetPos = new THREE.Vector3(tablePosRef.current.x, tablePosRef.current.y + 0.05, tablePosRef.current.z);
-      handRigRef.current.animateComponentPlace(targetPos);
-    }
-
-    setWiringMessage(`Placed "${catalogItem.label}" onto the 3D lab workbench!`);
-    setTimeout(() => setWiringMessage(''), 3000);
+    setPendingPlacementPart({
+      ...catalogItem,
+      rotation: 0
+    });
+    setWiringMessage(`Aim on table or breadboard & CLICK to place "${catalogItem.label}" • [R] to Rotate • [Esc] to Cancel`);
   };
 
   // Primary Three.js Engine Lifecycle
@@ -631,9 +675,24 @@ export default function ThreeCharacterWorld({
     tableGroup.add(pinsGroup);
     interactive3DPinsGroupRef.current = pinsGroup;
 
-    // 8b. Articulated 3D Human Technician Hand Rig
+    // 8b. Articulated 3D Human Technician Hand Rig (Truck-Sim style First-Person Arms)
     const handRig = new HumanHandRig(scene);
+    handRig.isEnabled = isTechnicianHandsVisible;
+    handRig.root.visible = isTechnicianHandsVisible;
     handRigRef.current = handRig;
+
+    // 8c. Holographic Ghost Preview for Live Drag & Place
+    const ghostGeo = new THREE.BoxGeometry(0.28, 0.05, 0.20);
+    const ghostMat = new THREE.MeshBasicMaterial({
+      color: 0x10b981,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.85
+    });
+    const ghostMesh = new THREE.Mesh(ghostGeo, ghostMat);
+    ghostMesh.visible = false;
+    tableGroup.add(ghostMesh);
+    placementGhostRef.current = ghostMesh;
 
     // 9. Tabletop Photo Snapshot Function
     const captureTabletopPhoto = () => {
@@ -727,6 +786,15 @@ export default function ThreeCharacterWorld({
         const target = interactTargetRef.current || (componentsList.current.length > 0 ? componentsList.current[0] : null);
         if (target) setActiveModal(target);
       }
+      if (k === 'r') {
+        if (pendingPlacementPartRef.current) {
+          setPendingPlacementPart((prev) => prev ? { ...prev, rotation: ((prev.rotation || 0) + 90) % 360 } : null);
+          setWiringMessage(`Rotated "${pendingPlacementPartRef.current.label}" by 90°.`);
+          setTimeout(() => setWiringMessage(''), 2000);
+        } else if (selected3DCompRef.current) {
+          handleRotateSelected3D();
+        }
+      }
       if (k === '1') setCameraMode('fpp');
       if (k === '2') setCameraMode('tpp');
       if (k === '3') setCameraMode('orbit');
@@ -735,6 +803,10 @@ export default function ThreeCharacterWorld({
         setWire3DStart(null);
         setWiringMessage('');
         setIs3DWiringMode(false);
+        if (pendingPlacementPartRef.current) {
+          setPendingPlacementPart(null);
+          if (placementGhostRef.current) placementGhostRef.current.visible = false;
+        }
       }
     };
 
@@ -753,11 +825,99 @@ export default function ThreeCharacterWorld({
       isMouseDown.current = true;
       mousePos.current = { x: e.clientX, y: e.clientY };
       mouseDownPos = { x: e.clientX, y: e.clientY };
+
+      // Instant Drag: Detect clicking down directly on a placed component or breadboard
+      if (camera && renderer && !is3DWiringModeRef.current && !pendingPlacementPartRef.current && !isRepositioningTableRef.current) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        const rx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const ry = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        const raycaster = new THREE.Raycaster();
+        raycaster.setFromCamera(new THREE.Vector2(rx, ry), camera);
+
+        if (componentsGroupRef.current) {
+          const hits = raycaster.intersectObjects(componentsGroupRef.current.children, true);
+          if (hits.length > 0) {
+            let curr = hits[0].object;
+            while (curr && !curr.userData?.compData && !curr.userData?.isBreadboard && curr.parent) {
+              curr = curr.parent;
+            }
+            if (curr?.userData?.isBreadboard) {
+              setSelected3DComp({
+                id: 'breadboard_main',
+                type: 'breadboard',
+                label: '830-Point Solderless Breadboard',
+                isBreadboard: true,
+                val: '830 Tie-Points'
+              });
+              setIs3DDragging(true);
+              return;
+            }
+            if (curr?.userData?.compData) {
+              setSelected3DComp(curr.userData.compData);
+              setIs3DDragging(true);
+              return;
+            }
+          }
+        }
+      }
     };
 
     const onMouseUp = (e) => {
       isMouseDown.current = false;
       const distMoved = Math.hypot(e.clientX - mouseDownPos.x, e.clientY - mouseDownPos.y);
+
+      // Handle placement of new component from library
+      if (pendingPlacementPartRef.current && camera && renderer) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        const rx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const ry = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        const raycaster = new THREE.Raycaster();
+        raycaster.setFromCamera(new THREE.Vector2(rx, ry), camera);
+        const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.89);
+        const hitPoint = new THREE.Vector3();
+        raycaster.ray.intersectPlane(plane, hitPoint);
+        if (hitPoint) {
+          const item = pendingPlacementPartRef.current;
+          if (item.type === 'breadboard') {
+            setBreadboardOffset({ x: hitPoint.x, z: hitPoint.z, rot: ((item.rotation || 0) * Math.PI) / 180 });
+            if (handRigRef.current) handRigRef.current.animateComponentPlace(hitPoint);
+            setWiringMessage('Solderless Breadboard placed on workbench!');
+            setTimeout(() => setWiringMessage(''), 2500);
+          } else {
+            const cx = Math.max(-1.9, Math.min(1.9, hitPoint.x));
+            const cz = Math.max(-0.6, Math.min(1.3, hitPoint.z));
+            const newX = Math.round(((cx + 2.0) / 4.0) * 750 + 25);
+            const newY = Math.round(((cz + 0.6) / 1.9) * 400 + 30);
+            const newComp = {
+              id: `${item.type}_${Date.now()}`,
+              type: item.type,
+              label: item.label,
+              category: item.category,
+              pins: item.pins,
+              x: newX,
+              y: newY,
+              rotation: item.rotation || 0,
+              val: item.val || ''
+            };
+            if (setPlacedComponents) {
+              setPlacedComponents((prev) => [...prev, newComp]);
+            }
+            if (handRigRef.current) {
+              handRigRef.current.animateComponentPlace(hitPoint);
+            }
+            setWiringMessage(`Placed "${item.label}" onto workbench!`);
+            setTimeout(() => setWiringMessage(''), 2500);
+          }
+          setPendingPlacementPart(null);
+          if (placementGhostRef.current) placementGhostRef.current.visible = false;
+          return;
+        }
+      }
+
+      // If user was dragging an existing component, stop dragging
+      if (is3DDraggingRef.current) {
+        setIs3DDragging(false);
+      }
 
       // Stationary click -> 3D Raycasting
       if (distMoved < 6 && camera && renderer) {
@@ -823,43 +983,33 @@ export default function ThreeCharacterWorld({
             }
           }
         }
-
-        // 3. Clicked on workbench table while in Drag/Move mode -> Reposition component
-        if (is3DDraggingRef.current && selected3DCompRef.current) {
-          const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.89);
-          const hitPoint = new THREE.Vector3();
-          raycaster.ray.intersectPlane(plane, hitPoint);
-          if (hitPoint) {
-            if (selected3DCompRef.current.isBreadboard) {
-              setBreadboardOffset((prev) => ({ ...prev, x: hitPoint.x, z: hitPoint.z }));
-              setWiringMessage('Moved Solderless Breadboard to new tabletop location!');
-              setTimeout(() => setWiringMessage(''), 2500);
-              return;
-            }
-            const cx = Math.max(-1.9, Math.min(1.9, hitPoint.x));
-            const cz = Math.max(-0.6, Math.min(1.3, hitPoint.z));
-            const newX = Math.round(((cx + 2.0) / 4.0) * 750 + 25);
-            const newY = Math.round(((cz + 0.6) / 1.9) * 400 + 30);
-            if (setPlacedComponents) {
-              const targetId = selected3DCompRef.current.id;
-              setPlacedComponents((prev) =>
-                prev.map((c) => (c.id === targetId ? { ...c, x: newX, y: newY } : c))
-              );
-              setWiringMessage(`Placed "${selected3DCompRef.current.label}" at new workbench position!`);
-              setTimeout(() => setWiringMessage(''), 2500);
-            }
-          }
-        }
       }
     };
 
     const onMouseMove = (e) => {
+      // 0. Live Placement Ghost Follower (Mouse hovering to place new component)
+      if (pendingPlacementPartRef.current && placementGhostRef.current && camera && renderer) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        const rx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const ry = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        const raycaster = new THREE.Raycaster();
+        raycaster.setFromCamera(new THREE.Vector2(rx, ry), camera);
+        const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.89);
+        const hitPoint = new THREE.Vector3();
+        raycaster.ray.intersectPlane(plane, hitPoint);
+        if (hitPoint) {
+          placementGhostRef.current.visible = true;
+          placementGhostRef.current.position.set(hitPoint.x, 0.905, hitPoint.z);
+          placementGhostRef.current.rotation.y = ((pendingPlacementPartRef.current.rotation || 0) * Math.PI) / 180;
+        }
+      }
+
       if (!isMouseDown.current) return;
       const dx = e.clientX - mousePos.current.x;
       const dy = e.clientY - mousePos.current.y;
       mousePos.current = { x: e.clientX, y: e.clientY };
 
-      // Real-time Dragging on Tabletop surface
+      // Real-time Dragging of selected component on Tabletop surface
       if (is3DDraggingRef.current && selected3DCompRef.current && camera && renderer) {
         const rect = renderer.domElement.getBoundingClientRect();
         const rx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1061,7 +1211,7 @@ export default function ThreeCharacterWorld({
 
       // Animate Articulated Human Technician Hand Rig
       if (handRigRef.current) {
-        handRigRef.current.update(dt);
+        handRigRef.current.update(dt, camera, tablePosRef.current);
       }
 
       // Synchronously keep Workbench (and all mounted components/wires) updated when tablePos changes
@@ -1347,23 +1497,26 @@ export default function ThreeCharacterWorld({
     let bbIndex = 0;
 
     placedComponents.forEach((comp) => {
-      let pos3D;
+      // Solderless breadboard is rendered as the primary prototyping platform
+      if (comp.type === 'breadboard') return;
 
-      if (comp.type === 'solar') {
-        pos3D = new THREE.Vector3(-1.25, 0.92, 0.22);
+      let pos3D;
+      if (comp.x !== undefined && comp.y !== undefined) {
+        const cx = ((comp.x - 25) / 750) * 3.6 - 1.8;
+        const cz = ((comp.y - 30) / 400) * 1.6 - 0.5;
+        pos3D = new THREE.Vector3(cx, 0.895, cz);
+      } else if (comp.type === 'solar') {
+        pos3D = new THREE.Vector3(-1.25, 0.90, 0.22);
       } else if (comp.type === 'controller') {
         pos3D = new THREE.Vector3(-0.65, 0.90, 0.35);
       } else if (comp.type === 'multimeter') {
         pos3D = new THREE.Vector3(1.18, 0.90, 0.30);
-      } else if (comp.type === 'servo_motor' || comp.type === 'dc_motor') {
-        pos3D = new THREE.Vector3(-0.2 + bbIndex * 0.4, 0.90, 0.08);
-        bbIndex++;
       } else {
         const total = Math.max(1, breadboardComps.length);
         const startX = -0.50;
         const spanX = 1.0;
         const xOffset = total === 1 ? 0 : startX + (bbIndex / (total - 1)) * spanX;
-        pos3D = new THREE.Vector3(xOffset, 0.92, 0.35);
+        pos3D = new THREE.Vector3(xOffset, 0.895, 0.35);
         bbIndex++;
       }
 
@@ -1407,274 +1560,20 @@ export default function ThreeCharacterWorld({
         }
       });
 
-      // Render 3D Component Models with Real-world and Damaged Appearance
-      if (comp.type === 'solar') {
-        const sGroup = new THREE.Group();
-        sGroup.position.copy(pos3D);
-        sGroup.userData = { compData: comp };
-
-        const frame = new THREE.Mesh(
-          new THREE.BoxGeometry(0.88, 0.04, 0.68),
-          new THREE.MeshStandardMaterial({
-            color: isDamaged ? 0x18181b : 0x334155,
-            metalness: 0.9,
-            roughness: 0.25
-          })
-        );
-        frame.rotation.x = 0.45;
-        frame.position.y = 0.22;
-        frame.castShadow = true;
-        sGroup.add(frame);
-
-        const pvCanvas = document.createElement('canvas');
-        pvCanvas.width = 512;
-        pvCanvas.height = 384;
-        const pvCtx = pvCanvas.getContext('2d');
-        pvCtx.fillStyle = isDamaged ? '#1c1917' : '#061727';
-        pvCtx.fillRect(0, 0, 512, 384);
-
-        if (!isDamaged) {
-          pvCtx.strokeStyle = '#e2e8f0';
-          pvCtx.lineWidth = 1.5;
-          for (let x = 8; x < 512; x += 50) {
-            for (let y = 8; y < 384; y += 62) {
-              pvCtx.fillStyle = '#0a2540';
-              pvCtx.fillRect(x, y, 46, 58);
-            }
-          }
-        }
-        const pvTex = new THREE.CanvasTexture(pvCanvas);
-        const cells = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.82, 0.62),
-          new THREE.MeshPhysicalMaterial({ 
-            map: pvTex, 
-            metalness: 0.85, 
-            roughness: 0.15
-          })
-        );
-        cells.rotation.x = 0.45;
-        cells.position.set(0, 0.245, 0);
-        sGroup.add(cells);
-        compGroup.add(sGroup);
-
-      } else if (comp.type === 'led') {
-        const ledGroup = new THREE.Group();
-        ledGroup.position.copy(pos3D);
-        ledGroup.userData = { compData: comp };
-
-        const ledBase = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.04, 0.045, 0.02, 16),
-          new THREE.MeshStandardMaterial({ 
-            color: isDamaged ? 0x292524 : 0x15803d, 
-            roughness: 0.2 
-          })
-        );
-        ledBase.position.y = 0.02;
-        ledGroup.add(ledBase);
-
-        const ledDome = new THREE.Mesh(
-          new THREE.SphereGeometry(0.038, 16, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-          new THREE.MeshPhysicalMaterial({
-            color: isDamaged ? 0x1c1917 : 0x22c55e,
-            emissive: isDamaged ? 0x7f1d1d : (isRunning ? 0x22c55e : 0x000000),
-            emissiveIntensity: isDamaged ? 0.3 : (isRunning ? 2.5 : 0.0),
-            transmission: isDamaged ? 0.05 : 0.85,
-            transparent: true,
-            opacity: 0.95
-          })
-        );
-        ledDome.position.y = 0.03;
-        ledGroup.add(ledDome);
-        compGroup.add(ledGroup);
-
-      } else if (comp.type === 'resistor') {
-        const rGroup = new THREE.Group();
-        rGroup.position.copy(pos3D);
-        rGroup.userData = { compData: comp };
-
-        const body = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.015, 0.015, 0.09, 16),
-          new THREE.MeshStandardMaterial({ 
-            color: isDamaged ? 0x1c1917 : 0xfde68a, 
-            roughness: 0.4 
-          })
-        );
-        body.rotation.z = Math.PI / 2;
-        body.position.y = 0.03;
-        rGroup.add(body);
-        compGroup.add(rGroup);
-
-      } else if (comp.type === 'battery') {
-        const bGroup = new THREE.Group();
-        bGroup.position.copy(pos3D);
-        bGroup.userData = { compData: comp };
-
-        const body = new THREE.Mesh(
-          new THREE.BoxGeometry(0.24, 0.14, 0.16),
-          new THREE.MeshStandardMaterial({ 
-            color: isDamaged ? 0x18181b : 0x0284c7, 
-            roughness: 0.3 
-          })
-        );
-        body.position.y = 0.07;
-        body.castShadow = true;
-        bGroup.add(body);
-        compGroup.add(bGroup);
-
-      } else if (comp.type === 'controller') {
-        const ctrlGroup = new THREE.Group();
-        ctrlGroup.position.set(pos3D.x, pos3D.y + 0.06, pos3D.z);
-        ctrlGroup.userData = { compData: comp };
-
-        const ctrl = new THREE.Mesh(
-          new THREE.BoxGeometry(0.38, 0.12, 0.24),
-          new THREE.MeshStandardMaterial({ 
-            color: isDamaged ? 0x18181b : 0x0f172a, 
-            roughness: 0.3, 
-            metalness: 0.6 
-          })
-        );
-        ctrl.castShadow = true;
-        ctrlGroup.add(ctrl);
-        compGroup.add(ctrlGroup);
-
-      } else if (comp.type === 'l298n_driver') {
-        const drvGroup = new THREE.Group();
-        drvGroup.position.copy(pos3D);
-        drvGroup.userData = { compData: comp };
-
-        // Red PCB
-        const pcb = new THREE.Mesh(
-          new THREE.BoxGeometry(0.32, 0.02, 0.28),
-          new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0xb91c1c, roughness: 0.3 })
-        );
-        pcb.position.y = 0.01;
-        drvGroup.add(pcb);
-
-        // Finned Aluminum Heatsink
-        const sink = new THREE.Mesh(
-          new THREE.BoxGeometry(0.18, 0.12, 0.14),
-          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.85 })
-        );
-        sink.position.set(0, 0.07, 0);
-        sink.castShadow = true;
-        drvGroup.add(sink);
-
-        // Blue Screw Terminals
-        const termMat = new THREE.MeshStandardMaterial({ color: 0x0284c7 });
-        const term1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.08), termMat);
-        term1.position.set(-0.12, 0.035, -0.05);
-        drvGroup.add(term1);
-
-        const term2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.08), termMat);
-        term2.position.set(0.12, 0.035, 0);
-        drvGroup.add(term2);
-
-        compGroup.add(drvGroup);
-
-      } else if (comp.type === 'ir_line_tracker') {
-        const irGroup = new THREE.Group();
-        irGroup.position.copy(pos3D);
-        irGroup.userData = { compData: comp };
-
-        // Blue PCB
-        const pcb = new THREE.Mesh(
-          new THREE.BoxGeometry(0.24, 0.02, 0.14),
-          new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0x0284c7, roughness: 0.3 })
-        );
-        pcb.position.y = 0.01;
-        irGroup.add(pcb);
-
-        // Dual downward-facing IR optocoupler sensor heads (Left & Right)
-        const irMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 });
-        const lensMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-        for (const ix of [-0.07, 0.07]) {
-          const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 12), irMat);
-          tube.position.set(ix, 0.03, -0.02);
-          irGroup.add(tube);
-          const lens = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 12), lensMat);
-          lens.position.set(ix, 0.05, -0.02);
-          irGroup.add(lens);
-        }
-        compGroup.add(irGroup);
-
-      } else if (comp.type === 'robot_drive') {
-        const botGroup = new THREE.Group();
-        botGroup.position.copy(pos3D);
-        botGroup.userData = { compData: comp };
-
-        // Acrylic Chassis Base Plate
-        const chassis = new THREE.Mesh(
-          new THREE.BoxGeometry(0.48, 0.02, 0.38),
-          new THREE.MeshPhysicalMaterial({ 
-            color: isDamaged ? 0x18181b : 0x0284c7, 
-            transparent: true, 
-            opacity: 0.65, 
-            roughness: 0.15 
-          })
-        );
-        chassis.position.y = 0.05;
-        chassis.castShadow = true;
-        botGroup.add(chassis);
-
-        // Front Ball Castor Wheel
-        const castor = new THREE.Mesh(
-          new THREE.SphereGeometry(0.03, 16, 16),
-          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.1 })
-        );
-        castor.position.set(0, 0.03, 0.14);
-        botGroup.add(castor);
-
-        // Dual Yellow TT Gear Motors & Rubber Tires
-        const tireMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 });
-        const rimMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 });
-        for (const [wx, wz] of [[-0.24, -0.06], [0.24, -0.06]]) {
-          const wheel = new THREE.Group();
-          wheel.position.set(wx, 0.06, wz);
-          const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.035, 24), tireMat);
-          tire.rotation.z = Math.PI / 2;
-          tire.castShadow = true;
-          wheel.add(tire);
-          const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.036, 16), rimMat);
-          rim.rotation.z = Math.PI / 2;
-          wheel.add(rim);
-          botGroup.add(wheel);
-          animatedMotorsRef.current.push(tire);
-        }
-        compGroup.add(botGroup);
-
-      } else if (comp.type === 'battery_7v4') {
-        const bGroup = new THREE.Group();
-        bGroup.position.copy(pos3D);
-        bGroup.userData = { compData: comp };
-
-        // Dual 18650 Cylindrical Cells
-        const cellMat = new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0x0284c7, roughness: 0.35 });
-        for (const cx of [-0.035, 0.035]) {
-          const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 16), cellMat);
-          cell.rotation.z = Math.PI / 2;
-          cell.position.set(0, 0.035, cx);
-          bGroup.add(cell);
-        }
-        compGroup.add(bGroup);
-
-      } else {
-        // Universal Module Representation
-        const mGroup = new THREE.Group();
-        mGroup.position.copy(pos3D);
-        mGroup.userData = { compData: comp };
-
-        const body = new THREE.Mesh(
-          new THREE.BoxGeometry(0.26, 0.06, 0.18),
-          new THREE.MeshStandardMaterial({ 
-            color: isDamaged ? 0x18181b : 0x0f172a, 
-            roughness: 0.35 
-          })
-        );
-        body.position.y = 0.03;
-        mGroup.add(body);
-        compGroup.add(mGroup);
+      // ── Render Photorealistic 3D Component Models using Detailed3DComponents ──
+      const compModel = buildDetailed3DComponent(comp, isDamaged, isRunning, { voltage, current });
+      compModel.position.copy(pos3D);
+      if (comp.rotation) {
+        compModel.rotation.y = (comp.rotation * Math.PI) / 180;
       }
+      compGroup.add(compModel);
+
+      // Track active animated actuators (servo horns, motor wheels)
+      const servoHorn = compModel.getObjectByName('servo_horn');
+      if (servoHorn) animatedServosRef.current.push(servoHorn);
+
+      const motorWheel = compModel.getObjectByName('motor_wheel');
+      if (motorWheel) animatedMotorsRef.current.push(motorWheel);
 
       // ── 3D Selection Halo / Table Boundary Highlight ──
       if (selected3DComp && selected3DComp.id === comp.id) {
@@ -1860,7 +1759,79 @@ export default function ThreeCharacterWorld({
             <Move className="w-3.5 h-3.5" />
             <span>{isRepositioningTable ? 'Click Ground to Place' : 'Move Workbench'}</span>
           </button>
+
+          {/* Sample Circuits Quick Loader */}
+          <div className="relative">
+            <button
+              onClick={() => setShowSampleMenu(!showSampleMenu)}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition border border-cyan-500/50 bg-cyan-500/20 text-cyan-200 hover:bg-cyan-500/30 cursor-pointer shadow"
+              title="Load pre-built working robotics, solar, or breadboard sample circuits"
+            >
+              <FolderOpen className="w-3.5 h-3.5 text-cyan-400" />
+              <span>Sample Circuits ▾</span>
+            </button>
+
+            {showSampleMenu && (
+              <div className="absolute top-full left-0 mt-1.5 w-72 bg-slate-900 border border-cyan-500/60 rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 backdrop-blur-md">
+                <div className="text-[10px] font-bold text-slate-400 px-2 py-1 uppercase tracking-wider">
+                  Select Pre-Engineered Circuit:
+                </div>
+                {SAMPLE_CIRCUITS.map((sc) => (
+                  <button
+                    key={sc.id}
+                    onClick={() => handleLoadSampleCircuit(sc)}
+                    className="flex flex-col text-left p-2 rounded-lg hover:bg-slate-800 transition cursor-pointer border border-transparent hover:border-slate-700"
+                  >
+                    <span className="font-bold text-xs text-white flex items-center gap-1.5">
+                      <Play className="w-3 h-3 text-emerald-400 shrink-0" />
+                      {sc.name}
+                    </span>
+                    <span className="text-[10px] text-slate-400 mt-0.5 leading-tight">
+                      {sc.desc}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Technician Arms Toggle */}
+          <button
+            onClick={() => setIsTechnicianHandsVisible(!isTechnicianHandsVisible)}
+            className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold transition border cursor-pointer ${
+              isTechnicianHandsVisible
+                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                : 'bg-slate-900 text-slate-400 border-slate-700'
+            }`}
+            title="Toggle first-person technician simulator arms"
+          >
+            <span>Hands: {isTechnicianHandsVisible ? 'ON' : 'OFF'}</span>
+          </button>
         </div>
+
+      {/* ── Active Live Component Placement Banner ── */}
+      {pendingPlacementPart && (
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-slate-950/95 border-2 border-emerald-400 text-white px-5 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-sans backdrop-blur-md select-none animate-bounce-subtle">
+          <span className="w-3 h-3 rounded-full bg-emerald-400 animate-ping shrink-0" />
+          <div className="flex flex-col">
+            <span className="font-bold text-emerald-300 text-sm">
+              Placing "{pendingPlacementPart.label}"
+            </span>
+            <span className="text-slate-300">
+              Move cursor over workbench or breadboard & <b>CLICK to place</b> • Press <kbd className="px-1.5 py-0.5 bg-slate-800 rounded border border-white/30 text-[10px]">[R]</kbd> to Rotate 90°
+            </span>
+          </div>
+          <button
+            onClick={() => {
+              setPendingPlacementPart(null);
+              if (placementGhostRef.current) placementGhostRef.current.visible = false;
+            }}
+            className="ml-3 px-2 py-1 bg-slate-800 hover:bg-slate-700 text-white rounded text-[11px] font-bold cursor-pointer"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
 
       {/* ── Active Move Workbench Banner ── */}
       {isRepositioningTable && (

@@ -1,388 +1,390 @@
 import * as THREE from 'three';
 
 /**
- * HumanHandRig
- * Articulated 3D Human Technician Hand system for realistic circuit building animations.
- * Provides lifelike hand gestures for inserting jumper wires and placing electronics components.
+ * HumanHandRig.js
+ * First-Person Dual Technician Arm & Hand system (inspired by Truck Simulators & Tactile Engineering Sims).
+ * Arms extend naturally from the bottom-left and bottom-right of the user's viewport towards the workbench,
+ * providing immersive hands-on circuit assembly, wire routing, and component placement animations.
  */
 export class HumanHandRig {
   constructor(scene) {
     this.scene = scene;
-    this.group = new THREE.Group();
-    this.group.visible = false;
-    scene.add(this.group);
+    this.root = new THREE.Group();
+    this.root.name = 'technician_arms_rig';
+    this.scene.add(this.root);
 
     // Active animation state
-    this.currentAnim = null; // { type: 'wire' | 'place', startTime, duration, ... }
+    this.currentAnim = null;
     this.sparks = [];
+    this.idleTime = 0;
+    this.isEnabled = true;
 
-    this._buildHandMesh();
+    // Build realistic Left and Right arms
+    this.leftArm = this._buildArmMesh('left');
+    this.rightArm = this._buildArmMesh('right');
+    this.root.add(this.leftArm);
+    this.root.add(this.rightArm);
+
+    // Build Spark Particle System
     this._buildSparkSystem();
+
+    // Default resting positions (relative to player/table)
+    this.defaultLeftRest = new THREE.Vector3(-0.45, 0.95, 0.75);
+    this.defaultRightRest = new THREE.Vector3(0.45, 0.95, 0.75);
+    this.leftArm.position.copy(this.defaultLeftRest);
+    this.rightArm.position.copy(this.defaultRightRest);
   }
 
-  _buildHandMesh() {
+  _buildArmMesh(side = 'right') {
+    const isRight = side === 'right';
+    const armGroup = new THREE.Group();
+    armGroup.name = `arm_${side}`;
+
     // 1. Materials
     const skinMat = new THREE.MeshStandardMaterial({
       color: 0xdfa373,
-      roughness: 0.58,
-      metalness: 0.06
+      roughness: 0.55,
+      metalness: 0.05
     });
-    this.skinMat = skinMat;
 
     const sleeveMat = new THREE.MeshStandardMaterial({
-      color: 0x1e293b, // Dark Navy Tech Lab Coat Sleeve
+      color: 0x1e293b, // Dark Navy Tech Coat
       roughness: 0.75,
       metalness: 0.1
     });
 
-    const cuffTrimMat = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8, // Electric Blue Tech Trim
-      roughness: 0.3,
-      metalness: 0.3
+    const cuffMat = new THREE.MeshStandardMaterial({
+      color: 0x0284c7, // ESD Blue Tech Trim
+      roughness: 0.35,
+      metalness: 0.2
     });
 
-    const dupontShellMat = new THREE.MeshStandardMaterial({
-      color: 0x09090b, // Black Dupont Connector Plastic
-      roughness: 0.4
-    });
-
-    const pinGoldMat = new THREE.MeshStandardMaterial({
-      color: 0xf59e0b, // Gold Pin Tip
+    const metalMat = new THREE.MeshStandardMaterial({
+      color: 0xd4d4d8,
       metalness: 0.9,
-      roughness: 0.2
+      roughness: 0.15
     });
 
-    // 2. Forearm & Sleeve
-    const sleeve = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.062, 0.082, 0.38, 16),
-      sleeveMat
-    );
-    sleeve.position.set(0, 0.22, -0.05);
-    sleeve.rotation.x = 0.25;
+    // 2. Forearm (Extending from viewer's chest forward onto the table)
+    // Cylinder oriented along Z with a natural 25° forward/downward incline
+    const forearmGroup = new THREE.Group();
+    forearmGroup.rotation.x = -Math.PI / 7; // Angled forward towards table
+    forearmGroup.rotation.y = isRight ? -Math.PI / 16 : Math.PI / 16;
+
+    // Sleeve
+    const sleeveGeo = new THREE.CylinderGeometry(0.065, 0.085, 0.45, 16);
+    const sleeve = new THREE.Mesh(sleeveGeo, sleeveMat);
+    sleeve.position.set(0, 0, 0.22);
+    sleeve.rotation.x = Math.PI / 2;
     sleeve.castShadow = true;
-    this.group.add(sleeve);
+    forearmGroup.add(sleeve);
 
-    const cuff = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.065, 0.066, 0.035, 16),
-      cuffTrimMat
-    );
-    cuff.position.set(0, 0.05, -0.015);
-    cuff.rotation.x = 0.25;
-    this.group.add(cuff);
+    // ESD Blue Wrist Cuff
+    const cuffGeo = new THREE.CylinderGeometry(0.066, 0.068, 0.04, 16);
+    const cuff = new THREE.Mesh(cuffGeo, cuffMat);
+    cuff.position.set(0, 0, 0.02);
+    cuff.rotation.x = Math.PI / 2;
+    forearmGroup.add(cuff);
 
-    // 3. Wrist & Palm
-    const wrist = new THREE.Mesh(
-      new THREE.SphereGeometry(0.042, 12, 12),
-      skinMat
-    );
-    wrist.position.set(0, 0.02, 0);
-    wrist.scale.set(1, 0.75, 1.1);
-    this.group.add(wrist);
+    // Watch / ESD Strap on left wrist or right wrist
+    if (!isRight) {
+      const watch = new THREE.Mesh(new THREE.BoxGeometry(0.038, 0.015, 0.032), metalMat);
+      watch.position.set(0, 0.068, 0.04);
+      forearmGroup.add(watch);
+    }
 
-    const palm = new THREE.Mesh(
-      new THREE.BoxGeometry(0.078, 0.032, 0.082),
-      skinMat
-    );
-    palm.position.set(0, -0.02, 0.04);
+    // Bare Wrist
+    const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.06, 14), skinMat);
+    wrist.position.set(0, 0, -0.03);
+    wrist.rotation.x = Math.PI / 2;
+    forearmGroup.add(wrist);
+
+    // 3. Palm & Hand
+    const handGroup = new THREE.Group();
+    handGroup.position.set(0, 0, -0.06);
+
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.035, 0.095), skinMat);
+    palm.position.set(0, -0.01, -0.045);
     palm.castShadow = true;
-    this.group.add(palm);
+    handGroup.add(palm);
 
-    // 4. Fingers (Pinch Pose for holding wire / components)
-    // Thumb (Opposing pinch)
-    const thumbJoint = new THREE.Group();
-    thumbJoint.position.set(-0.042, -0.025, 0.035);
-    thumbJoint.rotation.set(-0.35, 0.65, -0.45);
-
-    const thumbProximal = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.011, 0.013, 0.038, 10),
-      skinMat
-    );
-    thumbProximal.position.set(0, -0.018, 0);
-    thumbJoint.add(thumbProximal);
-
-    const thumbDistal = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.009, 0.011, 0.032, 10),
-      skinMat
-    );
-    thumbDistal.position.set(0, -0.042, 0.008);
-    thumbDistal.rotation.x = -0.3;
-    thumbJoint.add(thumbDistal);
-    this.group.add(thumbJoint);
-
-    // Index Finger (Pinching towards thumb)
-    const indexJoint = new THREE.Group();
-    indexJoint.position.set(-0.026, -0.028, 0.082);
-    indexJoint.rotation.set(0.75, -0.22, 0.2);
-
-    const indexProx = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.034, 10), skinMat);
-    indexProx.position.set(0, -0.016, 0);
-    indexJoint.add(indexProx);
-
-    const indexMid = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.009, 0.028, 10), skinMat);
-    indexMid.position.set(0, -0.038, 0.008);
-    indexMid.rotation.x = 0.5;
-    indexJoint.add(indexMid);
-    this.group.add(indexJoint);
-
-    // Middle, Ring, Pinky (Natural curled resting grip)
-    const otherFingers = [
-      { x: -0.002, rot: 1.1, len: 0.036 },
-      { x: 0.022,  rot: 1.25, len: 0.032 },
-      { x: 0.042,  rot: 1.35, len: 0.026 }
+    // 4. Fingers (Natural Truck-Sim Grip / Precision Electronics Pose)
+    const fingerMat = skinMat;
+    const fingerDefs = [
+      { name: 'index', x: isRight ? -0.028 : 0.028, z: -0.095, len: 0.075 },
+      { name: 'middle', x: isRight ? -0.008 : 0.008, z: -0.098, len: 0.080 },
+      { name: 'ring', x: isRight ? 0.014 : -0.014, z: -0.092, len: 0.072 },
+      { name: 'pinky', x: isRight ? 0.034 : -0.034, z: -0.085, len: 0.060 }
     ];
-    otherFingers.forEach((f) => {
-      const joint = new THREE.Group();
-      joint.position.set(f.x, -0.025, 0.08);
-      joint.rotation.set(f.rot, 0.1, -0.1);
 
-      const segment = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.008, 0.010, f.len, 10),
-        skinMat
-      );
-      segment.position.set(0, -f.len * 0.5, 0);
-      joint.add(segment);
-      this.group.add(joint);
+    fingerDefs.forEach((fd) => {
+      const fGroup = new THREE.Group();
+      fGroup.position.set(fd.x, -0.01, fd.z);
+
+      const phalanx1 = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.010, fd.len * 0.55, 8), fingerMat);
+      phalanx1.position.set(0, -0.012, -fd.len * 0.25);
+      phalanx1.rotation.x = Math.PI / 4;
+      fGroup.add(phalanx1);
+
+      const phalanx2 = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.008, fd.len * 0.45, 8), fingerMat);
+      phalanx2.position.set(0, -0.032, -fd.len * 0.55);
+      phalanx2.rotation.x = Math.PI / 2.5;
+      fGroup.add(phalanx2);
+
+      handGroup.add(fGroup);
     });
 
-    // 5. Pinched Dupont Jumper Wire Connector Plug
-    const toolGroup = new THREE.Group();
-    toolGroup.position.set(-0.032, -0.082, 0.075);
-    this.toolGroup = toolGroup;
+    // Opposing Thumb
+    const thumbGroup = new THREE.Group();
+    thumbGroup.position.set(isRight ? 0.046 : -0.046, -0.012, -0.03);
+    thumbGroup.rotation.set(0.3, isRight ? -0.7 : 0.7, isRight ? 0.4 : -0.4);
 
-    // Dupont Plastic Housing
-    const dupontShell = new THREE.Mesh(
-      new THREE.BoxGeometry(0.018, 0.055, 0.018),
-      dupontShellMat
-    );
-    dupontShell.position.set(0, 0.025, 0);
-    toolGroup.add(dupontShell);
+    const thumb1 = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.012, 0.045, 8), fingerMat);
+    thumb1.position.set(0, 0, -0.02);
+    thumb1.rotation.x = Math.PI / 3;
+    thumbGroup.add(thumb1);
 
-    // Gold Contact Pin Tip
-    const pinTip = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.003, 0.003, 0.03, 8),
-      pinGoldMat
-    );
-    pinTip.position.set(0, -0.012, 0);
-    toolGroup.add(pinTip);
+    const thumb2 = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.010, 0.035, 8), fingerMat);
+    thumb2.position.set(0, -0.02, -0.04);
+    thumb2.rotation.x = Math.PI / 2;
+    thumbGroup.add(thumb2);
 
-    // Flexible trailing wire strand from hand
-    const wireGeo = new THREE.CylinderGeometry(0.0035, 0.0035, 0.28, 8);
-    this.wireMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.4 });
-    const wireStrand = new THREE.Mesh(wireGeo, this.wireMat);
-    wireStrand.position.set(0, 0.18, -0.04);
-    wireStrand.rotation.x = -0.5;
-    toolGroup.add(wireStrand);
+    handGroup.add(thumbGroup);
 
-    this.group.add(toolGroup);
+    // Dupont jumper pin tool (visible when right hand connects wires)
+    if (isRight) {
+      const toolGroup = new THREE.Group();
+      toolGroup.name = 'jumper_tool';
+      toolGroup.position.set(-0.015, -0.04, -0.11);
+
+      // Dupont black shell
+      const shell = new THREE.Mesh(
+        new THREE.BoxGeometry(0.018, 0.018, 0.065),
+        new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.4 })
+      );
+      toolGroup.add(shell);
+
+      // Gold pin tip
+      const pinTip = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.003, 0.003, 0.035, 8),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9, roughness: 0.1 })
+      );
+      pinTip.rotation.x = Math.PI / 2;
+      pinTip.position.set(0, 0, -0.045);
+      toolGroup.add(pinTip);
+
+      handGroup.add(toolGroup);
+    }
+
+    forearmGroup.add(handGroup);
+    armGroup.add(forearmGroup);
+
+    return armGroup;
   }
 
   _buildSparkSystem() {
-    this.sparkGroup = new THREE.Group();
-    this.scene.add(this.sparkGroup);
+    const maxSparks = 60;
+    const geom = new THREE.BufferGeometry();
+    const pos = new Float32Array(maxSparks * 3);
+    geom.setAttribute('position', new THREE.BufferAttribute(pos, 3));
 
-    // Pool of spark meshes
-    this.sparkPool = [];
-    const sparkGeo = new THREE.SphereGeometry(0.012, 8, 8);
-    for (let i = 0; i < 24; i++) {
-      const sparkMat = new THREE.MeshBasicMaterial({
-        color: 0x38bdf8,
-        transparent: true,
-        opacity: 0.95
-      });
-      const spark = new THREE.Mesh(sparkGeo, sparkMat);
-      spark.visible = false;
-      this.sparkGroup.add(spark);
-      this.sparkPool.push({
-        mesh: spark,
-        active: false,
-        vel: new THREE.Vector3(),
-        life: 0,
-        maxLife: 0.35
-      });
-    }
+    const mat = new THREE.PointsMaterial({
+      color: 0x38bdf8,
+      size: 0.045,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending
+    });
+
+    this.sparkPoints = new THREE.Points(geom, mat);
+    this.sparkPoints.visible = false;
+    this.root.add(this.sparkPoints);
   }
 
-  emitSparks(pos, colorHex = 0x38bdf8, count = 12) {
-    let emitted = 0;
-    for (const s of this.sparkPool) {
-      if (!s.active) {
-        s.active = true;
-        s.mesh.visible = true;
-        s.mesh.position.copy(pos);
-        s.mesh.material.color.setHex(colorHex);
-        s.life = 0;
-        s.maxLife = 0.25 + Math.random() * 0.15;
-        s.vel.set(
-          (Math.random() - 0.5) * 1.8,
-          0.8 + Math.random() * 1.6,
-          (Math.random() - 0.5) * 1.8
-        );
-        emitted++;
-        if (emitted >= count) break;
-      }
+  _emitSparks(originPos, count = 25) {
+    this.sparkPoints.visible = true;
+    for (let i = 0; i < count; i++) {
+      this.sparks.push({
+        x: originPos.x,
+        y: originPos.y,
+        z: originPos.z,
+        vx: (Math.random() - 0.5) * 1.5,
+        vy: 0.5 + Math.random() * 1.2,
+        vz: (Math.random() - 0.5) * 1.5,
+        life: 0.25 + Math.random() * 0.2
+      });
     }
   }
 
   /**
-   * Animate a wire connection between Pin A and Pin B with the human technician hand!
+   * Animates technician connecting a wire between two pins
    */
-  animateWireConnect(pinAPos, pinBPos, wireColor = '#22c55e', onComplete = null) {
-    if (this.wireMat) {
-      this.wireMat.color.set(wireColor);
+  animateWireConnect(pinAPos, pinBPos, wireColor = '#22c55e', onComplete) {
+    if (!this.isEnabled) {
+      if (onComplete) onComplete();
+      return;
     }
-    this.group.visible = true;
-    this.toolGroup.visible = true;
 
     this.currentAnim = {
       type: 'wire',
-      startPos: pinAPos.clone(),
-      endPos: pinBPos.clone(),
-      time: 0,
-      totalDuration: 1.4, // Fast, snappy ~1.4 seconds
-      sparkAEmitted: false,
-      sparkBEmitted: false,
-      onComplete
+      startTime: performance.now(),
+      duration: 1.6, // 1.6 seconds total smooth action
+      pA: pinAPos.clone(),
+      pB: pinBPos.clone(),
+      onComplete,
+      sparkedA: false,
+      sparkedB: false
     };
-
-    // Position hand initially above Pin A
-    this.group.position.set(pinAPos.x, pinAPos.y + 0.45, pinAPos.z + 0.25);
-    this.group.rotation.set(-0.25, 0, 0);
   }
 
   /**
-   * Animate a component placement onto the workbench / breadboard with human hand!
+   * Animates technician placing a component onto the table
    */
-  animateComponentPlace(targetPos, onComplete = null) {
-    this.group.visible = true;
-    this.toolGroup.visible = false; // Hide wire tool, hand is placing component body
+  animateComponentPlace(targetPos, onComplete) {
+    if (!this.isEnabled) {
+      if (onComplete) onComplete();
+      return;
+    }
 
     this.currentAnim = {
       type: 'place',
-      targetPos: targetPos.clone(),
-      time: 0,
-      totalDuration: 0.95,
-      sparkEmitted: false,
-      onComplete
+      startTime: performance.now(),
+      duration: 1.1,
+      target: targetPos.clone(),
+      onComplete,
+      sparked: false
     };
-
-    this.group.position.set(targetPos.x, targetPos.y + 0.40, targetPos.z + 0.20);
-    this.group.rotation.set(-0.2, 0, 0);
   }
 
   /**
-   * Per-frame animation tick
+   * Main per-frame update loop
    */
-  update(dt) {
-    // 1. Update Spark Particle Physics
-    for (const s of this.sparkPool) {
-      if (s.active) {
-        s.life += dt;
-        s.mesh.position.addScaledVector(s.vel, dt);
-        s.vel.y -= dt * 6.5; // gravity
-        const progress = s.life / s.maxLife;
-        s.mesh.material.opacity = Math.max(0, 1.0 - progress);
-        const scale = Math.max(0.1, 1.0 - progress * 0.8);
-        s.mesh.scale.set(scale, scale, scale);
+  update(dt, camera = null, tablePos = null) {
+    this.idleTime += dt;
 
-        if (s.life >= s.maxLife) {
-          s.active = false;
-          s.mesh.visible = false;
-        }
-      }
+    // Dynamic base resting position calculation based on camera or workbench
+    let baseRefPos = new THREE.Vector3(0, 0.85, 0.35);
+    if (tablePos) {
+      baseRefPos.set(tablePos.x, tablePos.y, tablePos.z);
     }
 
-    if (!this.currentAnim) return;
+    const restL = new THREE.Vector3(baseRefPos.x - 0.45, baseRefPos.y + 0.12, baseRefPos.z + 0.55);
+    const restR = new THREE.Vector3(baseRefPos.x + 0.45, baseRefPos.y + 0.12, baseRefPos.z + 0.55);
 
-    const anim = this.currentAnim;
-    anim.time += dt;
-    const progress = Math.min(1.0, anim.time / anim.totalDuration);
+    // Natural subtle breathing / resting sway (Truck Simulator feel)
+    const swayY = Math.sin(this.idleTime * 1.8) * 0.008;
+    const swayX = Math.cos(this.idleTime * 1.2) * 0.005;
 
-    if (anim.type === 'wire') {
-      // Phase 1: 0.0 -> 0.35 (Descend onto Pin A)
-      if (progress < 0.35) {
-        const p = progress / 0.35;
-        const ease = p * p * (3 - 2 * p); // smoothstep
-        this.group.position.lerpVectors(
-          new THREE.Vector3(anim.startPos.x, anim.startPos.y + 0.35, anim.startPos.z + 0.22),
-          new THREE.Vector3(anim.startPos.x, anim.startPos.y + 0.08, anim.startPos.z + 0.05),
-          ease
-        );
+    this.leftArm.position.set(restL.x + swayX, restL.y + swayY, restL.z);
 
-        if (p > 0.85 && !anim.sparkAEmitted) {
-          anim.sparkAEmitted = true;
-          this.emitSparks(anim.startPos, 0x38bdf8, 14);
+    // Handle Active Action Animation
+    if (this.currentAnim) {
+      const elapsed = (performance.now() - this.currentAnim.startTime) / 1000;
+      const t = Math.min(1, elapsed / this.currentAnim.duration);
+
+      if (this.currentAnim.type === 'wire') {
+        const { pA, pB } = this.currentAnim;
+
+        if (t < 0.45) {
+          // Swoop to Pin A
+          const sub = t / 0.45;
+          const ease = Math.sin((sub * Math.PI) / 2);
+          this.rightArm.position.lerpVectors(restR, new THREE.Vector3(pA.x, pA.y + 0.04, pA.z + 0.08), ease);
+          this.rightArm.position.y += Math.sin(sub * Math.PI) * 0.12;
+
+          if (sub > 0.9 && !this.currentAnim.sparkedA) {
+            this._emitSparks(pA, 20);
+            this.currentAnim.sparkedA = true;
+          }
+        } else if (t < 0.85) {
+          // Route wire from Pin A to Pin B
+          const sub = (t - 0.45) / 0.40;
+          const ease = sub * sub * (3 - 2 * sub);
+          this.rightArm.position.lerpVectors(
+            new THREE.Vector3(pA.x, pA.y + 0.04, pA.z + 0.08),
+            new THREE.Vector3(pB.x, pB.y + 0.04, pB.z + 0.08),
+            ease
+          );
+          this.rightArm.position.y += Math.sin(sub * Math.PI) * 0.08;
+
+          if (sub > 0.9 && !this.currentAnim.sparkedB) {
+            this._emitSparks(pB, 20);
+            this.currentAnim.sparkedB = true;
+          }
+        } else {
+          // Retract back to resting view
+          const sub = (t - 0.85) / 0.15;
+          const ease = sub * sub;
+          this.rightArm.position.lerpVectors(new THREE.Vector3(pB.x, pB.y + 0.04, pB.z + 0.08), restR, ease);
+        }
+
+        if (t >= 1) {
+          if (this.currentAnim.onComplete) this.currentAnim.onComplete();
+          this.currentAnim = null;
+        }
+      } else if (this.currentAnim.type === 'place') {
+        const { target } = this.currentAnim;
+        if (t < 0.65) {
+          const sub = t / 0.65;
+          const ease = Math.sin((sub * Math.PI) / 2);
+          this.rightArm.position.lerpVectors(restR, new THREE.Vector3(target.x, target.y + 0.05, target.z + 0.06), ease);
+          this.rightArm.position.y += Math.sin(sub * Math.PI) * 0.15;
+
+          if (sub > 0.85 && !this.currentAnim.sparked) {
+            this._emitSparks(target, 12);
+            this.currentAnim.sparked = true;
+          }
+        } else {
+          const sub = (t - 0.65) / 0.35;
+          const ease = sub * sub;
+          this.rightArm.position.lerpVectors(new THREE.Vector3(target.x, target.y + 0.05, target.z + 0.06), restR, ease);
+        }
+
+        if (t >= 1) {
+          if (this.currentAnim.onComplete) this.currentAnim.onComplete();
+          this.currentAnim = null;
         }
       }
-      // Phase 2: 0.35 -> 0.75 (Lift and carry wire in arc to Pin B)
-      else if (progress < 0.75) {
-        const p = (progress - 0.35) / 0.40;
-        const ease = p * p * (3 - 2 * p);
-
-        // Parabolic arc above the tabletop
-        const arcY = Math.sin(p * Math.PI) * 0.18;
-        const curX = THREE.MathUtils.lerp(anim.startPos.x, anim.endPos.x, ease);
-        const curZ = THREE.MathUtils.lerp(anim.startPos.z, anim.endPos.z, ease);
-        const baseY = THREE.MathUtils.lerp(anim.startPos.y, anim.endPos.y, ease);
-
-        this.group.position.set(curX, baseY + 0.09 + arcY, curZ + 0.06);
-
-        if (p > 0.85 && !anim.sparkBEmitted) {
-          anim.sparkBEmitted = true;
-          this.emitSparks(anim.endPos, 0x22c55e, 14);
-        }
-      }
-      // Phase 3: 0.75 -> 1.0 (Insert into Pin B, release, and retract)
-      else {
-        const p = (progress - 0.75) / 0.25;
-        const ease = p * p;
-        this.group.position.lerpVectors(
-          new THREE.Vector3(anim.endPos.x, anim.endPos.y + 0.08, anim.endPos.z + 0.05),
-          new THREE.Vector3(anim.endPos.x, anim.endPos.y + 0.50, anim.endPos.z + 0.35),
-          ease
-        );
-      }
-    } else if (anim.type === 'place') {
-      // Phase 1: 0.0 -> 0.5 (Press component onto table / breadboard)
-      if (progress < 0.5) {
-        const p = progress / 0.5;
-        const ease = p * p * (3 - 2 * p);
-        this.group.position.lerpVectors(
-          new THREE.Vector3(anim.targetPos.x, anim.targetPos.y + 0.35, anim.targetPos.z + 0.20),
-          new THREE.Vector3(anim.targetPos.x, anim.targetPos.y + 0.07, anim.targetPos.z + 0.04),
-          ease
-        );
-
-        if (p > 0.85 && !anim.sparkEmitted) {
-          anim.sparkEmitted = true;
-          this.emitSparks(anim.targetPos, 0xf59e0b, 10);
-        }
-      }
-      // Phase 2: 0.5 -> 1.0 (Release & retract upward)
-      else {
-        const p = (progress - 0.5) / 0.5;
-        const ease = p * p;
-        this.group.position.lerpVectors(
-          new THREE.Vector3(anim.targetPos.x, anim.targetPos.y + 0.07, anim.targetPos.z + 0.04),
-          new THREE.Vector3(anim.targetPos.x, anim.targetPos.y + 0.45, anim.targetPos.z + 0.30),
-          ease
-        );
-      }
+    } else {
+      // Resting position for right arm
+      this.rightArm.position.set(restR.x - swayX, restR.y + swayY, restR.z);
     }
 
-    if (progress >= 1.0) {
-      this.group.visible = false;
-      const cb = anim.onComplete;
-      this.currentAnim = null;
-      if (cb) cb();
+    // Update Spark Particles
+    if (this.sparks.length > 0) {
+      const posArr = this.sparkPoints.geometry.attributes.position.array;
+      let activeCount = 0;
+
+      for (let i = this.sparks.length - 1; i >= 0; i--) {
+        const s = this.sparks[i];
+        s.life -= dt;
+        if (s.life <= 0) {
+          this.sparks.splice(i, 1);
+          continue;
+        }
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.z += s.vz * dt;
+        s.vy -= 4.5 * dt; // Gravity
+
+        if (activeCount < 60) {
+          posArr[activeCount * 3] = s.x;
+          posArr[activeCount * 3 + 1] = s.y;
+          posArr[activeCount * 3 + 2] = s.z;
+          activeCount++;
+        }
+      }
+
+      this.sparkPoints.geometry.attributes.position.needsUpdate = true;
+      if (this.sparks.length === 0) {
+        this.sparkPoints.visible = false;
+      }
     }
   }
 
   dispose() {
-    if (this.group.parent) {
-      this.group.parent.remove(this.group);
-    }
-    if (this.sparkGroup.parent) {
-      this.sparkGroup.parent.remove(this.sparkGroup);
+    if (this.root && this.root.parent) {
+      this.root.parent.remove(this.root);
     }
   }
 }
