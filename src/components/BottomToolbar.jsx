@@ -20,7 +20,7 @@ export default function BottomToolbar({
   ];
 
   return (
-    <div className="absolute bottom-4 left-4 right-4 z-30 flex items-end justify-between gap-3 select-none pointer-events-auto flex-wrap">
+    <div className="absolute bottom-4 right-4 z-30 flex items-end justify-end gap-3 select-none pointer-events-auto flex-wrap">
       {/* Weather Preset Cards */}
       <div className="flex items-center gap-2 bg-slate-900/85 backdrop-blur-md p-1.5 rounded-2xl border border-slate-700/70 shadow-2xl">
         {weatherPresets.map((w) => {

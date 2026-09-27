@@ -207,7 +207,6 @@ export default function ThreeCharacterWorld({
   // 3D In-World Wiring & Placement State
   const [is3DWiringMode, setIs3DWiringMode] = useState(false);
   const [wire3DStart, setWire3DStart] = useState(null); // { compId, pinId, pinName, pos3D }
-  const [isLeftSidebarOpen, setIsLeftSidebarOpen] = useState(true);
   const [wiringMessage, setWiringMessage] = useState('');
 
   // 3D In-World Component Selection, Drag & Drop, and Deletion
@@ -1578,62 +1577,25 @@ export default function ThreeCharacterWorld({
   return (
     <div className="w-full h-full flex overflow-hidden select-none">
       {/* ── Left Side Component Library Drawer (Exact Same as 2D) ── */}
-      {isLeftSidebarOpen && (
-        <div className="w-80 shrink-0 bg-[#0b101d] border-r border-[#1a253c] flex flex-col overflow-hidden z-30">
-          <CircuitoComponentPicker
-            onSelectComponent={handleAddPart3D}
-            onClose={() => {
-              setIsLeftSidebarOpen(false);
-              setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
-            }}
-            className="flex-1 min-h-0"
-          />
+      <div className="w-80 shrink-0 bg-[#0b101d] border-r border-[#1a253c] flex flex-col overflow-hidden z-30">
+        <CircuitoComponentPicker
+          onSelectComponent={handleAddPart3D}
+          className="flex-1 min-h-0"
+        />
 
-          {/* Quick Tips Box */}
-          <div className="p-2.5 bg-[#070b14] border-t border-[#1a253c] text-[10px] text-slate-400 font-sans shrink-0 space-y-0.5">
-            <div className="text-white font-bold">💡 3D Workbench Tips:</div>
-            <div>• <b>Click component</b> to place onto 3D table</div>
-            <div>• <b>Click glowing pin</b> to route 3D jumper wire</div>
-            <div>• <b>Click part on table</b> to move, rotate, or delete</div>
-          </div>
+        {/* Quick Tips Box */}
+        <div className="p-2.5 bg-[#070b14] border-t border-[#1a253c] text-[10px] text-slate-400 font-sans shrink-0 space-y-0.5">
+          <div className="text-white font-bold">💡 3D Workbench Tips:</div>
+          <div>• <b>Click component</b> to place onto 3D table</div>
+          <div>• <b>Click glowing pin</b> to route 3D jumper wire</div>
+          <div>• <b>Click part on table</b> to move, rotate, or delete</div>
         </div>
-      )}
+      </div>
 
       {/* ── Right: 3D Interactive Cyber-Physical Viewport ── */}
       <div ref={mountRef} className="flex-1 min-w-0 h-full relative bg-slate-950 overflow-hidden cursor-crosshair">
-        {/* Floating Button to re-open sidebar when hidden */}
-        {!isLeftSidebarOpen && (
-          <button
-            onClick={() => {
-              setIsLeftSidebarOpen(true);
-              setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
-            }}
-            className="absolute top-3 left-3 z-30 flex items-center gap-1.5 px-3 py-2 bg-slate-900/90 hover:bg-slate-800 text-white rounded-xl border border-slate-700 shadow-2xl text-xs font-bold transition cursor-pointer backdrop-blur-md animate-fade-in"
-            title="Open Component Library"
-          >
-            <Layers className="w-4 h-4 text-cyan-400" />
-            <span>Components</span>
-          </button>
-        )}
-
         {/* ── Top Left: Camera, Lighting Mode & 3D Interactive Workbench Controls ── */}
-        <div className={`absolute top-3 z-30 flex flex-wrap items-center gap-2 bg-slate-950/85 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-800 shadow-xl text-xs font-sans transition-all duration-300 ${!isLeftSidebarOpen ? 'left-36' : 'left-3'}`}>
-          {/* Toggle Component Sidebar */}
-          <button
-            onClick={() => {
-              setIsLeftSidebarOpen(!isLeftSidebarOpen);
-              setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
-            }}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition border cursor-pointer ${
-              isLeftSidebarOpen
-                ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.4)]'
-                : 'bg-slate-900 text-slate-200 border-slate-700 hover:text-white'
-            }`}
-            title="Toggle Left Component Library"
-          >
-            <Layers className="w-3.5 h-3.5" />
-            <span>Components: {isLeftSidebarOpen ? 'Visible' : 'Hidden'}</span>
-          </button>
+        <div className="absolute top-3 left-3 z-30 flex flex-wrap items-center gap-2 bg-slate-950/85 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-800 shadow-xl text-xs font-sans">
 
           {/* Camera Mode Toggles */}
           <div className="flex items-center gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-700/60 font-semibold text-[11px]">
