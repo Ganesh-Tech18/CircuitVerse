@@ -63,6 +63,63 @@ export const COMPONENT_CATALOG = [
   ], val: '10A / 250VAC' },
   { type: 'buzzer', label: 'Active Piezo Buzzer', category: 'Actuators', pins: [{ id: 'pos', name: '+', x: 0, y: 24 }, { id: 'neg', name: '-', x: 100, y: 24 }], val: '5V / 2.3kHz' },
 
+  // Robotics & Autonomous Line Follower
+  { 
+    type: 'l298n_driver', 
+    label: 'L298N Dual Motor Driver', 
+    category: 'Robotics', 
+    pins: [
+      { id: 'vcc12', name: '12V BAT', x: 0, y: 15 },
+      { id: 'gnd', name: 'GND', x: 0, y: 28 },
+      { id: 'vcc5', name: '5V OUT', x: 0, y: 41 },
+      { id: 'ena', name: 'ENA', x: 0, y: 54 },
+      { id: 'in1', name: 'IN1', x: 0, y: 67 },
+      { id: 'in2', name: 'IN2', x: 0, y: 80 },
+      { id: 'in3', name: 'IN3', x: 0, y: 93 },
+      { id: 'in4', name: 'IN4', x: 0, y: 106 },
+      { id: 'enb', name: 'ENB', x: 0, y: 119 },
+      { id: 'out1', name: 'OUT1 (M1+)', x: 145, y: 22 },
+      { id: 'out2', name: 'OUT2 (M1-)', x: 145, y: 44 },
+      { id: 'out3', name: 'OUT3 (M2+)', x: 145, y: 76 },
+      { id: 'out4', name: 'OUT4 (M2-)', x: 145, y: 98 }
+    ], 
+    val: 'Dual H-Bridge 2A' 
+  },
+  { 
+    type: 'ir_line_tracker', 
+    label: 'Dual IR Line Tracker Sensor', 
+    category: 'Robotics', 
+    pins: [
+      { id: 'vcc', name: 'VCC 5V', x: 0, y: 16 },
+      { id: 'gnd', name: 'GND', x: 0, y: 32 },
+      { id: 'ir_l', name: 'L-OUT (D0)', x: 100, y: 16 },
+      { id: 'ir_r', name: 'R-OUT (D0)', x: 100, y: 32 }
+    ], 
+    val: 'TCRT5000 Dual IR' 
+  },
+  { 
+    type: 'robot_drive', 
+    label: 'Dual Geared Motors & Wheels', 
+    category: 'Robotics', 
+    pins: [
+      { id: 'm1_pos', name: 'Left M+', x: 0, y: 16 },
+      { id: 'm1_neg', name: 'Left M-', x: 0, y: 32 },
+      { id: 'm2_pos', name: 'Right M+', x: 100, y: 16 },
+      { id: 'm2_neg', name: 'Right M-', x: 100, y: 32 }
+    ], 
+    val: 'Dual TT Motors 6V' 
+  },
+  { 
+    type: 'battery_7v4', 
+    label: '2S 7.4V Li-Ion Battery Pack', 
+    category: 'Robotics', 
+    pins: [
+      { id: 'pos', name: '7.4V +', x: 0, y: 24 },
+      { id: 'neg', name: 'GND -', x: 100, y: 24 }
+    ], 
+    val: '7.4V 2500mAh 2S' 
+  },
+
   // Instruments
   { type: 'multimeter', label: 'Digital Multimeter', category: 'Instruments', pins: [{ id: 'red', name: 'V/Ω Red', x: 25, y: 48 }, { id: 'com', name: 'COM Blk', x: 75, y: 48 }], val: 'DC 20V Range' },
   { type: 'oscilloscope', label: '2-CH Oscilloscope', category: 'Instruments', pins: [
@@ -88,7 +145,7 @@ export const COMPONENT_CATALOG = [
  */
 export function getCompPinPos(comp, pin) {
   const w = comp.pins && comp.pins.length > 4 ? 145 : 100;
-  const h = comp.pins && comp.pins.length > 4 ? 85 : 48;
+  const h = comp.type === 'l298n_driver' ? 135 : (comp.pins && comp.pins.length > 4 ? 85 : 48);
 
   let px = pin.x;
   let py = pin.y;
@@ -121,7 +178,7 @@ export function getCompPinPos(comp, pin) {
  */
 export function getAbsolutePinCoords(comp, pin) {
   const w = comp.pins && comp.pins.length > 4 ? 145 : 100;
-  const h = comp.pins && comp.pins.length > 4 ? 85 : 48;
+  const h = comp.type === 'l298n_driver' ? 135 : (comp.pins && comp.pins.length > 4 ? 85 : 48);
   const localPos = getCompPinPos(comp, pin);
 
   const rotation = comp.rotation || 0;
@@ -311,6 +368,61 @@ export function ComponentGraphic({ type, val, width = 40, height = 24 }) {
           <line x1="6" y1="12" x2="34" y2="12" stroke="#38bdf8" strokeWidth="2" />
           <line x1="11" y1="17" x2="29" y2="17" stroke="#38bdf8" strokeWidth="1.8" />
           <line x1="16" y1="22" x2="24" y2="22" stroke="#38bdf8" strokeWidth="1.5" />
+        </svg>
+      );
+    case 'l298n_driver':
+      return (
+        <svg width={width} height={height} viewBox="0 0 60 40" className="shrink-0">
+          <rect x="2" y="2" width="56" height="36" rx="3" fill="#b91c1c" stroke="#ef4444" strokeWidth="1.2" />
+          {/* Black aluminum finned heatsink */}
+          <rect x="18" y="6" width="24" height="22" rx="2" fill="#0f172a" stroke="#334155" strokeWidth="1" />
+          <line x1="23" y1="6" x2="23" y2="28" stroke="#475569" strokeWidth="1.2" />
+          <line x1="28" y1="6" x2="28" y2="28" stroke="#475569" strokeWidth="1.2" />
+          <line x1="33" y1="6" x2="33" y2="28" stroke="#475569" strokeWidth="1.2" />
+          <line x1="38" y1="6" x2="38" y2="28" stroke="#475569" strokeWidth="1.2" />
+          {/* Screw terminals */}
+          <rect x="5" y="8" width="8" height="12" rx="1" fill="#0284c7" />
+          <rect x="47" y="8" width="8" height="12" rx="1" fill="#0284c7" />
+          <rect x="5" y="24" width="8" height="10" rx="1" fill="#0284c7" />
+          <text x="30" y="34" fontSize="5" fill="#f8fafc" fontWeight="bold" fontFamily="monospace" textAnchor="middle">L298N</text>
+        </svg>
+      );
+    case 'ir_line_tracker':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 32" className="shrink-0">
+          <rect x="2" y="4" width="50" height="24" rx="3" fill="#0284c7" stroke="#38bdf8" strokeWidth="1.2" />
+          {/* Dual IR Diodes (Left & Right) */}
+          <circle cx="14" cy="14" r="5" fill="#0f172a" stroke="#94a3b8" strokeWidth="1" />
+          <circle cx="14" cy="14" r="2.5" fill="#06b6d4" />
+          <circle cx="40" cy="14" r="5" fill="#0f172a" stroke="#94a3b8" strokeWidth="1" />
+          <circle cx="40" cy="14" r="2.5" fill="#06b6d4" />
+          {/* Trimmer pots */}
+          <rect x="22" y="8" width="10" height="10" rx="1" fill="#3b82f6" />
+          <circle cx="27" cy="13" r="2" fill="#f59e0b" />
+          <text x="27" y="25" fontSize="4.5" fill="#ffffff" fontWeight="bold" fontFamily="monospace" textAnchor="middle">TCRT5000</text>
+        </svg>
+      );
+    case 'robot_drive':
+      return (
+        <svg width={width} height={height} viewBox="0 0 56 36" className="shrink-0">
+          {/* Left and Right Rubber Tires with Yellow Rims */}
+          <rect x="2" y="4" width="10" height="28" rx="2" fill="#18181b" stroke="#3f3f46" strokeWidth="1" />
+          <rect x="4" y="8" width="6" height="20" rx="1" fill="#eab308" />
+          <rect x="44" y="4" width="10" height="28" rx="2" fill="#18181b" stroke="#3f3f46" strokeWidth="1" />
+          <rect x="46" y="8" width="6" height="20" rx="1" fill="#eab308" />
+          {/* Yellow TT Geared Motor Chassis */}
+          <rect x="14" y="10" width="28" height="16" rx="2" fill="#facc15" stroke="#ca8a04" strokeWidth="1.2" />
+          <rect x="20" y="13" width="16" height="10" rx="1" fill="#334155" />
+          <text x="28" y="20" fontSize="5.5" fill="#ffffff" fontWeight="bold" textAnchor="middle">2WD</text>
+        </svg>
+      );
+    case 'battery_7v4':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 28" className="shrink-0">
+          <rect x="4" y="5" width="42" height="18" rx="3" fill="#0284c7" stroke="#38bdf8" strokeWidth="1.2" />
+          <rect x="46" y="10" width="4" height="8" rx="1" fill="#38bdf8" />
+          <line x1="24" y1="5" x2="24" y2="23" stroke="#0369a1" strokeWidth="1.2" />
+          <text x="23" y="17" fontSize="7" fill="#ffffff" fontWeight="bold" textAnchor="middle">7.4V</text>
         </svg>
       );
     default:
@@ -725,7 +837,7 @@ export default function CircuitBuilderProteus({
     setSelectedCompId('sol_1');
   };
 
-  const categories = ['All', 'Passives', 'Semiconductors', 'Power', 'Sensors', 'Actuators', 'Instruments', 'Microcontrollers'];
+  const categories = ['All', 'Passives', 'Semiconductors', 'Power', 'Sensors', 'Actuators', 'Robotics', 'Instruments', 'Microcontrollers'];
   const filteredCatalog = COMPONENT_CATALOG.filter(c => {
     const matchesCategory = !activeCategory || activeCategory === 'All' || c.category === activeCategory;
     if (!matchesCategory) return false;

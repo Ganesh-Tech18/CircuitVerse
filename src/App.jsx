@@ -185,6 +185,21 @@ export default function App() {
   });
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
+  // Sign out and cleanly reset all user workspace data
+  const handleSignOut = () => {
+    localStorage.removeItem('circuitverse_user');
+    setUser(null);
+    setIsUserMenuOpen(false);
+    setPlacedComponents([]);
+    setWires([]);
+    setIsRunning(false);
+    setVoltage(0.0);
+    setCurrent(0.0);
+    setPower(0.0);
+    setHistory([0.0, 0.0, 0.0, 0.0, 0.0]);
+    setTabletopPhoto(null);
+  };
+
   // Enforce sign-in before saving circuits
   const handleOpenSaveModal = () => {
     if (!user) {
@@ -698,11 +713,7 @@ export default function App() {
                   </button>
 
                   <button
-                    onClick={() => {
-                      localStorage.removeItem('circuitverse_user');
-                      setUser(null);
-                      setIsUserMenuOpen(false);
-                    }}
+                    onClick={handleSignOut}
                     className="w-full px-3 py-2 hover:bg-rose-950/40 rounded-xl text-left flex items-center gap-2 text-xs text-rose-300 hover:text-rose-200 transition border-t border-white/10 mt-1 cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />

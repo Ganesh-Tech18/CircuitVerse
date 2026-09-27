@@ -357,5 +357,92 @@ void loop() {
       { item: '1W / 3W High-Power White COB LED with Heatsink', qty: 2, unitPriceINR: 80, store: 'Robu.in' },
       { item: 'Waterproof Weatherproof Enclosure Box', qty: 1, unitPriceINR: 150, store: 'Amazon India' }
     ]
+  },
+
+  {
+    id: 'line_follower_robot',
+    title: '🤖 Autonomous Line Follower Robot (Smart Factory & AGV)',
+    shortTitle: 'Line Follower Robot',
+    category: 'Robotics & Automation',
+    badge: 'Industry 4.0 / Make in India',
+    scene: 'factory',
+    weather: 'sunny',
+    difficulty: 'Intermediate',
+    estimatedCostINR: 1450,
+    objective: 'Build an autonomous guided vehicle (AGV) capable of navigating warehouse floor lines using TCRT5000 dual infrared reflection sensors and an L298N dual H-bridge motor driver.',
+    workingPrinciple: 'Left and Right IR optical reflectance sensors detect high-contrast black line on white surface. When left sensor sees black, left motor slows/stops and right motor drives forward to steer left. When both see white, both motors drive straight.',
+    components: [
+      { id: 'bot_mcu', type: 'arduino_uno', label: 'Arduino Uno R3', x: 260, y: 140, val: 'ATmega328P' },
+      { id: 'bot_ir', type: 'ir_line_tracker', label: 'Dual IR Line Tracker', x: 60, y: 150, val: 'TCRT5000 Dual IR' },
+      { id: 'bot_driver', type: 'l298n_driver', label: 'L298N Motor Driver', x: 480, y: 110, val: 'Dual H-Bridge 2A' },
+      { id: 'bot_motors', type: 'robot_drive', label: 'Dual Geared Motors & Wheels', x: 700, y: 150, val: 'Dual TT Motors 6V' },
+      { id: 'bot_bat', type: 'battery_7v4', label: '7.4V Li-Ion Battery', x: 480, y: 310, val: '7.4V 2500mAh 2S' }
+    ],
+    wires: [
+      { id: 'w1', fromCompId: 'bot_mcu', fromPinId: '5v', toCompId: 'bot_ir', toPinId: 'vcc', color: '#ef4444' },
+      { id: 'w2', fromCompId: 'bot_mcu', fromPinId: 'gnd', toCompId: 'bot_ir', toPinId: 'gnd', color: '#1e293b' },
+      { id: 'w3', fromCompId: 'bot_ir', fromPinId: 'ir_l', toCompId: 'bot_mcu', toPinId: 'a0', color: '#38bdf8' },
+      { id: 'w4', fromCompId: 'bot_ir', fromPinId: 'ir_r', toCompId: 'bot_mcu', toPinId: 'a1', color: '#38bdf8' },
+      { id: 'w5', fromCompId: 'bot_mcu', fromPinId: 'd8', toCompId: 'bot_driver', toPinId: 'in1', color: '#f59e0b' },
+      { id: 'w6', fromCompId: 'bot_mcu', fromPinId: 'd9', toCompId: 'bot_driver', toPinId: 'in2', color: '#f59e0b' },
+      { id: 'w7', fromCompId: 'bot_driver', fromPinId: 'out1', toCompId: 'bot_motors', toPinId: 'm1_pos', color: '#ef4444' },
+      { id: 'w8', fromCompId: 'bot_driver', fromPinId: 'out2', toCompId: 'bot_motors', toPinId: 'm1_neg', color: '#1e293b' },
+      { id: 'w9', fromCompId: 'bot_driver', fromPinId: 'out3', toCompId: 'bot_motors', toPinId: 'm2_pos', color: '#ef4444' },
+      { id: 'w10', fromCompId: 'bot_driver', fromPinId: 'out4', toCompId: 'bot_motors', toPinId: 'm2_neg', color: '#1e293b' },
+      { id: 'w11', fromCompId: 'bot_bat', fromPinId: 'pos', toCompId: 'bot_driver', toPinId: 'vcc12', color: '#ef4444' },
+      { id: 'w12', fromCompId: 'bot_bat', fromPinId: 'neg', toCompId: 'bot_driver', toPinId: 'gnd', color: '#1e293b' }
+    ],
+    codeSnippet: `// Autonomous Line Follower Robot (Dual IR + L298N)
+#define IR_LEFT_PIN A0
+#define IR_RIGHT_PIN A1
+#define MOTOR_LEFT_F 8
+#define MOTOR_LEFT_B 9
+#define MOTOR_RIGHT_F 10
+#define MOTOR_RIGHT_B 11
+
+void setup() {
+  pinMode(IR_LEFT_PIN, INPUT);
+  pinMode(IR_RIGHT_PIN, INPUT);
+  pinMode(MOTOR_LEFT_F, OUTPUT);
+  pinMode(MOTOR_LEFT_B, OUTPUT);
+  pinMode(MOTOR_RIGHT_F, OUTPUT);
+  pinMode(MOTOR_RIGHT_B, OUTPUT);
+  Serial.begin(9600);
+  Serial.println("Line Follower AGV Ready.");
+}
+
+void loop() {
+  int leftIR = digitalRead(IR_LEFT_PIN);
+  int rightIR = digitalRead(IR_RIGHT_PIN);
+
+  if (leftIR == LOW && rightIR == LOW) {
+    // Both on white surface -> Move Straight
+    driveMotors(200, 200);
+  } else if (leftIR == HIGH && rightIR == LOW) {
+    // Left on black line -> Steer Left
+    driveMotors(0, 200);
+  } else if (leftIR == LOW && rightIR == HIGH) {
+    // Right on black line -> Steer Right
+    driveMotors(200, 0);
+  } else {
+    // Both on black junction or end of line -> Stop
+    driveMotors(0, 0);
+  }
+}
+
+void driveMotors(int leftSpd, int rightSpd) {
+  digitalWrite(MOTOR_LEFT_F, leftSpd > 0 ? HIGH : LOW);
+  digitalWrite(MOTOR_LEFT_B, LOW);
+  digitalWrite(MOTOR_RIGHT_F, rightSpd > 0 ? HIGH : LOW);
+  digitalWrite(MOTOR_RIGHT_B, LOW);
+}`,
+    bom: [
+      { item: '2WD Smart Robot Car Chassis Kit with TT Motors & Wheels', qty: 1, unitPriceINR: 350, store: 'Robu.in' },
+      { item: 'L298N Dual H-Bridge Motor Driver Module', qty: 1, unitPriceINR: 145, store: 'ElectronicsComp' },
+      { item: 'TCRT5000 Dual IR Line Tracking Sensor Module', qty: 1, unitPriceINR: 85, store: 'Robu.in' },
+      { item: 'Arduino Uno R3 Compatible Microcontroller', qty: 1, unitPriceINR: 440, store: 'Robu.in' },
+      { item: '7.4V 2S 18650 2500mAh Li-ion Battery Pack with DC Jack', qty: 1, unitPriceINR: 380, store: 'ElectronicsComp' },
+      { item: 'M-F & M-M Jumper Wire Pack (40 pcs)', qty: 1, unitPriceINR: 50, store: 'Local Electronics Shop' }
+    ]
   }
 ];
