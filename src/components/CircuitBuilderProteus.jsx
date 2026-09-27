@@ -4,6 +4,7 @@ import {
   ChevronDown, FileText, Camera, Edit3, X, Sliders, Check, Zap, Sparkles, Search
 } from 'lucide-react';
 import Oscilloscope2DWidget from './Oscilloscope2DWidget';
+import CircuitoComponentPicker from './CircuitoComponentPicker';
 
 // Common presets for variable components
 const COMPONENT_VALUE_PRESETS = {
@@ -425,6 +426,63 @@ export function ComponentGraphic({ type, val, width = 40, height = 24 }) {
           <text x="23" y="17" fontSize="7" fill="#ffffff" fontWeight="bold" textAnchor="middle">7.4V</text>
         </svg>
       );
+    case 'buzzer':
+      return (
+        <svg width={width} height={height} viewBox="0 0 50 32" className="shrink-0">
+          <circle cx="25" cy="16" r="13" fill="#18181b" stroke="#3f3f46" strokeWidth="1.5" />
+          <circle cx="25" cy="16" r="4.5" fill="#09090b" />
+          <text x="32" y="11" fontSize="7" fill="#ef4444" fontWeight="bold">+</text>
+        </svg>
+      );
+    case 'relay_module':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 34" className="shrink-0">
+          <rect x="2" y="2" width="50" height="30" rx="2" fill="#0284c7" stroke="#38bdf8" strokeWidth="1.2" />
+          <rect x="14" y="6" width="26" height="18" rx="2" fill="#1e40af" stroke="#60a5fa" strokeWidth="1" />
+          <text x="27" y="18" fontSize="5.5" fill="#ffffff" fontWeight="bold" textAnchor="middle">RELAY</text>
+          <circle cx="8" cy="16" r="2.5" fill="#10b981" />
+        </svg>
+      );
+    case 'dht11':
+      return (
+        <svg width={width} height={height} viewBox="0 0 46 34" className="shrink-0">
+          <rect x="4" y="3" width="38" height="28" rx="3" fill="#0284c7" stroke="#38bdf8" strokeWidth="1.2" />
+          <rect x="9" y="7" width="28" height="18" rx="1.5" fill="#0369a1" />
+          <line x1="14" y1="7" x2="14" y2="25" stroke="#38bdf8" strokeWidth="1" />
+          <line x1="19" y1="7" x2="19" y2="25" stroke="#38bdf8" strokeWidth="1" />
+          <line x1="24" y1="7" x2="24" y2="25" stroke="#38bdf8" strokeWidth="1" />
+          <line x1="29" y1="7" x2="29" y2="25" stroke="#38bdf8" strokeWidth="1" />
+        </svg>
+      );
+    case 'ldr_module':
+      return (
+        <svg width={width} height={height} viewBox="0 0 50 32" className="shrink-0">
+          <rect x="3" y="4" width="44" height="24" rx="2" fill="#0284c7" stroke="#38bdf8" strokeWidth="1.2" />
+          <circle cx="25" cy="16" r="8" fill="#ea580c" stroke="#fed7aa" strokeWidth="1" />
+          <path d="M 20 13 Q 25 15 30 13 Q 25 19 20 19" fill="none" stroke="#7c2d12" strokeWidth="1.2" />
+        </svg>
+      );
+    case 'transistor_npn':
+    case 'transistor_pnp':
+      return (
+        <svg width={width} height={height} viewBox="0 0 48 30" className="shrink-0">
+          <path d="M 12 7 C 12 7 24 2 36 7 L 36 23 C 24 28 12 23 12 23 Z" fill="#18181b" stroke="#3f3f46" strokeWidth="1.2" />
+          <line x1="16" y1="24" x2="16" y2="29" stroke="#cbd5e1" strokeWidth="1.5" />
+          <line x1="24" y1="25" x2="24" y2="29" stroke="#cbd5e1" strokeWidth="1.5" />
+          <line x1="32" y1="24" x2="32" y2="29" stroke="#cbd5e1" strokeWidth="1.5" />
+          <text x="24" y="16" fontSize="5.5" fill="#f8fafc" fontWeight="bold" textAnchor="middle">TO-92</text>
+        </svg>
+      );
+    case 'oscilloscope':
+      return (
+        <svg width={width} height={height} viewBox="0 0 56 36" className="shrink-0">
+          <rect x="2" y="3" width="52" height="30" rx="3" fill="#1e293b" stroke="#475569" strokeWidth="1.2" />
+          <rect x="6" y="6" width="30" height="24" rx="1.5" fill="#022c22" stroke="#065f46" strokeWidth="1" />
+          <path d="M 7 18 Q 14 8 21 18 T 35 18" fill="none" stroke="#22c55e" strokeWidth="1.5" />
+          <circle cx="44" cy="12" r="3.5" fill="#475569" stroke="#94a3b8" strokeWidth="1" />
+          <circle cx="44" cy="24" r="3.5" fill="#475569" stroke="#94a3b8" strokeWidth="1" />
+        </svg>
+      );
     default:
       return (
         <div className="w-8 h-6 rounded bg-[#1e293b] border border-cyan-500/30 flex items-center justify-center text-[10px] text-cyan-300 font-bold shrink-0">
@@ -612,6 +670,7 @@ export default function CircuitBuilderProteus({
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isPrintMenuOpen, setIsPrintMenuOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [isCircuitoModalOpen, setIsCircuitoModalOpen] = useState(false);
 
   // Context Menu State for Editing Variable Values (Right Click)
   const [contextMenu, setContextMenu] = useState(null);
@@ -962,85 +1021,13 @@ export default function CircuitBuilderProteus({
 
       {/* ── Main Split: Left Component Library with Graphics | Right Workbench Canvas ── */}
       <div className="flex-1 flex overflow-hidden min-h-0">
-        {/* Left Component Library Drawer */}
-        <div className="w-64 shrink-0 bg-[#0b101d] border-r border-[#1a253c] flex flex-col overflow-hidden">
-          <div className="p-2.5 bg-[#0f172a] border-b border-[#1a253c] text-[11px] font-bold text-slate-300 flex justify-between items-center">
-            <span className="text-white font-extrabold uppercase tracking-wide">COMPONENT LIBRARY</span>
-            <span className="text-[10px] bg-white/10 text-white px-1.5 py-0.5 rounded border border-white/20 font-mono">
-              {filteredCatalog.length} Parts
-            </span>
-          </div>
-
-          {/* Live Search Component Input */}
-          <div className="p-2 border-b border-[#1a253c] bg-[#070b14] shrink-0">
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
-              <input
-                type="text"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search components (e.g. LED, solar)..."
-                className="w-full pl-8 pr-7 py-1.5 bg-[#0e1726] border border-[#22314e] focus:border-white rounded-lg text-xs text-white placeholder-slate-500 outline-none transition"
-              />
-              {searchTerm && (
-                <button 
-                  onClick={() => setSearchTerm('')}
-                  className="absolute right-2 top-2 text-slate-400 hover:text-white"
-                  title="Clear search"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Category Filter Pills */}
-          <div className="p-1.5 border-b border-[#1a253c] flex flex-wrap gap-1 bg-[#070b14] shrink-0">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`px-2 py-0.5 text-[9px] rounded-md transition font-medium ${
-                  (activeCategory || 'All') === cat 
-                    ? 'bg-white text-slate-950 font-bold shadow-[0_0_10px_rgba(255,255,255,0.3)]' 
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-[#131c31]'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          {/* Component List with Visual Graphics */}
-          <div className="flex-1 overflow-y-auto p-1.5 space-y-1.5">
-            {filteredCatalog.map((item) => (
-              <div
-                key={item.type}
-                onClick={() => handleAddComponent(item)}
-                className="p-2 rounded-xl bg-[#0e1627] hover:bg-[#152038] border border-[#1a253c] hover:border-white/50 cursor-pointer transition group flex items-center gap-2.5"
-              >
-                {/* Visual Component Graphic */}
-                <div className="w-12 h-9 rounded-lg bg-[#070b14] border border-[#1e293b] flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition-transform">
-                  <ComponentGraphic type={item.type} val={item.val} width={44} height={26} />
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-[11px] text-slate-200 group-hover:text-white truncate">
-                      {item.label}
-                    </span>
-                    <span className="text-[8px] font-mono bg-[#1a253c] px-1 rounded text-slate-300">
-                      {item.pins.length}P
-                    </span>
-                  </div>
-                  <div className="text-[10px] text-slate-400 flex justify-between items-center mt-0.5">
-                    <span className="truncate text-slate-400">{item.val || item.category}</span>
-                    <span className="text-white font-bold group-hover:underline shrink-0">+ Add</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+        {/* Left Component Library Drawer (Circuito.io Style) */}
+        <div className="w-80 shrink-0 bg-[#0b101d] border-r border-[#1a253c] flex flex-col overflow-hidden">
+          <CircuitoComponentPicker
+            onSelectComponent={handleAddComponent}
+            onExpand={() => setIsCircuitoModalOpen(true)}
+            className="flex-1 min-h-0"
+          />
 
           {/* Quick Tips Box */}
           <div className="p-2 bg-[#070b14] border-t border-[#1a253c] text-[10px] text-slate-400 font-sans shrink-0 space-y-0.5">
@@ -1548,6 +1535,17 @@ export default function CircuitBuilderProteus({
           />
         </div>
       </div>
+
+      {/* ── Circuito.io Fullscreen Component Library Modal ── */}
+      <CircuitoComponentPicker
+        isModal={true}
+        isOpen={isCircuitoModalOpen}
+        onClose={() => setIsCircuitoModalOpen(false)}
+        onSelectComponent={(comp) => {
+          handleAddComponent(comp);
+          setIsCircuitoModalOpen(false);
+        }}
+      />
     </div>
   );
 }

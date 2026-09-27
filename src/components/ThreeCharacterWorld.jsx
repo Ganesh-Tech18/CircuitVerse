@@ -11,6 +11,7 @@ import { EnvironmentSimulation } from '../engine/EnvironmentSimulation';
 import { buildEnvironmentScenario } from '../engine/EnvironmentScenarios';
 import { createWoodMaterial, createMetalMaterial } from '../engine/PBRMaterials';
 import { generateProceduralTabletopSnapshot } from '../utils/tabletopSnapshotGenerator';
+import CircuitoComponentPicker from './CircuitoComponentPicker';
 
 // Component presets available for 1-click addition directly inside the 3D World
 export const COMPONENT_3D_CATALOG = [
@@ -1649,10 +1650,10 @@ export default function ThreeCharacterWorld({
         <button
           onClick={() => setIs3DPartPaletteOpen(!is3DPartPaletteOpen)}
           className="flex items-center gap-1.5 px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-950 rounded-lg text-[11px] font-black transition shadow cursor-pointer active:scale-95"
-          title="Place components directly on 3D workbench"
+          title="Search & place components from Circuito.io Library"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Add Part in 3D</span>
+          <span>Add Part (Circuito.io)</span>
         </button>
       </div>
 
@@ -1750,39 +1751,13 @@ export default function ThreeCharacterWorld({
         </div>
       )}
 
-      {/* ── 3D In-World Component Drawer Dialog ── */}
-      {is3DPartPaletteOpen && (
-        <div className="absolute top-16 left-3 z-40 w-72 bg-[#0b101d] border border-white/30 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.9)] p-3 text-slate-100 font-sans animate-fade-in">
-          <div className="flex items-center justify-between pb-2 border-b border-white/10 mb-2">
-            <span className="text-xs font-extrabold text-white flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-emerald-400" />
-              <span>3D Workbench Parts Shelf</span>
-            </span>
-            <button
-              onClick={() => setIs3DPartPaletteOpen(false)}
-              className="text-slate-400 hover:text-white"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <p className="text-[10px] text-slate-400 mb-2">Click to place instantly onto the 3D breadboard:</p>
-          <div className="space-y-1 max-h-64 overflow-y-auto pr-1">
-            {COMPONENT_3D_CATALOG.map((item) => (
-              <div
-                key={item.label}
-                onClick={() => handleAddPart3D(item)}
-                className="p-2 rounded-xl bg-[#0e1627] hover:bg-[#1a253c] border border-white/10 hover:border-white/40 cursor-pointer transition flex items-center justify-between group"
-              >
-                <div>
-                  <div className="text-xs font-bold text-white group-hover:text-emerald-300">{item.label}</div>
-                  <div className="text-[9px] text-slate-400">{item.val}</div>
-                </div>
-                <span className="text-[10px] font-bold text-emerald-400 group-hover:scale-110 transition-transform">+ Add</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* ── 3D Circuito.io Component Library Modal ── */}
+      <CircuitoComponentPicker
+        isModal={true}
+        isOpen={is3DPartPaletteOpen}
+        onClose={() => setIs3DPartPaletteOpen(false)}
+        onSelectComponent={handleAddPart3D}
+      />
 
       {/* ── Keybindings & Navigation Reminder ── */}
       <div className="absolute bottom-20 left-4 z-20 hidden md:flex items-center gap-3 bg-slate-950/80 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800 text-[11px] font-mono text-slate-300">
