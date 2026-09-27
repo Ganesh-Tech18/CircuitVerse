@@ -487,7 +487,9 @@ export default function CircuitBuilderProteus({
   isRunning = false,
   temperature = 32,
   sunlight = 800,
-  activeWeather = 'Sunny'
+  activeWeather = 'Sunny',
+  failureReport = null,
+  onRepairComponents = null
 }) {
   const [selectedCompId, setSelectedCompId] = useState(null);
   const [wiringStart, setWiringStart] = useState(null);
@@ -1051,6 +1053,8 @@ export default function CircuitBuilderProteus({
             const w = comp.pins.length > 4 ? 145 : 100;
             const h = comp.pins.length > 4 ? 85 : 48;
 
+            const damage = failureReport?.damagedComps?.get(comp.id);
+
             return (
               <div
                 key={comp.id}
@@ -1062,7 +1066,9 @@ export default function CircuitBuilderProteus({
                 }}
                 onContextMenu={(e) => handleOpenContextMenu(comp, e)}
                 className={`absolute rounded-xl select-none ${
-                  isSelected 
+                  damage
+                    ? 'ring-2 ring-red-500 shadow-[0_0_25px_rgba(239,68,68,0.55)] z-20 animate-pulse-subtle'
+                    : isSelected 
                     ? 'ring-2 ring-slate-900 shadow-[0_4px_25px_rgba(0,0,0,0.35)] z-20' 
                     : 'shadow-md hover:border-slate-800 z-10'
                 }`}
@@ -1072,10 +1078,19 @@ export default function CircuitBuilderProteus({
                   width: `${w}px`,
                   height: `${h}px`,
                   transform: `rotate(${comp.rotation}deg)`,
-                  backgroundColor: '#ffffff',
-                  border: isSelected ? '2.5px solid #0f172a' : '1.5px solid #64748b'
+                  backgroundColor: damage ? '#1c1917' : '#ffffff',
+                  border: damage 
+                    ? '2.5px solid #dc2626' 
+                    : (isSelected ? '2.5px solid #0f172a' : '1.5px solid #64748b')
                 }}
               >
+                {/* Visual Burn Damage Badge */}
+                {damage && (
+                  <div className="absolute -top-3.5 right-1 px-1.5 py-0.2 rounded-full bg-rose-600 text-white font-black text-[8px] flex items-center gap-1 shadow-lg animate-pulse z-30 pointer-events-none">
+                    <span>🔥 DAMAGED</span>
+                  </div>
+                )}
+
                 {/* Component Label Header / Drag Handle */}
                 <div 
                   onMouseDown={(e) => {
@@ -1089,24 +1104,50 @@ export default function CircuitBuilderProteus({
                       y: e.clientY - rect.top - comp.y
                     });
                   }}
-                  className="px-2 py-0.5 bg-gradient-to-r from-slate-900 to-slate-800 border-b border-slate-700 text-[9px] font-bold text-white truncate flex justify-between items-center rounded-t-xl cursor-grab active:cursor-grabbing"
-                  title="Drag header to move component"
+                  className={`px-2 py-0.5 border-b text-[9px] font-bold text-white truncate flex justify-between items-center rounded-t-xl cursor-grab active:cursor-grabbing ${
+                    damage ? 'bg-gradient-to-r from-red-950 to-stone-900 border-red-800' : 'bg-gradient-to-r from-slate-900 to-slate-800 border-slate-700'
+                  }`}
+                  title={damage ? `BURNED OUT: ${damage.reason}` : "Drag header to move component"}
                 >
                   <div className="flex items-center gap-1.5 truncate">
                     <span className="text-slate-300 text-[10px] select-none font-mono">⋮⋮</span>
-                    <span className="truncate">{comp.label}</span>
+                    <span className={`truncate ${damage ? 'text-red-200 line-through' : ''}`}>{comp.label}</span>
                   </div>
                   {comp.val && (
-                    <span className="text-white font-mono text-[8px] bg-white/15 px-1 rounded border border-white/20 shrink-0">
+                    <span className={`font-mono text-[8px] px-1 rounded border shrink-0 ${
+                      damage ? 'bg-red-950/80 text-red-300 border-red-700' : 'text-white bg-white/15 border-white/20'
+                    }`}>
                       {comp.val}
                     </span>
                   )}
                 </div>
 
                 {/* Body Component Graphic */}
-                <div className="flex-1 h-[calc(100%-18px)] flex items-center justify-center p-1 pointer-events-none bg-slate-50/80 rounded-b-xl">
+                <div className={`flex-1 h-[calc(100%-18px)] flex items-center justify-center p-1 pointer-events-none rounded-b-xl relative overflow-hidden ${
+                  damage ? 'bg-[#18181b]' : 'bg-slate-50/80'
+                }`}>
                   <ComponentGraphic type={comp.type} val={comp.val} width={w - 24} height={h - 22} />
+                  
+                  {/* Charred Crack Lines & Soot Overlay */}
+                  {damage && (
+                    <svg className="absolute inset-0 w-full h-full pointer-events-none z-10 opacity-75">
+                      <path d="M 8 8 L 28 22 L 52 14 L 80 30 M 15 35 L 42 24 L 68 38" stroke="#ea580c" strokeWidth="1.6" strokeDasharray="3 2" fill="none" />
+                      <circle cx="28" cy="22" r="4.5" fill="#ef4444" opacity="0.7" />
+                      <circle cx="52" cy="14" r="3.5" fill="#b91c1c" opacity="0.6" />
+                    </svg>
+                  )}
                 </div>
+
+                {/* Failure Tooltip Banner when Selected */}
+                {damage && isSelected && (
+                  <div className="absolute top-full left-0 right-0 mt-1 bg-red-950/95 border border-red-500 rounded-lg p-1.5 text-[9px] text-red-200 z-40 shadow-2xl backdrop-blur-md pointer-events-auto leading-tight animate-fade-in">
+                    <div className="font-bold text-white flex items-center gap-1">
+                      <span>💥 {damage.title}</span>
+                    </div>
+                    <div className="mt-0.5 text-red-300"><b>Cause:</b> {damage.reason}</div>
+                    <div className="mt-0.5 text-emerald-300"><b>Fix:</b> {damage.fixGuide}</div>
+                  </div>
+                )}
 
                 {/* Connection Pins strictly clamped to outer edges */}
                 {comp.pins.map((pin) => {

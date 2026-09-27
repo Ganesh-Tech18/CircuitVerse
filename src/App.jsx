@@ -17,10 +17,12 @@ import {
   GraduationCap, Home, Sprout, Factory, Navigation, 
   MousePointer, Cpu, Radio, Cog, Gauge, Activity, SunMedium, Code, 
   Layers, Box, Sun, Cloud, MapPin, Zap, Settings, Printer, Users, ChevronDown, Sparkles,
-  Save, FolderOpen, User, LogOut, HelpCircle, ShieldCheck
+  Save, FolderOpen, User, LogOut, HelpCircle, ShieldCheck, Flame, Lightbulb
 } from 'lucide-react';
 import IndianCostEstimatorModal from './components/IndianCostEstimatorModal';
 import SolveForIndiaModal from './components/SolveForIndiaModal';
+import AICircuitAssistant from './components/AICircuitAssistant';
+import { analyzeCircuitFailures } from './engine/CircuitFailureEngine';
 
 // Default pre-wired cyber-physical benchtop lab circuit (Solar + MPPT + LED + Multimeter)
 const DEFAULT_PLACED_COMPONENTS = [
@@ -114,6 +116,24 @@ export default function App() {
   // 2D Proteus Placed Components & Wires (Starts fresh and empty so user builds manually!)
   const [placedComponents, setPlacedComponents] = useState([]);
   const [wires, setWires] = useState([]);
+
+  // Physical Workbench Focus Lighting ('clean') vs Outdoor Weather Simulation ('outdoor')
+  const [environmentMode, setEnvironmentMode] = useState('clean');
+
+  // Real-time Circuit Failure & Real-world Hardware Damage Physics Analysis
+  const failureReport = React.useMemo(() => {
+    return analyzeCircuitFailures(placedComponents, wires, isRunning ? (voltage || 5.0) : 5.0);
+  }, [placedComponents, wires, voltage, isRunning]);
+
+  // Safe Repair Action: Disconnect catastrophic short or isolate burned components
+  const handleRepairComponents = () => {
+    if (failureReport.isShortCircuit) {
+      setWires([]);
+    } else if (failureReport.damagedComps && failureReport.damagedComps.length > 0) {
+      const damagedIds = new Set(failureReport.damagedComps.map((c) => c.id));
+      setWires((prev) => prev.filter((w) => !damagedIds.has(w.fromComp) && !damagedIds.has(w.toComp)));
+    }
+  };
 
   // Print Modal Configuration & 3D Tabletop Snapshot
   const [printModalMode, setPrintModalMode] = useState('2d');
@@ -450,6 +470,33 @@ export default function App() {
             </button>
           </div>
 
+          {/* Physical Environment Lighting Mode: Workbench Focus (Clean) vs Outdoor Weather Simulation */}
+          <button
+            onClick={() => setEnvironmentMode(prev => prev === 'clean' ? 'outdoor' : 'clean')}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition active:scale-95 shadow-sm ${
+              environmentMode === 'clean'
+                ? 'bg-amber-400/15 border-amber-400/40 text-amber-300 hover:bg-amber-400/25'
+                : 'bg-sky-500/15 border-sky-400/40 text-sky-300 hover:bg-sky-500/25'
+            }`}
+            title={
+              environmentMode === 'clean'
+                ? 'Clean Workbench Lighting: Pure 6500K lamp, no rain or blinding glare for optimal circuit connection'
+                : 'Outdoor Weather Simulation: Natural atmospheric lighting, rain, sun rays, and weather shadows'
+            }
+          >
+            {environmentMode === 'clean' ? (
+              <>
+                <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
+                <span className="hidden xl:inline">Workbench Focus</span>
+              </>
+            ) : (
+              <>
+                <Cloud className="w-3.5 h-3.5 text-sky-400" />
+                <span className="hidden xl:inline">Outdoor Weather</span>
+              </>
+            )}
+          </button>
+
           {/* More Features Dropdown Button (Hardware Cost, Solve for India, Team Collab, Print) */}
           <div className="relative">
             <button
@@ -686,6 +733,36 @@ export default function App() {
         </div>
       </header>
 
+      {/* Real-time Component Damage & Short Circuit Alert Banner */}
+      {failureReport && failureReport.failureAlerts && failureReport.failureAlerts.length > 0 && (
+        <div className="bg-rose-950/95 border-b border-rose-500/60 text-white px-4 py-2 flex items-center justify-between shadow-[0_4px_20px_rgba(239,68,68,0.4)] z-40 backdrop-blur-md animate-fade-in font-sans shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-6 h-6 rounded-lg bg-rose-600/30 border border-rose-500 flex items-center justify-center text-rose-400 shrink-0 animate-pulse">
+              <Flame className="w-4 h-4" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-rose-200 flex items-center gap-2">
+                <span>HARDWARE DAMAGE DETECTED ({failureReport.failureAlerts.length} FAULT{failureReport.failureAlerts.length > 1 ? 'S' : ''})</span>
+                <span className="px-1.5 py-0.5 rounded bg-rose-500/30 text-[10px] text-rose-300 font-mono">
+                  {failureReport.failureAlerts[0].title}
+                </span>
+              </div>
+              <div className="text-[11px] text-rose-300/90 truncate">
+                {failureReport.failureAlerts[0].cause}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 ml-3">
+            <button
+              onClick={handleRepairComponents}
+              className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition shadow-md active:scale-95 cursor-pointer flex items-center gap-1.5"
+            >
+              <span>Repair Circuit</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ── Main Body: Left Vertical Icon Toolbar + Center Workspace (Hidden in Print) ── */}
       <div className="flex-1 flex overflow-hidden min-h-0 w-full max-w-full print:hidden">
         {/* Left Toolbar (Automatically hidden when in full-screen Virtual World) */}
@@ -735,6 +812,8 @@ export default function App() {
               temperature={temperature}
               sunlight={sunlight}
               activeWeather={activeWeather}
+              failureReport={failureReport}
+              onRepairComponents={handleRepairComponents}
             />
           </div>
 
@@ -752,7 +831,12 @@ export default function App() {
               power={power}
               isRunning={isRunning}
               placedComponents={placedComponents}
+              setPlacedComponents={setPlacedComponents}
               wires={wires}
+              setWires={setWires}
+              failureReport={failureReport}
+              environmentMode={environmentMode}
+              setEnvironmentMode={setEnvironmentMode}
               currentLang={currentLang}
             />
             {activeMode === 'world3d' && (
@@ -900,6 +984,22 @@ export default function App() {
           setActiveMode('proteus');
           setActiveTool('select');
         }}
+      />
+
+      {/* Global AI Circuit Assistant Chatbot with Real-time Diagnostics, Voice alerts & Viva practice */}
+      <AICircuitAssistant
+        placedComponents={placedComponents}
+        wires={wires}
+        voltage={voltage}
+        current={current}
+        power={power}
+        activeWeather={activeWeather}
+        sunlight={sunlight}
+        temperature={temperature}
+        isRunning={isRunning}
+        currentLang={currentLang}
+        failureReport={failureReport}
+        onRepairComponents={handleRepairComponents}
       />
     </div>
   );

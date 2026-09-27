@@ -57,7 +57,9 @@ export default function AICircuitAssistant({
   sunlight = 800,
   temperature = 32,
   isRunning = true,
-  currentLang = 'en'
+  currentLang = 'en',
+  failureReport = null,
+  onRepairComponents = null
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -91,6 +93,43 @@ export default function AICircuitAssistant({
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, isOpen, activeTab]);
+
+  // Monitor Circuit Failure Engine and Automatically Dispatch Failure Notification Alert
+  const reportedFailuresRef = useRef(new Set());
+  useEffect(() => {
+    if (!failureReport || !failureReport.failureAlerts || failureReport.failureAlerts.length === 0) {
+      reportedFailuresRef.current.clear();
+      return;
+    }
+
+    failureReport.failureAlerts.forEach((alert) => {
+      const alertKey = `${alert.compId}:${alert.failureType}`;
+      if (!reportedFailuresRef.current.has(alertKey)) {
+        reportedFailuresRef.current.add(alertKey);
+
+        const alertMessage = `🚨 **COMPONENT DAMAGE DETECTED: ${alert.compName}**\n\n` +
+          `• **Failure Title**: ${alert.title}\n` +
+          `• **Root Cause**: ${alert.reason}\n` +
+          `• **Physical Lab Consequence**: ${alert.labConsequence}\n\n` +
+          `🛠️ **How to Fix**: ${alert.fixGuide}`;
+
+        const botMsg = {
+          id: Date.now() + Math.random(),
+          sender: 'bot',
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          text: alertMessage,
+          isFailureAlert: true,
+          alertData: alert
+        };
+
+        setMessages((prev) => [...prev, botMsg]);
+        setIsOpen(true);
+        setIsMinimized(false);
+        setActiveTab('chat');
+        speakText(`Warning! ${alert.compName} has burned out due to ${alert.title}. Check chatbot for root cause and fix guide.`);
+      }
+    });
+  }, [failureReport]);
 
   // Web Speech API: Voice Output (TTS)
   const speakText = (text) => {
@@ -338,20 +377,28 @@ To get the most accurate circuit behavior:
       {!isOpen && (
         <button
           onClick={() => { setIsOpen(true); setIsMinimized(false); }}
-          className="absolute bottom-20 right-5 z-40 flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 text-white font-bold shadow-[0_0_25px_rgba(234,88,12,0.5)] hover:scale-105 active:scale-95 transition-all border border-orange-400/40 cursor-pointer group"
+          className={`absolute bottom-20 right-5 z-40 flex items-center gap-2.5 px-4 py-2.5 rounded-2xl text-white font-bold transition-all border cursor-pointer group shadow-xl active:scale-95 ${
+            failureReport?.failureAlerts?.length > 0
+              ? 'bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 border-red-400 shadow-[0_0_30px_rgba(239,68,68,0.7)] animate-bounce'
+              : 'bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 border-orange-400/40 shadow-[0_0_25px_rgba(234,88,12,0.5)] hover:scale-105'
+          }`}
           title="Open AI Circuit Assistant & Voice Lab"
         >
           <div className="relative">
             <Bot className="w-5 h-5 text-white animate-pulse" />
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400" />
+            <span className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full animate-ping ${failureReport?.failureAlerts?.length > 0 ? 'bg-red-400' : 'bg-emerald-400'}`} />
+            <span className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full ${failureReport?.failureAlerts?.length > 0 ? 'bg-red-400' : 'bg-emerald-400'}`} />
           </div>
           <div className="text-left font-sans">
             <div className="text-xs font-extrabold tracking-tight flex items-center gap-1">
-              Namaste CircuitBot
-              <span className="text-[9px] bg-white/20 px-1.5 py-0.2 rounded font-mono font-normal">AI</span>
+              {failureReport?.failureAlerts?.length > 0 ? '🔥 Hardware Damaged!' : 'Namaste CircuitBot'}
+              <span className="text-[9px] bg-white/20 px-1.5 py-0.2 rounded font-mono font-normal">
+                {failureReport?.failureAlerts?.length > 0 ? `${failureReport.failureAlerts.length} FAULT` : 'AI'}
+              </span>
             </div>
-            <div className="text-[10px] text-orange-100 font-normal opacity-90">Voice Co-Pilot & Viva Prep</div>
+            <div className="text-[10px] text-orange-100 font-normal opacity-90">
+              {failureReport?.failureAlerts?.length > 0 ? 'Click to inspect root cause' : 'Voice Co-Pilot & Viva Prep'}
+            </div>
           </div>
         </button>
       )}
@@ -626,6 +673,39 @@ To get the most accurate circuit behavior:
                       </div>
                     </div>
                   </div>
+
+                  {/* Catastrophic Component Damage Section */}
+                  {failureReport && failureReport.failureAlerts && failureReport.failureAlerts.length > 0 && (
+                    <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/60 space-y-2.5 animate-pulse-subtle">
+                      <div className="flex items-center justify-between">
+                        <div className="text-xs font-bold text-red-400 flex items-center gap-1.5 font-mono">
+                          <span>🔥 COMPONENT DAMAGE ({failureReport.failureAlerts.length})</span>
+                        </div>
+                        {onRepairComponents && (
+                          <button
+                            onClick={onRepairComponents}
+                            className="px-2 py-1 bg-red-600 hover:bg-red-500 text-white font-bold text-[10px] rounded-lg transition shadow flex items-center gap-1 cursor-pointer"
+                            title="Disconnect shorting wire and repair parts"
+                          >
+                            <RefreshCw className="w-3 h-3" />
+                            <span>Repair / Disconnect</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {failureReport.failureAlerts.map((fa, idx) => (
+                        <div key={idx} className="p-2.5 rounded-lg bg-red-900/30 border border-red-700/60 space-y-1 text-xs">
+                          <div className="font-bold text-white flex items-center gap-1.5">
+                            <span className="text-red-400">💥</span>
+                            <span className="text-rose-200">{fa.compName}: {fa.title}</span>
+                          </div>
+                          <p className="text-[11px] text-red-200"><b>Root Cause:</b> {fa.reason}</p>
+                          <p className="text-[10px] text-amber-300"><b>Lab Consequence:</b> {fa.labConsequence}</p>
+                          <p className="text-[10px] text-emerald-300"><b>How to Fix:</b> {fa.fixGuide}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
 
                   {/* Issues List */}
                   {diagnosticResult.issues.length > 0 && (
