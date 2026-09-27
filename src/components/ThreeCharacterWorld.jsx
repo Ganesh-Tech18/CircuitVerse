@@ -13,7 +13,6 @@ import { buildEnvironmentScenario } from '../engine/EnvironmentScenarios';
 import { createWoodMaterial, createMetalMaterial } from '../engine/PBRMaterials';
 import { generateProceduralTabletopSnapshot } from '../utils/tabletopSnapshotGenerator';
 import CircuitoComponentPicker from './CircuitoComponentPicker';
-import { HumanHandRig } from '../engine/HumanHandRig';
 import { buildDetailed3DComponent } from '../engine/Detailed3DComponents';
 import { SAMPLE_CIRCUITS } from '../engine/SampleCircuits';
 
@@ -292,15 +291,6 @@ export default function ThreeCharacterWorld({
   useEffect(() => { pendingPlacementPartRef.current = pendingPlacementPart; }, [pendingPlacementPart]);
   const placementGhostRef = useRef(null);
 
-  // First-Person Technician Hands Visibility Toggle
-  const [isTechnicianHandsVisible, setIsTechnicianHandsVisible] = useState(true);
-  useEffect(() => {
-    if (handRigRef.current) {
-      handRigRef.current.isEnabled = isTechnicianHandsVisible;
-      handRigRef.current.root.visible = isTechnicianHandsVisible;
-    }
-  }, [isTechnicianHandsVisible]);
-
   // Sample Circuits Menu Toggle & Handler
   const [showSampleMenu, setShowSampleMenu] = useState(false);
   const handleLoadSampleCircuit = (circuit) => {
@@ -315,8 +305,6 @@ export default function ThreeCharacterWorld({
     setTimeout(() => setWiringMessage(''), 3500);
   };
 
-  // Articulated 3D Human Hand Rig & Table Group Refs
-  const handRigRef = useRef(null);
   const tableGroupRef = useRef(null);
 
   const handleRotateSelected3D = () => {
@@ -361,10 +349,6 @@ export default function ThreeCharacterWorld({
 
   const handleAddBreadboard = () => {
     setBreadboardOffset({ x: 0, z: 0.35, rot: 0 });
-    if (handRigRef.current) {
-      const target3D = new THREE.Vector3(tablePos.x, tablePos.y + 0.05, tablePos.z);
-      handRigRef.current.animateComponentPlace(target3D);
-    }
     setWiringMessage('830-Point Solderless Breadboard placed on workbench!');
     setTimeout(() => setWiringMessage(''), 3000);
   };
@@ -675,12 +659,6 @@ export default function ThreeCharacterWorld({
     tableGroup.add(pinsGroup);
     interactive3DPinsGroupRef.current = pinsGroup;
 
-    // 8b. Articulated 3D Human Technician Hand Rig (Truck-Sim style First-Person Arms)
-    const handRig = new HumanHandRig(scene);
-    handRig.isEnabled = isTechnicianHandsVisible;
-    handRig.root.visible = isTechnicianHandsVisible;
-    handRigRef.current = handRig;
-
     // 8c. Holographic Ghost Preview for Live Drag & Place
     const ghostGeo = new THREE.BoxGeometry(0.28, 0.05, 0.20);
     const ghostMat = new THREE.MeshBasicMaterial({
@@ -751,14 +729,6 @@ export default function ThreeCharacterWorld({
               color: '#22c55e'
             };
             setWires((prev) => [...prev, newWire]);
-
-            // Trigger 3D Articulated Human Technician Hand Wiring Animation!
-            if (handRigRef.current) {
-              const tableOffset = tableGroupRef.current ? tableGroupRef.current.position : new THREE.Vector3();
-              const fromPos = (start.pos3D || start.worldPos || new THREE.Vector3()).clone().add(tableOffset);
-              const toPos = (pinData.pos3D || pinData.worldPos || new THREE.Vector3()).clone().add(tableOffset);
-              handRigRef.current.animateWireConnect(fromPos, toPos, '#22c55e');
-            }
 
             setWiringMessage(`Connected 3D wire between ${start.pinName} and ${pinData.pinName}!`);
             setTimeout(() => setWiringMessage(''), 3000);
@@ -880,7 +850,6 @@ export default function ThreeCharacterWorld({
           const item = pendingPlacementPartRef.current;
           if (item.type === 'breadboard') {
             setBreadboardOffset({ x: hitPoint.x, z: hitPoint.z, rot: ((item.rotation || 0) * Math.PI) / 180 });
-            if (handRigRef.current) handRigRef.current.animateComponentPlace(hitPoint);
             setWiringMessage('Solderless Breadboard placed on workbench!');
             setTimeout(() => setWiringMessage(''), 2500);
           } else {
@@ -901,9 +870,6 @@ export default function ThreeCharacterWorld({
             };
             if (setPlacedComponents) {
               setPlacedComponents((prev) => [...prev, newComp]);
-            }
-            if (handRigRef.current) {
-              handRigRef.current.animateComponentPlace(hitPoint);
             }
             setWiringMessage(`Placed "${item.label}" onto workbench!`);
             setTimeout(() => setWiringMessage(''), 2500);
@@ -1209,11 +1175,6 @@ export default function ThreeCharacterWorld({
         lightingRef.current.animateSunRays(time, dt);
       }
 
-      // Animate Articulated Human Technician Hand Rig
-      if (handRigRef.current) {
-        handRigRef.current.update(dt, camera, tablePosRef.current);
-      }
-
       // Synchronously keep Workbench (and all mounted components/wires) updated when tablePos changes
       if (tableGroupRef.current && tablePosRef.current) {
         tableGroupRef.current.position.set(
@@ -1262,7 +1223,6 @@ export default function ThreeCharacterWorld({
       window.removeEventListener('resize', updateCanvasDimensions);
       resizeObserver.disconnect();
       window.__capture3DTabletopSnapshot = null;
-      handRigRef.current?.dispose();
       if (currentMount && renderer.domElement) {
         currentMount.removeChild(renderer.domElement);
       }
@@ -1795,18 +1755,6 @@ export default function ThreeCharacterWorld({
             )}
           </div>
 
-          {/* Technician Arms Toggle */}
-          <button
-            onClick={() => setIsTechnicianHandsVisible(!isTechnicianHandsVisible)}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold transition border cursor-pointer ${
-              isTechnicianHandsVisible
-                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                : 'bg-slate-900 text-slate-400 border-slate-700'
-            }`}
-            title="Toggle first-person technician simulator arms"
-          >
-            <span>Hands: {isTechnicianHandsVisible ? 'ON' : 'OFF'}</span>
-          </button>
         </div>
 
       {/* ── Active Live Component Placement Banner ── */}
