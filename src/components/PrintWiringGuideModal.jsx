@@ -5,7 +5,7 @@ import {
   RefreshCw, Sun, Cloud, MapPin, Gauge, Download
 } from 'lucide-react';
 import { generateProceduralTabletopSnapshot } from '../utils/tabletopSnapshotGenerator';
-import { getWirePathSvg, getVerticalSegmentsFromWires } from './CircuitBuilderProteus';
+import { getWirePathSvg, getVerticalSegmentsFromWires, getAbsolutePinCoords } from './CircuitBuilderProteus';
 
 // Pinout and Hardware Configuration details for all standard components
 const PIN_CONFIG_DETAILS = {
@@ -531,10 +531,13 @@ export default function PrintWiringGuideModal({
                           const toPin = toComp.pins?.find((p) => p.id === wire.toPin);
                           if (!fromPin || !toPin) return null;
 
-                          const x1 = fromComp.x + fromPin.x;
-                          const y1 = fromComp.y + fromPin.y;
-                          const x2 = toComp.x + toPin.x;
-                          const y2 = toComp.y + toPin.y;
+                          const p1 = getAbsolutePinCoords(fromComp, fromPin);
+                          const p2 = getAbsolutePinCoords(toComp, toPin);
+
+                          const x1 = p1.x;
+                          const y1 = p1.y;
+                          const x2 = p2.x;
+                          const y2 = p2.y;
 
                           const midX = (x1 + x2) / 2;
                           const pathD = getWirePathSvg(x1, y1, x2, y2, wire.waypoints, allVerticalSegments, wire.id);

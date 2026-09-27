@@ -3,6 +3,7 @@ import {
   Play, Trash2, RotateCw, Cpu, CheckCircle2, ArrowRight, Printer,
   ChevronDown, FileText, Camera, Edit3, X, Sliders, Check, Zap, Sparkles
 } from 'lucide-react';
+import Oscilloscope2DWidget from './Oscilloscope2DWidget';
 
 // Common presets for variable components
 const COMPONENT_VALUE_PRESETS = {
@@ -112,6 +113,40 @@ export function getCompPinPos(comp, pin) {
   }
 
   return { x: px, y: py };
+}
+
+/**
+ * Computes exact absolute canvas coordinates of a pin taking component rotation into account.
+ * Rotation center is the component's geometric center (w/2, h/2).
+ */
+export function getAbsolutePinCoords(comp, pin) {
+  const w = comp.pins && comp.pins.length > 4 ? 145 : 100;
+  const h = comp.pins && comp.pins.length > 4 ? 85 : 48;
+  const localPos = getCompPinPos(comp, pin);
+
+  const rotation = comp.rotation || 0;
+  if (rotation === 0) {
+    return {
+      x: comp.x + localPos.x,
+      y: comp.y + localPos.y
+    };
+  }
+
+  const cx = w / 2;
+  const cy = h / 2;
+  const dx = localPos.x - cx;
+  const dy = localPos.y - cy;
+  const rad = (rotation * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+
+  const rotDx = dx * cos - dy * sin;
+  const rotDy = dx * sin + dy * cos;
+
+  return {
+    x: Math.round(comp.x + cx + rotDx),
+    y: Math.round(comp.y + cy + rotDy)
+  };
 }
 
 // Rich Visual Component Graphic component
@@ -338,10 +373,13 @@ export function getVerticalSegmentsFromWires(wires, placedComponents) {
     const toPin = toComp.pins?.find((p) => p.id === wire.toPin);
     if (!fromPin || !toPin) continue;
 
-    const x1 = fromComp.x + fromPin.x;
-    const y1 = fromComp.y + fromPin.y;
-    const x2 = toComp.x + toPin.x;
-    const y2 = toComp.y + toPin.y;
+    const p1 = getAbsolutePinCoords(fromComp, fromPin);
+    const p2 = getAbsolutePinCoords(toComp, toPin);
+
+    const x1 = p1.x;
+    const y1 = p1.y;
+    const x2 = p2.x;
+    const y2 = p2.y;
 
     const rawPts = [{ x: x1, y: y1 }, ...(wire.waypoints || []), { x: x2, y: y2 }];
     const orthoPts = normalizeToOrthogonalPoints(rawPts);
@@ -443,7 +481,13 @@ export default function CircuitBuilderProteus({
   onExecuteIn3D,
   activeCategory,
   setActiveCategory,
-  onOpenPrintModal
+  onOpenPrintModal,
+  voltage = 0.0,
+  current = 0.0,
+  isRunning = false,
+  temperature = 32,
+  sunlight = 800,
+  activeWeather = 'Sunny'
 }) {
   const [selectedCompId, setSelectedCompId] = useState(null);
   const [wiringStart, setWiringStart] = useState(null);
@@ -542,10 +586,10 @@ export default function CircuitBuilderProteus({
     if (!comp) return;
 
     const pinObj = comp.pins.find((p) => p.id === pinId);
-    const pinPos = pinObj ? getCompPinPos(comp, pinObj) : { x: pinRawX, y: pinRawY };
+    const absPos = pinObj ? getAbsolutePinCoords(comp, pinObj) : { x: comp.x + pinRawX, y: comp.y + pinRawY };
 
-    const absX = comp.x + pinPos.x;
-    const absY = comp.y + pinPos.y;
+    const absX = absPos.x;
+    const absY = absPos.y;
 
     if (!wiringStart) {
       setWiringStart({ compId, pinId, x: absX, y: absY });
@@ -1070,13 +1114,13 @@ export default function CircuitBuilderProteus({
               const toPin = toComp.pins.find((p) => p.id === wire.toPin);
               if (!fromPin || !toPin) return null;
 
-              const fromPos = getCompPinPos(fromComp, fromPin);
-              const toPos = getCompPinPos(toComp, toPin);
+              const p1 = getAbsolutePinCoords(fromComp, fromPin);
+              const p2 = getAbsolutePinCoords(toComp, toPin);
 
-              const x1 = fromComp.x + fromPos.x;
-              const y1 = fromComp.y + fromPos.y;
-              const x2 = toComp.x + toPos.x;
-              const y2 = toComp.y + toPos.y;
+              const x1 = p1.x;
+              const y1 = p1.y;
+              const x2 = p2.x;
+              const y2 = p2.y;
 
               const pathD = getWirePathSvg(x1, y1, x2, y2, wire.waypoints, allVerticalSegments, wire.id);
               const wireColor = '#16a34a'; // Green wire on white paper
@@ -1304,6 +1348,16 @@ export default function CircuitBuilderProteus({
               </button>
             </div>
           )}
+
+          {/* Live 2D CRO Oscilloscope Instrument Widget (Compares 2D Ideal vs 3D Real-World) */}
+          <Oscilloscope2DWidget
+            voltage={voltage}
+            current={current}
+            isRunning={isRunning}
+            temperature={temperature}
+            sunlight={sunlight}
+            activeWeather={activeWeather}
+          />
         </div>
       </div>
     </div>

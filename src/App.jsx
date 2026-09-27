@@ -7,12 +7,16 @@ import BottomToolbar from './components/BottomToolbar';
 import PrintWiringGuideModal from './components/PrintWiringGuideModal';
 import CollaborationModal from './components/CollaborationModal';
 import WaveformMonitorModal from './components/WaveformMonitorModal';
+import AuthModal from './components/AuthModal';
+import SaveCircuitModal from './components/SaveCircuitModal';
+import WelcomeModal from './components/WelcomeModal';
 import { generateProceduralTabletopSnapshot } from './utils/tabletopSnapshotGenerator';
 import { EnvironmentSimulation } from './engine/EnvironmentSimulation';
 import { 
   GraduationCap, Home, Sprout, Factory, Navigation, 
   MousePointer, Cpu, Radio, Cog, Gauge, Activity, SunMedium, Code, 
-  Layers, Box, Sun, Cloud, MapPin, Zap, Settings, Printer, Users, ChevronDown, Sparkles 
+  Layers, Box, Sun, Cloud, MapPin, Zap, Settings, Printer, Users, ChevronDown, Sparkles,
+  Save, FolderOpen, User, LogOut, HelpCircle, ShieldCheck
 } from 'lucide-react';
 import IndianCostEstimatorModal from './components/IndianCostEstimatorModal';
 import SolveForIndiaModal from './components/SolveForIndiaModal';
@@ -138,6 +142,25 @@ export default function App() {
   const [isWaveformOpen, setIsWaveformOpen] = useState(false);
   const [isEnvDropdownOpen, setIsEnvDropdownOpen] = useState(false);
   const [isMoreFeaturesOpen, setIsMoreFeaturesOpen] = useState(false);
+
+  // User Authentication & Saved Circuits State
+  const [user, setUser] = useState(() => {
+    try {
+      const stored = localStorage.getItem('circuitverse_user');
+      return stored ? JSON.parse(stored) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
+  const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return localStorage.getItem('circuitverse_skip_welcome') !== 'true';
+    }
+    return true;
+  });
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
   const handleLoadIndianKit = (kit) => {
     if (!kit) return;
@@ -484,6 +507,36 @@ export default function App() {
                   </div>
                 </button>
 
+                {/* Save & Load Circuits */}
+                <button
+                  onClick={() => {
+                    setIsMoreFeaturesOpen(false);
+                    setIsSaveModalOpen(true);
+                  }}
+                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c]"
+                >
+                  <Save className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <div>
+                    <div className="text-xs font-semibold">Save & Load Circuits</div>
+                    <div className="text-[10px] text-slate-400">Save designs, import JSON & manage versions</div>
+                  </div>
+                </button>
+
+                {/* Account & Security */}
+                <button
+                  onClick={() => {
+                    setIsMoreFeaturesOpen(false);
+                    setIsAuthModalOpen(true);
+                  }}
+                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c]"
+                >
+                  <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
+                  <div>
+                    <div className="text-xs font-semibold">Account & OTP Security</div>
+                    <div className="text-[10px] text-slate-400">Google OAuth & mobile SMS authorization</div>
+                  </div>
+                </button>
+
                 {/* Print Manual */}
                 <button
                   onClick={() => {
@@ -504,18 +557,97 @@ export default function App() {
           </div>
         </div>
 
-        {/* Right Action: Real-Time Detailed Waveform Monitor Button */}
+        {/* Right Action Cluster: Waveform Monitor + Save Circuit + Auth Profile + Tour Help */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Waveform Monitor Button */}
           <button
             onClick={() => setIsWaveformOpen(true)}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/30 font-bold text-xs transition shadow-[0_0_15px_rgba(255,255,255,0.15)] group active:scale-95 cursor-pointer"
+            className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/30 font-bold text-xs transition shadow-[0_0_15px_rgba(255,255,255,0.15)] group active:scale-95 cursor-pointer"
             title="Open Detailed Real-Time Waveform & Oscilloscope Analysis"
           >
             <Activity className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-            <span className="font-semibold text-xs tracking-wide">Waveform Monitor</span>
-            <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[11px] border border-emerald-500/30">
+            <span className="font-semibold text-xs tracking-wide hidden sm:inline">Waveform Monitor</span>
+            <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] sm:text-[11px] border border-emerald-500/30">
               {voltage.toFixed(2)} V
             </span>
+          </button>
+
+          {/* Quick Save Circuit Button */}
+          <button
+            onClick={() => setIsSaveModalOpen(true)}
+            className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/30 font-bold text-xs transition shadow-sm active:scale-95 cursor-pointer"
+            title="Save Circuit & Access Stored Projects"
+          >
+            <Save className="w-3.5 h-3.5 text-white" />
+            <span className="hidden md:inline">Save</span>
+          </button>
+
+          {/* User Profile / Login Button */}
+          {user ? (
+            <div className="relative">
+              <button
+                onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                className="flex items-center gap-1.5 p-1 pr-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 text-white text-xs transition cursor-pointer"
+                title={user.name}
+              >
+                <img src={user.avatar} alt={user.name} className="w-6 h-6 rounded-lg object-cover border border-white/40" />
+                <span className="font-bold text-xs max-w-[80px] truncate hidden lg:inline">{user.name.split(' ')[0]}</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+              </button>
+
+              {isUserMenuOpen && (
+                <div className="absolute right-0 top-full mt-1.5 w-52 bg-[#0b101d] border border-white/25 rounded-2xl shadow-[0_12px_30px_rgba(0,0,0,0.85)] p-2 z-50 text-left backdrop-blur-md animate-fade-in font-sans">
+                  <div className="px-3 py-2 border-b border-white/10">
+                    <div className="text-xs font-bold text-white truncate">{user.name}</div>
+                    <div className="text-[10px] text-emerald-400 font-mono flex items-center gap-1 mt-0.5">
+                      <ShieldCheck className="w-3 h-3" />
+                      <span>{user.method || 'Verified User'}</span>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      setIsUserMenuOpen(false);
+                      setIsSaveModalOpen(true);
+                    }}
+                    className="w-full px-3 py-2 hover:bg-[#131c31] rounded-xl text-left flex items-center gap-2 text-xs text-slate-200 hover:text-white transition mt-1"
+                  >
+                    <FolderOpen className="w-3.5 h-3.5 text-white" />
+                    <span>My Saved Circuits</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      localStorage.removeItem('circuitverse_user');
+                      setUser(null);
+                      setIsUserMenuOpen(false);
+                    }}
+                    className="w-full px-3 py-2 hover:bg-rose-950/40 rounded-xl text-left flex items-center gap-2 text-xs text-rose-300 hover:text-rose-200 transition border-t border-white/10 mt-1"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Log Out</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <button
+              onClick={() => setIsAuthModalOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-950 font-black text-xs transition shadow-[0_0_15px_rgba(255,255,255,0.35)] active:scale-95 cursor-pointer"
+              title="Sign in with Mobile OTP, Google, or Email"
+            >
+              <User className="w-3.5 h-3.5 text-slate-950" />
+              <span>Sign In</span>
+            </button>
+          )}
+
+          {/* Welcome / About Lab Info Button */}
+          <button
+            onClick={() => setIsWelcomeModalOpen(true)}
+            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition cursor-pointer"
+            title="About Open-World Lab & Tour"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
           </button>
         </div>
       </header>
@@ -563,6 +695,12 @@ export default function App() {
               activeCategory={activeCategory}
               setActiveCategory={setActiveCategory}
               onOpenPrintModal={handleOpenPrintModal}
+              voltage={voltage}
+              current={current}
+              isRunning={isRunning}
+              temperature={temperature}
+              sunlight={sunlight}
+              activeWeather={activeWeather}
             />
           </div>
 
@@ -679,6 +817,40 @@ export default function App() {
         voltage={voltage}
         current={current}
         isRunning={isRunning}
+      />
+
+      {/* User Authentication Modal (Google, Mobile OTP, Email) */}
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        onLoginSuccess={(userData) => setUser(userData)}
+      />
+
+      {/* Save & Load Circuit Projects Modal */}
+      <SaveCircuitModal
+        isOpen={isSaveModalOpen}
+        onClose={() => setIsSaveModalOpen(false)}
+        placedComponents={placedComponents}
+        setPlacedComponents={setPlacedComponents}
+        wires={wires}
+        setWires={setWires}
+        activeScene={activeScene}
+        setActiveScene={setActiveScene}
+        voltage={voltage}
+      />
+
+      {/* Startup Welcome Intro Modal */}
+      <WelcomeModal
+        isOpen={isWelcomeModalOpen}
+        onClose={() => setIsWelcomeModalOpen(false)}
+        onEnter2D={() => {
+          setActiveMode('proteus');
+          setActiveTool('select');
+        }}
+        onEnter3D={() => {
+          setActiveMode('world3d');
+          setActiveTool('environment');
+        }}
       />
     </div>
   );
