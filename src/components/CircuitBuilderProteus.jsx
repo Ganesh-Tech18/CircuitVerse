@@ -61,8 +61,22 @@ export const COMPONENT_CATALOG = [
   { type: 'relay_module', label: '5V Relay Module', category: 'Actuators', pins: [
     { id: 'vcc', name: 'VCC', x: 0, y: 14 }, { id: 'in', name: 'IN', x: 0, y: 34 }, { id: 'gnd', name: 'GND', x: 50, y: 48 },
     { id: 'com', name: 'COM', x: 100, y: 16 }, { id: 'no', name: 'NO', x: 100, y: 34 }
-  ], val: '10A / 250VAC' },
+  ], val: '5V / 10A' },
   { type: 'buzzer', label: 'Active Piezo Buzzer', category: 'Actuators', pins: [{ id: 'pos', name: '+', x: 0, y: 24 }, { id: 'neg', name: '-', x: 100, y: 24 }], val: '5V / 2.3kHz' },
+
+  // Prototyping & Breadboard
+  { 
+    type: 'breadboard', 
+    label: '830-Point Solderless Breadboard', 
+    category: 'Prototyping', 
+    pins: [
+      { id: 'pwr_pos_top', name: '+ Red Rail', x: 20, y: 10 },
+      { id: 'pwr_neg_top', name: '- Blue Rail', x: 140, y: 10 },
+      { id: 'pwr_pos_bot', name: '+ Red Rail', x: 20, y: 110 },
+      { id: 'pwr_neg_bot', name: '- Blue Rail', x: 140, y: 110 }
+    ], 
+    val: '830 Tie-Points' 
+  },
 
   // Robotics & Autonomous Line Follower
   { 
@@ -210,6 +224,25 @@ export function getAbsolutePinCoords(comp, pin) {
 // Rich Visual Component Graphic component
 export function ComponentGraphic({ type, val, width = 40, height = 24 }) {
   switch (type) {
+    case 'breadboard':
+      return (
+        <svg width={width} height={height} viewBox="0 0 64 36" className="shrink-0">
+          <rect x="2" y="3" width="60" height="30" rx="3" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.5" />
+          <line x1="6" y1="7" x2="58" y2="7" stroke="#ef4444" strokeWidth="1" />
+          <line x1="6" y1="10" x2="58" y2="10" stroke="#3b82f6" strokeWidth="1" />
+          <line x1="6" y1="26" x2="58" y2="26" stroke="#3b82f6" strokeWidth="1" />
+          <line x1="6" y1="29" x2="58" y2="29" stroke="#ef4444" strokeWidth="1" />
+          <line x1="6" y1="18" x2="58" y2="18" stroke="#94a3b8" strokeDasharray="2,2" strokeWidth="0.8" />
+          <circle cx="16" cy="14" r="1" fill="#475569" />
+          <circle cx="26" cy="14" r="1" fill="#475569" />
+          <circle cx="36" cy="14" r="1" fill="#475569" />
+          <circle cx="46" cy="14" r="1" fill="#475569" />
+          <circle cx="16" cy="22" r="1" fill="#475569" />
+          <circle cx="26" cy="22" r="1" fill="#475569" />
+          <circle cx="36" cy="22" r="1" fill="#475569" />
+          <circle cx="46" cy="22" r="1" fill="#475569" />
+        </svg>
+      );
     case 'solar':
       return (
         <svg width={width} height={height} viewBox="0 0 60 36" className="shrink-0">
