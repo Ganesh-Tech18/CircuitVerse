@@ -14,7 +14,7 @@ import { generateProceduralTabletopSnapshot } from '../utils/tabletopSnapshotGen
 import CircuitoComponentPicker from './CircuitoComponentPicker';
 
 // Component presets available for 1-click addition directly inside the 3D World
-export const COMPONENT_3D_CATALOG = [
+const COMPONENT_3D_CATALOG = [
   {
     type: 'solar',
     label: 'Solar PV Panel (10W)',
@@ -927,6 +927,7 @@ export default function ThreeCharacterWorld({
       }
 
       // Animate Sun Rays
+      const isClean = environmentModeRef.current === 'clean';
       if (lightingRef.current && !isClean) {
         lightingRef.current.animateSunRays(time, dt);
       }

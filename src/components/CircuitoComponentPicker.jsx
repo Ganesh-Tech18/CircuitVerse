@@ -3,7 +3,7 @@ import { Search, X, Layers, Cpu, Compass, Radio, Zap, Sliders, Check, Plus, Maxi
 import { ComponentGraphic, COMPONENT_CATALOG } from './CircuitBuilderProteus';
 
 // Component Category Definitions with authentic pill colors
-export const CIRCUITO_CATEGORIES = [
+const CIRCUITO_CATEGORIES = [
   { id: 'All', label: 'All', color: 'bg-slate-100 text-slate-800 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700' },
   { id: 'Controllers', label: 'Controllers', color: 'bg-sky-50 text-sky-700 border-sky-300 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-700' },
   { id: 'Inputs', label: 'Inputs', color: 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700' },
@@ -14,7 +14,7 @@ export const CIRCUITO_CATEGORIES = [
 ];
 
 // Helper to map our component types to standard categories
-export function getCircuitoCategory(comp) {
+function getCircuitoCategory(comp) {
   if (['arduino_uno', 'esp32'].includes(comp.type)) return 'Controllers';
   if (['ldr_module', 'mq2_sensor', 'ultrasonic', 'dht11', 'potentiometer', 'multimeter'].includes(comp.type)) return 'Inputs';
   if (['led', 'servo_motor', 'dc_motor', 'relay_module', 'buzzer'].includes(comp.type)) return 'Outputs';
