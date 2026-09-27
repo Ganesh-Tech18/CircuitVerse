@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Search, X, Layers, Cpu, Compass, Radio, Zap, Sliders, Check, Plus, Maximize2 } from 'lucide-react';
 import { ComponentGraphic, COMPONENT_CATALOG } from './CircuitBuilderProteus';
 
-// Circuito.io Category Definitions with authentic pill colors
+// Component Category Definitions with authentic pill colors
 export const CIRCUITO_CATEGORIES = [
   { id: 'All', label: 'All', color: 'bg-slate-100 text-slate-800 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700' },
   { id: 'Controllers', label: 'Controllers', color: 'bg-sky-50 text-sky-700 border-sky-300 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-700' },
@@ -13,7 +13,7 @@ export const CIRCUITO_CATEGORIES = [
   { id: 'Robotics', label: 'Robotics', color: 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-700' },
 ];
 
-// Helper to map our component types to Circuito.io standard categories
+// Helper to map our component types to standard categories
 export function getCircuitoCategory(comp) {
   if (['arduino_uno', 'esp32'].includes(comp.type)) return 'Controllers';
   if (['ldr_module', 'mq2_sensor', 'ultrasonic', 'dht11', 'potentiometer', 'multimeter'].includes(comp.type)) return 'Inputs';
@@ -26,7 +26,7 @@ export function getCircuitoCategory(comp) {
 
 /**
  * CircuitoComponentPicker
- * Provides an authentic Circuito.io component library UI:
+ * Provides an authentic component library UI:
  * - Search for a component...
  * - Colored category pills (Controllers, Inputs, Outputs, Connectivity/IoT, Power Supplies, Robotics)
  * - Multi-column responsive visual cards with preview SVG, titles, spec tags, and 1-click addition
@@ -127,7 +127,7 @@ export default function CircuitoComponentPicker({
           )}
         </div>
 
-        {/* ── Category Filter Pills (Exact Circuito.io Style) ── */}
+        {/* ── Category Filter Pills ── */}
         <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
           {CIRCUITO_CATEGORIES.map((cat) => {
             const isActive = selectedCategory === cat.id;
@@ -148,7 +148,7 @@ export default function CircuitoComponentPicker({
         </div>
       </div>
 
-      {/* ── Multi-Column Visual Component Cards Grid (Circuito.io Style) ── */}
+      {/* ── Multi-Column Visual Component Cards Grid ── */}
       <div className="flex-1 overflow-y-auto p-3 bg-slate-100/60 dark:bg-[#080d19]">
         <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-2 flex items-center justify-between px-1">
           <span>{filteredList.length} Components Available</span>
@@ -205,7 +205,7 @@ export default function CircuitoComponentPicker({
         )}
       </div>
 
-      {/* ── Circuito.io Footer Banner ── */}
+      {/* ── Footer Banner ── */}
       <div className="p-2.5 bg-slate-50 dark:bg-[#070b14] border-t border-slate-200 dark:border-[#1a253c] text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between shrink-0">
         <span className="truncate">
           💡 <b>Tip:</b> Choose your controller, sensors and electronic components to automatically wire them.

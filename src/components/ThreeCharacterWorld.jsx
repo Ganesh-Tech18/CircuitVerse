@@ -1759,8 +1759,8 @@ export default function ThreeCharacterWorld({
 
 
 
-      {/* ── Keybindings & Navigation Reminder ── */}
-      <div className="absolute bottom-20 left-4 z-20 hidden md:flex items-center gap-3 bg-slate-950/80 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800 text-[11px] font-mono text-slate-300">
+      {/* ── Keybindings & Navigation Reminder (Permanently Centered in Middle) ── */}
+      <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-30 hidden md:flex items-center gap-3 bg-slate-950/85 backdrop-blur-md px-4 py-1.5 rounded-xl border border-slate-800 text-[11px] font-mono text-slate-300 shadow-xl whitespace-nowrap select-none pointer-events-none">
         <span><b className="text-amber-400">WASD / Arrow Keys</b>: Walk</span>
         <span><b className="text-amber-400">Shift</b>: Sprint</span>
         <span><b className="text-amber-400">1/2/3</b>: Cam Mode</span>

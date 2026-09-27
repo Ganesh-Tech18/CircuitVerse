@@ -1021,7 +1021,7 @@ export default function CircuitBuilderProteus({
 
       {/* ── Main Split: Left Component Library with Graphics | Right Workbench Canvas ── */}
       <div className="flex-1 flex overflow-hidden min-h-0">
-        {/* Left Component Library Drawer (Circuito.io Style) */}
+        {/* Left Component Library Drawer */}
         <div className="w-80 shrink-0 bg-[#0b101d] border-r border-[#1a253c] flex flex-col overflow-hidden">
           <CircuitoComponentPicker
             onSelectComponent={handleAddComponent}
@@ -1536,7 +1536,7 @@ export default function CircuitBuilderProteus({
         </div>
       </div>
 
-      {/* ── Circuito.io Fullscreen Component Library Modal ── */}
+      {/* ── Fullscreen Component Library Modal ── */}
       <CircuitoComponentPicker
         isModal={true}
         isOpen={isCircuitoModalOpen}

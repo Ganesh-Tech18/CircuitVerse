@@ -20,9 +20,9 @@ export default function BottomToolbar({
   ];
 
   return (
-    <div className="absolute bottom-4 right-4 z-30 flex items-end justify-end gap-3 select-none pointer-events-auto flex-wrap">
-      {/* Weather Preset Cards */}
-      <div className="flex items-center gap-2 bg-slate-900/85 backdrop-blur-md p-1.5 rounded-2xl border border-slate-700/70 shadow-2xl">
+    <>
+      {/* ── Weather Preset Cards (Centered Permanently in Middle) ── */}
+      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 bg-slate-900/85 backdrop-blur-md p-1.5 rounded-2xl border border-slate-700/70 shadow-2xl select-none pointer-events-auto">
         {weatherPresets.map((w) => {
           const Icon = w.icon;
           const isActive = activeWeather === w.id;
@@ -43,8 +43,8 @@ export default function BottomToolbar({
         })}
       </div>
 
-      {/* Play / Pause, Reset, Screenshot, Print Guide */}
-      <div className="flex items-center gap-2.5 bg-slate-900/85 backdrop-blur-md px-4 py-2 rounded-2xl border border-slate-700/70 shadow-2xl">
+      {/* ── Action Controls (Bottom Right) ── */}
+      <div className="absolute bottom-4 right-4 z-30 flex items-center gap-2.5 bg-slate-900/85 backdrop-blur-md px-4 py-2 rounded-2xl border border-slate-700/70 shadow-2xl select-none pointer-events-auto">
         <button
           onClick={() => setIsRunning(!isRunning)}
           className={`flex items-center gap-2 px-3.5 py-2 rounded-xl font-bold text-xs shadow-lg transition active:scale-95 ${
@@ -59,7 +59,7 @@ export default function BottomToolbar({
 
         <button
           onClick={onReset}
-          className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold border border-slate-700 transition active:scale-95"
+          className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold border border-slate-700 transition active:scale-95 cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset</span>
@@ -68,7 +68,7 @@ export default function BottomToolbar({
         <div className="relative">
           <button
             onClick={() => setIsPrintMenuOpen(!isPrintMenuOpen)}
-            className="flex items-center gap-1.5 px-3 py-2 bg-orange-950/80 hover:bg-orange-900 text-orange-300 rounded-xl text-xs font-semibold border border-orange-700/60 transition active:scale-95 shadow"
+            className="flex items-center gap-1.5 px-3 py-2 bg-orange-950/80 hover:bg-orange-900 text-orange-300 rounded-xl text-xs font-semibold border border-orange-700/60 transition active:scale-95 shadow cursor-pointer"
             title="Print Options"
           >
             <Printer className="w-3.5 h-3.5 text-orange-400" />
@@ -86,7 +86,7 @@ export default function BottomToolbar({
               </div>
               <button
                 onClick={() => onOpenPrintModal('2d')}
-                className="w-full px-3 py-2 hover:bg-slate-800 text-left flex items-start gap-2.5 transition"
+                className="w-full px-3 py-2 hover:bg-slate-800 text-left flex items-start gap-2.5 transition cursor-pointer"
               >
                 <FileText className="w-4 h-4 text-orange-400 shrink-0 mt-0.5" />
                 <div>
@@ -96,7 +96,7 @@ export default function BottomToolbar({
               </button>
               <button
                 onClick={() => onOpenPrintModal('3d')}
-                className="w-full px-3 py-2 hover:bg-slate-800 text-left flex items-start gap-2.5 transition border-t border-slate-800/80"
+                className="w-full px-3 py-2 hover:bg-slate-800 text-left flex items-start gap-2.5 transition border-t border-slate-800/80 cursor-pointer"
               >
                 <Camera className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                 <div>
@@ -110,12 +110,12 @@ export default function BottomToolbar({
 
         <button
           onClick={onScreenshot}
-          className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold border border-slate-700 transition active:scale-95"
+          className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold border border-slate-700 transition active:scale-95 cursor-pointer"
         >
           <Camera className="w-3.5 h-3.5" />
           <span>Capture</span>
         </button>
       </div>
-    </div>
+    </>
   );
 }
