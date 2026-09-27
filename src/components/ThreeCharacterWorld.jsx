@@ -338,6 +338,13 @@ export default function ThreeCharacterWorld({
     }
   }, [sunlight, temperature, clouds, timeOfDay, activeWeather, onTelemetryUpdate]);
 
+  // When user chooses dynamic weather, ensure outdoor mode is enabled
+  useEffect(() => {
+    if (activeWeather === 'Rainy' || activeWeather === 'Evening' || activeWeather === 'Night' || activeWeather === 'Cloudy') {
+      setEnvironmentMode('outdoor');
+    }
+  }, [activeWeather]);
+
   // 1-Click Component Placement in 3D
   const handleAddPart3D = (catalogItem) => {
     if (!setPlacedComponents) return;
@@ -508,9 +515,10 @@ export default function ThreeCharacterWorld({
     const rainGeo = new THREE.BufferGeometry();
     rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
     const rainMat = new THREE.LineBasicMaterial({
-      color: 0x93c5fd,
+      color: 0xa5d8ff,
       transparent: true,
-      opacity: 0.65
+      opacity: 0.85,
+      depthWrite: false
     });
     const rainLines = new THREE.LineSegments(rainGeo, rainMat);
     scene.add(rainLines);
@@ -860,22 +868,22 @@ export default function ThreeCharacterWorld({
       }
 
       // Atmospheric Weather Animation
-      const isClean = environmentModeRef.current === 'clean';
       const curWeather = activeWeatherRef.current;
+      const isRain = curWeather === 'Rainy';
+      const isOvercast = curWeather === 'Rainy' || curWeather === 'Cloudy';
 
       if (stormCloudsGroupRef.current) {
-        const isOvercast = !isClean && (curWeather === 'Rainy' || curWeather === 'Cloudy');
         stormCloudsGroupRef.current.visible = isOvercast;
         if (isOvercast) {
           stormCloudsGroupRef.current.rotation.y += dt * 0.008;
         }
       }
 
-      if (!isClean && curWeather === 'Rainy' && rainSystemRef.current) {
+      if (isRain && rainSystemRef.current) {
         rainSystemRef.current.visible = true;
         const rPos = rainSystemRef.current.geometry.attributes.position.array;
-        const fallSpeed = dt * 34.0;
-        const windDrift = dt * 1.4;
+        const fallSpeed = dt * 38.0;
+        const windDrift = dt * 1.5;
         for (let i = 0; i < 2800; i++) {
           rPos[i * 6 + 1] -= fallSpeed;
           rPos[i * 6 + 4] -= fallSpeed;
@@ -900,7 +908,6 @@ export default function ThreeCharacterWorld({
       }
 
       if (splashSystemRef.current) {
-        const isRain = !isClean && curWeather === 'Rainy';
         splashSystemRef.current.forEach((ring) => {
           ring.visible = isRain;
           if (!isRain) return;
@@ -914,7 +921,7 @@ export default function ThreeCharacterWorld({
             const prog = ring.userData.life / ring.userData.maxLife;
             const s = 1.0 + prog * 3.2;
             ring.scale.set(s, s, 1);
-            ring.material.opacity = Math.max(0, 0.55 * (1.0 - prog));
+            ring.material.opacity = Math.max(0, 0.65 * (1.0 - prog));
           }
         });
       }
@@ -1759,13 +1766,7 @@ export default function ThreeCharacterWorld({
 
 
 
-      {/* ── Keybindings & Navigation Reminder (Permanently Centered in Middle) ── */}
-      <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-30 hidden md:flex items-center gap-3 bg-slate-950/85 backdrop-blur-md px-4 py-1.5 rounded-xl border border-slate-800 text-[11px] font-mono text-slate-300 shadow-xl whitespace-nowrap select-none pointer-events-none">
-        <span><b className="text-amber-400">WASD / Arrow Keys</b>: Walk</span>
-        <span><b className="text-amber-400">Shift</b>: Sprint</span>
-        <span><b className="text-amber-400">1/2/3</b>: Cam Mode</span>
-        <span><b className="text-emerald-400">Click</b>: Wire / Inspect</span>
-      </div>
+
 
       {/* ── Proximity Interaction Prompt ── */}
       {interactTarget && !is3DWiringMode && (

@@ -21,26 +21,40 @@ export default function BottomToolbar({
 
   return (
     <>
-      {/* ── Weather Preset Cards (Centered Permanently in Middle) ── */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 bg-slate-900/85 backdrop-blur-md p-1.5 rounded-2xl border border-slate-700/70 shadow-2xl select-none pointer-events-auto">
-        {weatherPresets.map((w) => {
-          const Icon = w.icon;
-          const isActive = activeWeather === w.id;
-          return (
-            <button
-              key={w.id}
-              onClick={() => setActiveWeather(w.id)}
-              className={`flex flex-col items-center justify-center w-16 h-14 rounded-xl border transition group cursor-pointer ${
-                isActive
-                  ? 'border-orange-500 bg-gradient-to-t from-orange-950/60 to-slate-800 text-orange-300 shadow-md ring-2 ring-orange-500/20'
-                  : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-              }`}
-            >
-              <Icon className="w-4 h-4 mb-0.5 group-hover:scale-110 transition-transform" />
-              <span className="text-[11px] font-semibold">{w.label}</span>
-            </button>
-          );
-        })}
+      {/* ── Unified Center Dock: Weather Options in Upside, Instructions in Downside (Both Synced & Centered) ── */}
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 select-none pointer-events-auto">
+        {/* UPSIDE: Weather Preset Cards */}
+        <div className="flex items-center gap-1.5 sm:gap-2 bg-slate-900/90 backdrop-blur-md p-1.5 rounded-2xl border border-slate-700/80 shadow-2xl">
+          {weatherPresets.map((w) => {
+            const Icon = w.icon;
+            const isActive = activeWeather === w.id;
+            return (
+              <button
+                key={w.id}
+                onClick={() => setActiveWeather(w.id)}
+                className={`flex flex-col items-center justify-center w-14 sm:w-16 h-12 sm:h-13 rounded-xl border transition group cursor-pointer ${
+                  isActive
+                    ? 'border-orange-500 bg-gradient-to-t from-orange-950/60 to-slate-800 text-orange-300 shadow-md ring-2 ring-orange-500/20'
+                    : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                }`}
+              >
+                <Icon className="w-3.5 sm:w-4 h-3.5 sm:h-4 mb-0.5 group-hover:scale-110 transition-transform" />
+                <span className="text-[10px] sm:text-[11px] font-semibold">{w.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* DOWNSIDE: Keybindings & Controls Instructions (Synced Directly Below) */}
+        <div className="hidden md:flex items-center gap-3 bg-slate-950/90 backdrop-blur-md px-3.5 py-1 rounded-xl border border-slate-800 text-[10px] font-mono text-slate-300 shadow-xl whitespace-nowrap">
+          <span><b className="text-amber-400">WASD / Arrow Keys</b>: Walk</span>
+          <span className="text-slate-600">•</span>
+          <span><b className="text-amber-400">Shift</b>: Sprint</span>
+          <span className="text-slate-600">•</span>
+          <span><b className="text-amber-400">1/2/3</b>: Cam Mode</span>
+          <span className="text-slate-600">•</span>
+          <span><b className="text-emerald-400">Click</b>: Wire / Inspect</span>
+        </div>
       </div>
 
       {/* ── Action Controls (Bottom Right) ── */}
