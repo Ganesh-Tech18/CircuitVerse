@@ -37,7 +37,7 @@ export default function CircuitoComponentPicker({
   onClose = null,
   onExpand = null,
   isModal = false,
-  title = "circuito.io",
+  title = "Component Library",
   subTitle = "Choose your controller, sensors and electronic components. Automatically generate wiring diagrams and project code",
   className = ""
 }) {
@@ -72,14 +72,14 @@ export default function CircuitoComponentPicker({
 
   const content = (
     <div className={`flex flex-col h-full bg-white dark:bg-[#0b101d] text-slate-800 dark:text-slate-100 font-sans select-none ${className}`}>
-      {/* ── Circuito.io Top Brand Banner ── */}
+      {/* ── Top Brand Banner ── */}
       <div className="p-2.5 bg-slate-900 border-b border-slate-800 text-white shrink-0 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="bg-red-600 text-white font-black tracking-wider text-[11px] px-2 py-0.5 rounded shadow">
-            CIRCUITO.IO
+          <div className="bg-white text-slate-950 font-black tracking-wider text-[11px] px-2 py-0.5 rounded shadow">
+            COMPONENTS
           </div>
           <span className="text-[11px] font-bold text-slate-300 hidden sm:inline">
-            Component Library
+            Interactive Parts Library
           </span>
         </div>
         <div className="flex items-center gap-1">
@@ -87,7 +87,7 @@ export default function CircuitoComponentPicker({
             <button
               onClick={onExpand}
               className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
-              title="Expand to Fullscreen Circuito.io Library"
+              title="Expand to Fullscreen Component Library"
             >
               <Maximize2 className="w-3.5 h-3.5" />
             </button>

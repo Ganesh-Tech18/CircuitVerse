@@ -23,8 +23,8 @@ export default function EnvironmentFloatingHUD({
 
   return (
     <>
-      {/* Top-Left Floating Environment Controls HUD (Matches Screenshot Exactly) */}
-      <div className="absolute top-4 left-4 z-20 w-64 bg-slate-900/85 backdrop-blur-md rounded-2xl border border-slate-700/70 p-3.5 shadow-2xl text-xs select-none">
+      {/* Top-Right Floating Environment Controls HUD */}
+      <div className="absolute top-4 right-4 z-20 w-64 bg-slate-900/85 backdrop-blur-md rounded-2xl border border-slate-700/70 p-3.5 shadow-2xl text-xs select-none">
         <h3 className="font-bold text-slate-200 text-xs tracking-wide mb-3 flex items-center gap-1.5">
           <Sun className="w-3.5 h-3.5 text-amber-400" />
           <span>Environment Controls</span>

@@ -207,7 +207,7 @@ export default function ThreeCharacterWorld({
   // 3D In-World Wiring & Placement State
   const [is3DWiringMode, setIs3DWiringMode] = useState(false);
   const [wire3DStart, setWire3DStart] = useState(null); // { compId, pinId, pinName, pos3D }
-  const [is3DPartPaletteOpen, setIs3DPartPaletteOpen] = useState(false);
+  const [isLeftSidebarOpen, setIsLeftSidebarOpen] = useState(true);
   const [wiringMessage, setWiringMessage] = useState('');
 
   // 3D In-World Component Selection, Drag & Drop, and Deletion
@@ -355,8 +355,7 @@ export default function ThreeCharacterWorld({
       val: catalogItem.val || ''
     };
     setPlacedComponents((prev) => [...prev, newComp]);
-    setIs3DPartPaletteOpen(false);
-    setWiringMessage(`Added "${catalogItem.label}" to the 3D lab workbench!`);
+    setWiringMessage(`Placed "${catalogItem.label}" onto the 3D lab workbench!`);
     setTimeout(() => setWiringMessage(''), 3000);
   };
 
@@ -1577,85 +1576,130 @@ export default function ThreeCharacterWorld({
   }, [placedComponents, wires, voltage, isRunning, failureReport, wire3DStart, is3DWiringMode]);
 
   return (
-    <div ref={mountRef} className="relative w-full h-full bg-slate-950 overflow-hidden select-none cursor-crosshair">
-      
-      {/* ── Top Left: Camera, Lighting Mode & 3D Interactive Workbench Controls ── */}
-      <div className="absolute top-3 left-3 z-30 flex flex-wrap items-center gap-2 bg-slate-950/85 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-800 shadow-xl text-xs font-sans">
-        {/* Camera Mode Toggles */}
-        <div className="flex items-center gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-700/60 font-semibold text-[11px]">
+    <div className="w-full h-full flex overflow-hidden select-none">
+      {/* ── Left Side Component Library Drawer (Exact Same as 2D) ── */}
+      {isLeftSidebarOpen && (
+        <div className="w-80 shrink-0 bg-[#0b101d] border-r border-[#1a253c] flex flex-col overflow-hidden z-30">
+          <CircuitoComponentPicker
+            onSelectComponent={handleAddPart3D}
+            onClose={() => {
+              setIsLeftSidebarOpen(false);
+              setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+            }}
+            className="flex-1 min-h-0"
+          />
+
+          {/* Quick Tips Box */}
+          <div className="p-2.5 bg-[#070b14] border-t border-[#1a253c] text-[10px] text-slate-400 font-sans shrink-0 space-y-0.5">
+            <div className="text-white font-bold">💡 3D Workbench Tips:</div>
+            <div>• <b>Click component</b> to place onto 3D table</div>
+            <div>• <b>Click glowing pin</b> to route 3D jumper wire</div>
+            <div>• <b>Click part on table</b> to move, rotate, or delete</div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Right: 3D Interactive Cyber-Physical Viewport ── */}
+      <div ref={mountRef} className="flex-1 min-w-0 h-full relative bg-slate-950 overflow-hidden cursor-crosshair">
+        {/* Floating Button to re-open sidebar when hidden */}
+        {!isLeftSidebarOpen && (
           <button
-            onClick={() => setCameraMode('fpp')}
-            className={`px-2 py-1 rounded transition cursor-pointer ${cameraMode === 'fpp' ? 'bg-orange-500 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-200'}`}
-            title="First-Person View"
+            onClick={() => {
+              setIsLeftSidebarOpen(true);
+              setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+            }}
+            className="absolute top-3 left-3 z-30 flex items-center gap-1.5 px-3 py-2 bg-slate-900/90 hover:bg-slate-800 text-white rounded-xl border border-slate-700 shadow-2xl text-xs font-bold transition cursor-pointer backdrop-blur-md animate-fade-in"
+            title="Open Component Library"
           >
-            1st Person
+            <Layers className="w-4 h-4 text-cyan-400" />
+            <span>Components</span>
           </button>
+        )}
+
+        {/* ── Top Left: Camera, Lighting Mode & 3D Interactive Workbench Controls ── */}
+        <div className={`absolute top-3 z-30 flex flex-wrap items-center gap-2 bg-slate-950/85 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-800 shadow-xl text-xs font-sans transition-all duration-300 ${!isLeftSidebarOpen ? 'left-36' : 'left-3'}`}>
+          {/* Toggle Component Sidebar */}
           <button
-            onClick={() => setCameraMode('orbit')}
-            className={`px-2 py-1 rounded transition cursor-pointer ${cameraMode === 'orbit' ? 'bg-orange-500 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-200'}`}
-            title="Orbit Workbench Inspection"
+            onClick={() => {
+              setIsLeftSidebarOpen(!isLeftSidebarOpen);
+              setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+            }}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition border cursor-pointer ${
+              isLeftSidebarOpen
+                ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-[0_0_12px_rgba(6,182,212,0.4)]'
+                : 'bg-slate-900 text-slate-200 border-slate-700 hover:text-white'
+            }`}
+            title="Toggle Left Component Library"
           >
-            Inspect Orbit
+            <Layers className="w-3.5 h-3.5" />
+            <span>Components: {isLeftSidebarOpen ? 'Visible' : 'Hidden'}</span>
+          </button>
+
+          {/* Camera Mode Toggles */}
+          <div className="flex items-center gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-700/60 font-semibold text-[11px]">
+            <button
+              onClick={() => setCameraMode('fpp')}
+              className={`px-2 py-1 rounded transition cursor-pointer ${cameraMode === 'fpp' ? 'bg-orange-500 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-200'}`}
+              title="First-Person View"
+            >
+              1st Person
+            </button>
+            <button
+              onClick={() => setCameraMode('orbit')}
+              className={`px-2 py-1 rounded transition cursor-pointer ${cameraMode === 'orbit' ? 'bg-orange-500 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-200'}`}
+              title="Orbit Workbench Inspection"
+            >
+              Inspect Orbit
+            </button>
+          </div>
+
+          {/* Physical Environment Lighting Mode Toggle */}
+          <button
+            onClick={() => {
+              if (setEnvironmentMode) {
+                setEnvironmentMode(environmentMode === 'clean' ? 'outdoor' : 'clean');
+              }
+            }}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border cursor-pointer ${
+              environmentMode === 'clean'
+                ? 'bg-amber-500/20 text-amber-200 border-amber-400/50 shadow'
+                : 'bg-sky-500/20 text-sky-200 border-sky-400/50'
+            }`}
+            title={environmentMode === 'clean' ? "Clean Workbench Mode: Overhead daylight lamp, weather muted" : "Outdoor Mode: Rain and sun simulated"}
+          >
+            {environmentMode === 'clean' ? (
+              <>
+                <SunMedium className="w-3.5 h-3.5 text-amber-400" />
+                <span>Clean Workbench Lighting</span>
+              </>
+            ) : (
+              <>
+                <CloudRain className="w-3.5 h-3.5 text-sky-400" />
+                <span>Outdoor Weather Mode</span>
+              </>
+            )}
+          </button>
+
+          {/* 3D Wire Mode Toggle */}
+          <button
+            onClick={() => {
+              setIs3DWiringMode(!is3DWiringMode);
+              setWire3DStart(null);
+              if (!is3DWiringMode && setEnvironmentMode) {
+                setEnvironmentMode('clean');
+              }
+            }}
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition border cursor-pointer ${
+              is3DWiringMode
+                ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.5)]'
+                : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white'
+            }`}
+            title="Toggle interactive 3D jumper wiring on table"
+          >
+            <Cable className="w-3.5 h-3.5" />
+            <span>3D Wiring Mode: {is3DWiringMode ? 'ON' : 'OFF'}</span>
           </button>
         </div>
-
-        {/* Physical Environment Lighting Mode Toggle */}
-        <button
-          onClick={() => {
-            if (setEnvironmentMode) {
-              setEnvironmentMode(environmentMode === 'clean' ? 'outdoor' : 'clean');
-            }
-          }}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border cursor-pointer ${
-            environmentMode === 'clean'
-              ? 'bg-amber-500/20 text-amber-200 border-amber-400/50 shadow'
-              : 'bg-sky-500/20 text-sky-200 border-sky-400/50'
-          }`}
-          title={environmentMode === 'clean' ? "Clean Workbench Mode: Overhead daylight lamp, weather muted" : "Outdoor Mode: Rain and sun simulated"}
-        >
-          {environmentMode === 'clean' ? (
-            <>
-              <SunMedium className="w-3.5 h-3.5 text-amber-400" />
-              <span>Clean Workbench Lighting</span>
-            </>
-          ) : (
-            <>
-              <CloudRain className="w-3.5 h-3.5 text-sky-400" />
-              <span>Outdoor Weather Mode</span>
-            </>
-          )}
-        </button>
-
-        {/* 3D Wire Mode Toggle */}
-        <button
-          onClick={() => {
-            setIs3DWiringMode(!is3DWiringMode);
-            setWire3DStart(null);
-            if (!is3DWiringMode && setEnvironmentMode) {
-              setEnvironmentMode('clean'); // Automatically switch to clean lighting for wiring clarity!
-            }
-          }}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition border cursor-pointer ${
-            is3DWiringMode
-              ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.5)]'
-              : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white'
-          }`}
-          title="Toggle interactive 3D jumper wiring on table"
-        >
-          <Cable className="w-3.5 h-3.5" />
-          <span>3D Wiring Mode: {is3DWiringMode ? 'ON' : 'OFF'}</span>
-        </button>
-
-        {/* 3D Add Component Tray Toggle */}
-        <button
-          onClick={() => setIs3DPartPaletteOpen(!is3DPartPaletteOpen)}
-          className="flex items-center gap-1.5 px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-950 rounded-lg text-[11px] font-black transition shadow cursor-pointer active:scale-95"
-          title="Search & place components from Circuito.io Library"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Add Part (Circuito.io)</span>
-        </button>
-      </div>
 
       {/* ── Active 3D Wiring Helper Toast Banner ── */}
       {is3DWiringMode && (
@@ -1751,13 +1795,7 @@ export default function ThreeCharacterWorld({
         </div>
       )}
 
-      {/* ── 3D Circuito.io Component Library Modal ── */}
-      <CircuitoComponentPicker
-        isModal={true}
-        isOpen={is3DPartPaletteOpen}
-        onClose={() => setIs3DPartPaletteOpen(false)}
-        onSelectComponent={handleAddPart3D}
-      />
+
 
       {/* ── Keybindings & Navigation Reminder ── */}
       <div className="absolute bottom-20 left-4 z-20 hidden md:flex items-center gap-3 bg-slate-950/80 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800 text-[11px] font-mono text-slate-300">
@@ -1837,6 +1875,7 @@ export default function ThreeCharacterWorld({
         </div>
       )}
 
+      </div>
     </div>
   );
 }
