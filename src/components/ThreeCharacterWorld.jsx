@@ -132,13 +132,13 @@ const COMPONENT_3D_CATALOG = [
 export function get3DComponentPins(comp, pos3D) {
   const pins = [];
   if (comp.type === 'solar') {
-    pins.push({ id: 'pos', name: 'V+', pos: new THREE.Vector3(pos3D.x - 0.22, pos3D.y + 0.18, pos3D.z + 0.16), color: 0xef4444 });
-    pins.push({ id: 'neg', name: 'V-', pos: new THREE.Vector3(pos3D.x + 0.22, pos3D.y + 0.18, pos3D.z + 0.16), color: 0x22c55e });
+    pins.push({ id: 'pos', name: 'V+', pos: new THREE.Vector3(pos3D.x - 0.10, pos3D.y + 0.035, pos3D.z + 0.20), color: 0xef4444 });
+    pins.push({ id: 'neg', name: 'V-', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.035, pos3D.z + 0.20), color: 0x18181b });
   } else if (comp.type === 'controller') {
-    pins.push({ id: 'pv_pos', name: 'PV+', pos: new THREE.Vector3(pos3D.x - 0.10, pos3D.y + 0.08, pos3D.z + 0.12), color: 0xef4444 });
-    pins.push({ id: 'pv_neg', name: 'PV-', pos: new THREE.Vector3(pos3D.x - 0.03, pos3D.y + 0.08, pos3D.z + 0.12), color: 0x22c55e });
-    pins.push({ id: 'out_pos', name: 'BAT+', pos: new THREE.Vector3(pos3D.x + 0.04, pos3D.y + 0.08, pos3D.z + 0.12), color: 0xef4444 });
-    pins.push({ id: 'out_neg', name: 'BAT-', pos: new THREE.Vector3(pos3D.x + 0.11, pos3D.y + 0.08, pos3D.z + 0.12), color: 0x22c55e });
+    pins.push({ id: 'pv_pos', name: 'PV+', pos: new THREE.Vector3(pos3D.x - 0.10, pos3D.y + 0.055, pos3D.z + 0.11), color: 0xef4444 });
+    pins.push({ id: 'pv_neg', name: 'PV-', pos: new THREE.Vector3(pos3D.x - 0.035, pos3D.y + 0.055, pos3D.z + 0.11), color: 0x18181b });
+    pins.push({ id: 'out_pos', name: 'BAT+', pos: new THREE.Vector3(pos3D.x + 0.035, pos3D.y + 0.055, pos3D.z + 0.11), color: 0xef4444 });
+    pins.push({ id: 'out_neg', name: 'BAT-', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.055, pos3D.z + 0.11), color: 0x18181b });
   } else if (comp.type === 'led') {
     pins.push({ id: 'anode', name: 'A (+)', pos: new THREE.Vector3(pos3D.x - 0.025, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
     pins.push({ id: 'cathode', name: 'K (-)', pos: new THREE.Vector3(pos3D.x + 0.025, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
@@ -450,6 +450,8 @@ export default function ThreeCharacterWorld({
   const is3DWiringModeRef = useRef(is3DWiringMode);
   const wire3DStartRef = useRef(wire3DStart);
   const interactTargetRef = useRef(null);
+  const pointerCoordRef = useRef({ x: 0, y: 0 });
+  const dismissedInspectIdRef = useRef(null);
 
   useEffect(() => { activeWeatherRef.current = activeWeather; }, [activeWeather]);
   useEffect(() => { isRunningRef.current = isRunning; }, [isRunning]);
@@ -955,7 +957,7 @@ export default function ThreeCharacterWorld({
         physicsRef.current.player.isCrouching = keys.current.c;
       }
       if (k === 'e') {
-        const target = interactTargetRef.current || (componentsList.current.length > 0 ? componentsList.current[0] : null);
+        const target = interactTargetRef.current;
         if (target) setActiveModal(target);
       }
       if (k === 'r') {
@@ -1228,6 +1230,14 @@ export default function ThreeCharacterWorld({
     };
 
     const onMouseMove = (e) => {
+      if (renderer) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointerCoordRef.current = {
+          x: ((e.clientX - rect.left) / rect.width) * 2 - 1,
+          y: -((e.clientY - rect.top) / rect.height) * 2 + 1
+        };
+      }
+
       // 0. Live Placement Ghost Follower (Mouse hovering to place new component)
       if (pendingPlacementPartRef.current && placementGhostRef.current && camera && renderer) {
         const rect = renderer.domElement.getBoundingClientRect();
@@ -1391,20 +1401,49 @@ export default function ThreeCharacterWorld({
         console.warn('Physics loop error:', err);
       }
 
-      // Check Proximity to 3D Tabletop Components
-      if (camera && componentsList.current.length > 0) {
-        let closest = null;
-        let minDist = 2.4;
-        const camPos = camera.position;
-        componentsList.current.forEach((comp) => {
-          const d = camPos.distanceTo(comp.pos);
-          if (d < minDist) {
-            minDist = d;
-            closest = comp;
+      // Check Direct Pointer/Crosshair Aiming at 3D Tabletop Components
+      if (camera && componentsGroupRef.current && componentsGroupRef.current.children.length > 0) {
+        const raycaster = new THREE.Raycaster();
+        // In FPP mode, look direction is dead center (0, 0). In Orbit mode, mouse pointer position.
+        const pointerPos = (physicsRef.current?.cameraMode === 'fpp')
+          ? new THREE.Vector2(0, 0)
+          : new THREE.Vector2(pointerCoordRef.current.x, pointerCoordRef.current.y);
+
+        raycaster.setFromCamera(pointerPos, camera);
+        const hits = raycaster.intersectObjects(componentsGroupRef.current.children, true);
+
+        let targetedComp = null;
+        if (hits.length > 0) {
+          const firstHit = hits[0];
+          // Interactive target distance limit: 4.2m
+          if (firstHit.distance < 4.2) {
+            let curr = firstHit.object;
+            while (curr && !curr.userData?.compData && curr.parent) {
+              curr = curr.parent;
+            }
+            if (curr?.userData?.compData) {
+              targetedComp = curr.userData.compData;
+            }
           }
-        });
-        setInteractTarget(closest);
-        interactTargetRef.current = closest;
+        }
+
+        if (targetedComp) {
+          if (dismissedInspectIdRef.current !== targetedComp.id) {
+            if (interactTargetRef.current?.id !== targetedComp.id) {
+              interactTargetRef.current = targetedComp;
+              setInteractTarget(targetedComp);
+            }
+          }
+        } else {
+          if (interactTargetRef.current !== null) {
+            interactTargetRef.current = null;
+            setInteractTarget(null);
+          }
+          dismissedInspectIdRef.current = null;
+        }
+      } else if (interactTargetRef.current !== null) {
+        interactTargetRef.current = null;
+        setInteractTarget(null);
       }
 
       // Animate Active Actuators
@@ -1836,16 +1875,47 @@ export default function ThreeCharacterWorld({
 
         if (pinsGroup) {
           const isSelectedStart = wire3DStart?.compId === comp.id && wire3DStart?.pinId === p.id;
-          const pinGeo = new THREE.SphereGeometry(0.016, 16, 16);
-          const pinMat = new THREE.MeshStandardMaterial({
+          
+          // Precision Metallic Terminal Binding Post
+          const pinRoot = new THREE.Group();
+          pinRoot.position.copy(p.pos);
+
+          // Knurled Base Collar with Pin Color Identity
+          const collarMat = new THREE.MeshStandardMaterial({
             color: isSelectedStart ? 0xf59e0b : p.color,
-            emissive: isSelectedStart ? 0xfbbf24 : p.color,
-            emissiveIntensity: isSelectedStart ? 1.0 : 0.6,
-            roughness: 0.2
+            roughness: 0.35,
+            metalness: 0.2
           });
-          const pinMesh = new THREE.Mesh(pinGeo, pinMat);
-          pinMesh.position.copy(p.pos);
-          pinMesh.userData = {
+          const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.006, 16), collarMat);
+          collar.position.y = -0.003;
+          pinRoot.add(collar);
+
+          // Precision Brass/Gold Contact Post
+          const postMat = new THREE.MeshStandardMaterial({
+            color: isSelectedStart ? 0xfbbf24 : 0xd4af37,
+            metalness: 0.9,
+            roughness: 0.15,
+            emissive: isSelectedStart ? 0xfbbf24 : 0x000000,
+            emissiveIntensity: isSelectedStart ? 0.8 : 0.0
+          });
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.012, 16), postMat);
+          post.position.y = 0.004;
+          pinRoot.add(post);
+
+          // Top Terminal Contact
+          const contactMat = new THREE.MeshStandardMaterial({
+            color: isSelectedStart ? 0xfbbf24 : (p.color === 0x09090b || p.color === 0x18181b ? 0x27272a : p.color),
+            emissive: isSelectedStart ? 0xf59e0b : 0x000000,
+            emissiveIntensity: isSelectedStart ? 0.9 : 0.0,
+            metalness: 0.7,
+            roughness: 0.25
+          });
+          const contact = new THREE.Mesh(new THREE.SphereGeometry(0.007, 12, 12), contactMat);
+          contact.position.y = 0.01;
+          pinRoot.add(contact);
+
+          // Attach pin user data to group and its children for reliable raycasting & magnetic snap
+          const pinData = {
             is3DPin: true,
             compId: comp.id,
             compName: comp.label,
@@ -1853,7 +1923,12 @@ export default function ThreeCharacterWorld({
             pinName: p.name,
             pos3D: p.pos
           };
-          pinsGroup.add(pinMesh);
+          pinRoot.userData = pinData;
+          collar.userData = pinData;
+          post.userData = pinData;
+          contact.userData = pinData;
+
+          pinsGroup.add(pinRoot);
         }
       });
 
@@ -2232,19 +2307,35 @@ export default function ThreeCharacterWorld({
 
 
 
-      {/* ── Proximity Interaction Prompt ── */}
-      {interactTarget && !is3DWiringMode && (
+      {/* ── Compact Direct Pointer Inspection Chip with Close Option ── */}
+      {interactTarget && !is3DWiringMode && !is3DDragging && (
         <div 
-          onClick={() => setActiveModal(interactTarget)}
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 bg-slate-950/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-emerald-500 shadow-xl cursor-pointer flex items-center gap-2.5 transition-transform"
+          className="absolute top-[54%] left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-slate-950/90 backdrop-blur-md px-2.5 py-1 rounded-full border border-emerald-500/80 shadow-xl select-none transition-all duration-150 animate-fade-in"
         >
-          <div className="w-7 h-7 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 font-extrabold text-sm">
-            E
-          </div>
-          <div>
-            <div className="text-xs font-bold text-white">Inspect {interactTarget.name}</div>
-            <div className="text-[10px] text-slate-400">Press [E] or click to view physical telemetry</div>
-          </div>
+          <button
+            onClick={() => setActiveModal(interactTarget)}
+            className="flex items-center gap-1.5 text-left cursor-pointer group"
+            title="Click or press [E] to inspect physical telemetry"
+          >
+            <span className="w-4 h-4 rounded bg-emerald-500/25 text-emerald-400 font-mono font-bold text-[10px] flex items-center justify-center border border-emerald-500/50 group-hover:bg-emerald-500 group-hover:text-black transition">
+              E
+            </span>
+            <span className="text-[11px] font-semibold text-slate-200 group-hover:text-emerald-300 transition truncate max-w-[170px]">
+              Inspect {interactTarget.name || interactTarget.label || interactTarget.type}
+            </span>
+          </button>
+          <div className="w-[1px] h-3 bg-slate-700/80 mx-0.5" />
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              dismissedInspectIdRef.current = interactTarget.id;
+              setInteractTarget(null);
+            }}
+            className="p-0.5 rounded-full hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition cursor-pointer"
+            title="Dismiss prompt"
+          >
+            <X className="w-3 h-3" />
+          </button>
         </div>
       )}
 

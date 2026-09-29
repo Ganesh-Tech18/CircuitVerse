@@ -1549,92 +1549,374 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
     // 18. SOLAR PV PANEL (10W Aluminum Framed Monocrystalline)
     // ══════════════════════════════════════════════════════════════════════════
     case 'solar': {
-      // Extruded Aluminum Outer Frame
-      const frameMat = new THREE.MeshStandardMaterial({
-        color: isDamaged ? 0x18181b : 0x475569,
-        metalness: 0.85,
-        roughness: 0.25
-      });
-      const frame = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.04, 0.68), frameMat);
-      frame.rotation.x = 0.45;
-      frame.position.y = 0.22;
-      frame.castShadow = true;
-      root.add(frame);
+      // Tilt angle: ~32 degrees
+      const tiltAngle = 0.54;
+      const panelWidth = 0.76;
+      const panelHeight = 0.54;
+      const frameThickness = 0.025;
 
-      // Monocrystalline PV Cells Texture
+      // Anodized Aluminum Outer Frame Material
+      const alumMat = new THREE.MeshStandardMaterial({
+        color: isDamaged ? 0x27272a : 0xd1d5db,
+        metalness: 0.88,
+        roughness: 0.22
+      });
+
+      // Panel Assembly Group angled on table
+      const panelAssembly = new THREE.Group();
+      panelAssembly.rotation.x = tiltAngle;
+      // Position pivot so front lower edge rests on the tabletop (y = 0.012, z = 0.18)
+      panelAssembly.position.set(0, 0.14, 0.02);
+      root.add(panelAssembly);
+
+      // 1. Extruded Aluminum Outer Perimeter Frame (4 beveled borders)
+      const topBottomGeo = new THREE.BoxGeometry(panelWidth, frameThickness, 0.02);
+      const topFrame = new THREE.Mesh(topBottomGeo, alumMat);
+      topFrame.position.set(0, 0, -panelHeight / 2 + 0.01);
+      topFrame.castShadow = true;
+      panelAssembly.add(topFrame);
+
+      const botFrame = new THREE.Mesh(topBottomGeo, alumMat);
+      botFrame.position.set(0, 0, panelHeight / 2 - 0.01);
+      botFrame.castShadow = true;
+      panelAssembly.add(botFrame);
+
+      const sideGeo = new THREE.BoxGeometry(0.02, frameThickness, panelHeight - 0.04);
+      const leftFrame = new THREE.Mesh(sideGeo, alumMat);
+      leftFrame.position.set(-panelWidth / 2 + 0.01, 0, 0);
+      leftFrame.castShadow = true;
+      panelAssembly.add(leftFrame);
+
+      const rightFrame = new THREE.Mesh(sideGeo, alumMat);
+      rightFrame.position.set(panelWidth / 2 - 0.01, 0, 0);
+      rightFrame.castShadow = true;
+      panelAssembly.add(rightFrame);
+
+      // Frame Corner Reinforcement Brackets
+      const bracketMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.9, roughness: 0.3 });
+      [[-panelWidth / 2 + 0.02, -panelHeight / 2 + 0.02],
+       [panelWidth / 2 - 0.02, -panelHeight / 2 + 0.02],
+       [-panelWidth / 2 + 0.02, panelHeight / 2 - 0.02],
+       [panelWidth / 2 - 0.02, panelHeight / 2 - 0.02]].forEach(([bx, bz]) => {
+        const brk = new THREE.Mesh(new THREE.BoxGeometry(0.035, frameThickness + 0.002, 0.035), bracketMat);
+        brk.position.set(bx, 0, bz);
+        panelAssembly.add(brk);
+      });
+
+      // 2. White Tedlar EVA Backsheet Base
+      const backsheet = new THREE.Mesh(
+        new THREE.PlaneGeometry(panelWidth - 0.036, panelHeight - 0.036),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.6 })
+      );
+      backsheet.rotation.x = -Math.PI / 2;
+      backsheet.position.y = -0.002;
+      panelAssembly.add(backsheet);
+
+      // 3. Ultra-High-Resolution Procedural Monocrystalline Solar Cell Texture
       const pvCanvas = document.createElement('canvas');
-      pvCanvas.width = 512;
-      pvCanvas.height = 384;
+      pvCanvas.width = 1024;
+      pvCanvas.height = 768;
       const pvCtx = pvCanvas.getContext('2d');
-      pvCtx.fillStyle = isDamaged ? '#1c1917' : '#041324';
-      pvCtx.fillRect(0, 0, 512, 384);
+
+      // Base: Deep Antireflective Dark Blue Silicon Wafer color
+      pvCtx.fillStyle = isDamaged ? '#1c1917' : '#030d1d';
+      pvCtx.fillRect(0, 0, 1024, 768);
 
       if (!isDamaged) {
-        pvCtx.strokeStyle = '#94a3b8';
-        pvCtx.lineWidth = 1.5;
-        for (let x = 6; x < 512; x += 48) {
-          for (let y = 6; y < 384; y += 60) {
-            pvCtx.fillStyle = '#061d36';
-            pvCtx.fillRect(x, y, 44, 56);
-            pvCtx.fillStyle = '#e2e8f0';
-            pvCtx.fillRect(x + 14, y, 2, 56);
-            pvCtx.fillRect(x + 28, y, 2, 56);
+        // Draw 8 Monocrystalline Pseudo-Square Solar Cells (2 rows of 4 cells)
+        const cols = 4;
+        const rows = 2;
+        const cellW = 230;
+        const cellH = 340;
+        const gapX = 18;
+        const gapY = 22;
+        const startX = 22;
+        const startY = 32;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x = startX + c * (cellW + gapX);
+            const y = startY + r * (cellH + gapY);
+
+            // Pseudo-square wafer with chamfered 45° diamond corners
+            const chamfer = 24;
+            pvCtx.save();
+            pvCtx.beginPath();
+            pvCtx.moveTo(x + chamfer, y);
+            pvCtx.lineTo(x + cellW - chamfer, y);
+            pvCtx.lineTo(x + cellW, y + chamfer);
+            pvCtx.lineTo(x + cellW, y + cellH - chamfer);
+            pvCtx.lineTo(x + cellW - chamfer, y + cellH);
+            pvCtx.lineTo(x + chamfer, y + cellH);
+            pvCtx.lineTo(x, y + cellH - chamfer);
+            pvCtx.lineTo(x, y + chamfer);
+            pvCtx.closePath();
+
+            // Gradient across wafer for realistic silicon antireflective sheen
+            const cellGrad = pvCtx.createLinearGradient(x, y, x + cellW, y + cellH);
+            cellGrad.addColorStop(0, '#041530');
+            cellGrad.addColorStop(0.5, '#020b18');
+            cellGrad.addColorStop(1, '#051b3a');
+            pvCtx.fillStyle = cellGrad;
+            pvCtx.fill();
+
+            // Wafer border outline
+            pvCtx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+            pvCtx.lineWidth = 1;
+            pvCtx.stroke();
+
+            // Clip to wafer bounds for internal conductors
+            pvCtx.clip();
+
+            // Micro-conductive silver grid fingers (fine horizontal lines)
+            pvCtx.strokeStyle = 'rgba(203, 213, 225, 0.35)';
+            pvCtx.lineWidth = 1.0;
+            for (let fy = y + 8; fy < y + cellH; fy += 8) {
+              pvCtx.beginPath();
+              pvCtx.moveTo(x, fy);
+              pvCtx.lineTo(x + cellW, fy);
+              pvCtx.stroke();
+            }
+
+            // 5 Bright Silver Multi-Busbar Ribbons traversing vertically
+            const busbarOffsets = [35, 80, 115, 150, 195];
+            busbarOffsets.forEach((bxOff) => {
+              const bx = x + bxOff;
+              // Busbar ribbon drop shadow
+              pvCtx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+              pvCtx.lineWidth = 3.5;
+              pvCtx.beginPath();
+              pvCtx.moveTo(bx + 1, y);
+              pvCtx.lineTo(bx + 1, y + cellH);
+              pvCtx.stroke();
+
+              // Silver busbar core
+              pvCtx.strokeStyle = '#f8fafc';
+              pvCtx.lineWidth = 2.5;
+              pvCtx.beginPath();
+              pvCtx.moveTo(bx, y);
+              pvCtx.lineTo(bx, y + cellH);
+              pvCtx.stroke();
+
+              // Highlight reflection
+              pvCtx.strokeStyle = '#ffffff';
+              pvCtx.lineWidth = 1.0;
+              pvCtx.beginPath();
+              pvCtx.moveTo(bx - 0.5, y);
+              pvCtx.lineTo(bx - 0.5, y + cellH);
+              pvCtx.stroke();
+            });
+
+            pvCtx.restore();
           }
         }
       }
-      const pvTex = new THREE.CanvasTexture(pvCanvas);
-      const cells = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.82, 0.62),
-        new THREE.MeshPhysicalMaterial({ map: pvTex, metalness: 0.8, roughness: 0.15 })
-      );
-      cells.rotation.x = 0.45;
-      cells.position.set(0, 0.245, 0);
-      root.add(cells);
 
-      // Top Silkscreen Label Decal
+      const pvTex = new THREE.CanvasTexture(pvCanvas);
+      pvTex.minFilter = THREE.LinearFilter;
+
+      // 4. Low-Iron High-Transmission Tempered Solar Glass Face
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        map: pvTex,
+        roughness: 0.05,
+        metalness: 0.15,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.03,
+        reflectivity: 0.95
+      });
+      const glassFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(panelWidth - 0.038, panelHeight - 0.038),
+        glassMat
+      );
+      glassFace.rotation.x = -Math.PI / 2;
+      glassFace.position.y = 0.005;
+      glassFace.castShadow = true;
+      panelAssembly.add(glassFace);
+
+      // 5. Realistic Rear Support A-Frame Kickstand Legs & Cross-Brace
+      const kickMat = new THREE.MeshStandardMaterial({
+        color: 0x94a3b8,
+        metalness: 0.9,
+        roughness: 0.25
+      });
+      const rubberMat = new THREE.MeshStandardMaterial({
+        color: 0x18181b,
+        roughness: 0.85
+      });
+
+      // Left & Right Aluminum Tubular Support Struts
+      [-0.26, 0.26].forEach((kx) => {
+        // Upper rear hinge block
+        const hinge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.03), kickMat);
+        hinge.position.set(kx, 0.24, -0.11);
+        root.add(hinge);
+
+        // Angled strut down to the table surface
+        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.29, 16), kickMat);
+        strut.rotation.x = -0.42;
+        strut.position.set(kx, 0.12, -0.16);
+        strut.castShadow = true;
+        root.add(strut);
+
+        // Non-slip rubber foot resting flat on table
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.014, 16), rubberMat);
+        foot.position.set(kx, 0.007, -0.22);
+        root.add(foot);
+      });
+
+      // Horizontal Aluminum Crossbar connecting the kickstand legs
+      const crossbar = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.54, 12), kickMat);
+      crossbar.rotation.z = Math.PI / 2;
+      crossbar.position.set(0, 0.10, -0.17);
+      root.add(crossbar);
+
+      // 6. Front Tabletop Rubber Resting Feet (supporting the bottom edge on the table)
+      [-panelWidth / 2 + 0.06, panelWidth / 2 - 0.06].forEach((fx) => {
+        const frontFoot = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.012, 16), rubberMat);
+        frontFoot.position.set(fx, 0.006, 0.19);
+        root.add(frontFoot);
+      });
+
+      // 7. Heavy-Duty Industrial Lab Terminal Block at the lower front crossbar
+      const termBlockMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
+      const termBlock = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.028, 0.045), termBlockMat);
+      termBlock.position.set(0, 0.02, 0.20);
+      termBlock.castShadow = true;
+      root.add(termBlock);
+
+      // Precision Knurled Binding Posts on the terminal block (Red V+ and Black V-)
+      const redPostMat = new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.7, roughness: 0.2 });
+      const blkPostMat = new THREE.MeshStandardMaterial({ color: 0x18181b, metalness: 0.7, roughness: 0.3 });
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.95, roughness: 0.15 });
+
+      // Positive binding post
+      const redCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.014, 16), redPostMat);
+      redCollar.position.set(-0.10, 0.032, 0.20);
+      const redScrew = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.022, 16), brassMat);
+      redScrew.position.set(-0.10, 0.038, 0.20);
+      root.add(redCollar);
+      root.add(redScrew);
+
+      // Negative binding post
+      const blkCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.014, 16), blkPostMat);
+      blkCollar.position.set(0.10, 0.032, 0.20);
+      const blkScrew = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.022, 16), brassMat);
+      blkScrew.position.set(0.10, 0.038, 0.20);
+      root.add(blkCollar);
+      root.add(blkScrew);
+
+      // 8. Silkscreen Technical Label on lower front terminal block
       const namePlate = createTopNamePlate(
-        'SOLAR PV PANEL',
-        '10W MONOCRYSTALLINE 5.2V',
-        0.50,
-        0.10,
+        'SOLAR PV PANEL (10W)',
+        'MONOCRYSTALLINE 5.4V 1.85A',
+        0.30,
+        0.08,
         { borderColor: '#0284c7', bgColor: '#02182b' }
       );
-      namePlate.rotation.x = 0.45;
-      namePlate.position.set(0, 0.35, -0.15);
+      namePlate.position.set(0, 0.035, 0.20);
       root.add(namePlate);
       break;
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 19. MPPT CHARGE CONTROLLER
+    // 19. MPPT CHARGE CONTROLLER (Industrial Solar Charge Regulator)
     // ══════════════════════════════════════════════════════════════════════════
     case 'controller': {
-      const caseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 });
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.28), caseMat);
-      box.position.set(0, 0.06, 0);
+      // Rugged Anodized Deep Blue Aluminum Chassis
+      const caseMat = new THREE.MeshStandardMaterial({
+        color: isDamaged ? 0x1e293b : 0x0284c7,
+        metalness: 0.75,
+        roughness: 0.28
+      });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.09, 0.28), caseMat);
+      box.position.set(0, 0.045, 0);
       box.castShadow = true;
       root.add(box);
 
+      // Heavy-Duty Black Heatsink Fins on the rear
+      const heatsinkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.8 });
+      for (let fx = -0.15; fx <= 0.15; fx += 0.05) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.035, 0.10), heatsinkMat);
+        fin.position.set(fx, 0.105, -0.07);
+        fin.castShadow = true;
+        root.add(fin);
+      }
+
+      // Backlit Digital LCD Telemetry Screen
+      const lcdCanvas = document.createElement('canvas');
+      lcdCanvas.width = 512;
+      lcdCanvas.height = 256;
+      const lCtx = lcdCanvas.getContext('2d');
+      lCtx.fillStyle = '#064e3b';
+      lCtx.fillRect(0, 0, 512, 256);
+      lCtx.strokeStyle = '#34d399';
+      lCtx.lineWidth = 4;
+      lCtx.strokeRect(6, 6, 500, 244);
+      lCtx.fillStyle = '#6ee7b7';
+      lCtx.font = 'bold 36px monospace';
+      lCtx.fillText('MPPT TRACKER 2.0', 24, 52);
+      lCtx.font = '28px monospace';
+      lCtx.fillText(`PV IN : ${voltVal.toFixed(1)}V`, 24, 105);
+      lCtx.fillText(`BAT CHG: 4.18V`, 24, 155);
+      lCtx.fillText(`IOUT  : ${curVal.toFixed(2)}A (BULK)`, 24, 205);
+      // Status icon
+      lCtx.fillStyle = '#34d399';
+      lCtx.fillRect(400, 30, 80, 40);
+      lCtx.fillStyle = '#064e3b';
+      lCtx.font = 'bold 22px sans-serif';
+      lCtx.fillText('AUTO', 412, 58);
+
+      const lcdTex = new THREE.CanvasTexture(lcdCanvas);
+      const lcdScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.18, 0.09),
+        new THREE.MeshBasicMaterial({ map: lcdTex })
+      );
+      lcdScreen.rotation.x = -Math.PI / 2;
+      lcdScreen.position.set(0, 0.092, -0.02);
+      root.add(lcdScreen);
+
+      // Industrial 4-Position Barrier Terminal Block at front
+      const tbBase = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.038, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.5 })
+      );
+      tbBase.position.set(0, 0.035, 0.11);
+      root.add(tbBase);
+
+      // 4 Recessed Zinc-Plated Screw Terminals [PV+ PV- BAT+ BAT-]
+      const screwMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9, roughness: 0.2 });
+      const screwPositions = [
+        { x: -0.10, label: 'PV+', color: 0xef4444 },
+        { x: -0.035, label: 'PV-', color: 0x18181b },
+        { x: 0.035, label: 'BAT+', color: 0xef4444 },
+        { x: 0.10, label: 'BAT-', color: 0x18181b }
+      ];
+
+      screwPositions.forEach((sp) => {
+        // Terminal collar
+        const col = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.012, 0.012, 0.015, 16),
+          new THREE.MeshStandardMaterial({ color: sp.color, roughness: 0.3 })
+        );
+        col.position.set(sp.x, 0.05, 0.11);
+        root.add(col);
+
+        // Recessed screw head
+        const scr = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.018, 16), screwMat);
+        scr.position.set(sp.x, 0.055, 0.11);
+        root.add(scr);
+      });
+
       // Top Silkscreen Label Decal
       const namePlate = createTopNamePlate(
-        'MPPT CONTROLLER',
-        'SOLAR CHARGE REGULATOR 5V 2A',
-        0.30,
-        0.18,
+        'MPPT CHARGE CONTROLLER',
+        'SOLAR REGULATOR 5V 2A',
+        0.28,
+        0.07,
         { borderColor: '#22c55e', bgColor: '#052e16' }
       );
-      namePlate.position.set(0, 0.122, 0);
+      namePlate.position.set(0, 0.092, 0.065);
       root.add(namePlate);
-
-      // Terminal Screw Blocks
-      for (const [tx, color] of [[-0.10, 0xef4444], [-0.03, 0x22c55e], [0.04, 0xef4444], [0.11, 0x22c55e]]) {
-        const blk = new THREE.Mesh(
-          new THREE.BoxGeometry(0.04, 0.05, 0.04),
-          new THREE.MeshStandardMaterial({ color })
-        );
-        blk.position.set(tx, 0.08, 0.12);
-        root.add(blk);
-      }
       break;
     }
 
