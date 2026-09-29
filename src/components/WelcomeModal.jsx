@@ -11,6 +11,7 @@ export default function WelcomeModal({ isOpen, onClose, onEnterWorld, onEnter2D,
 
   const handleEnterWorld = () => {
     if (dontShowAgain) {
+      localStorage.setItem('pivot_skip_welcome', 'true');
       localStorage.setItem('circuitverse_skip_welcome', 'true');
     }
     if (onEnterWorld) {
@@ -48,7 +49,7 @@ export default function WelcomeModal({ isOpen, onClose, onEnterWorld, onEnter2D,
 
           <div className="mt-4">
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2">
-              Welcome to <span className="bg-gradient-to-r from-white via-slate-200 to-slate-400 bg-clip-text text-transparent">CircuitVerse</span>
+              Welcome to <span className="bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-400 bg-clip-text text-transparent">PIVOT</span>
             </h1>
             <p className="text-sm text-slate-300 font-medium mt-1">
               Cyber-Physical Open-World Electronics Lab & Real-Time Simulation Workbench

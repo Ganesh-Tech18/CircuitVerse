@@ -208,6 +208,80 @@ export function get3DComponentPins(comp, pos3D) {
     pins.push({ id: 'd8', name: 'D8', pos: new THREE.Vector3(pos3D.x + 0.04, pos3D.y + 0.05, pos3D.z - 0.15), color: 0x38bdf8 });
     pins.push({ id: 'd4', name: 'D4', pos: new THREE.Vector3(pos3D.x - 0.04, pos3D.y + 0.05, pos3D.z - 0.15), color: 0x38bdf8 });
     pins.push({ id: 'gnd', name: 'GND', pos: new THREE.Vector3(pos3D.x - 0.14, pos3D.y + 0.05, pos3D.z + 0.15), color: 0x09090b });
+  } else if (comp.type === 'potentiometer') {
+    pins.push({ id: '1', name: '1 (GND)', pos: new THREE.Vector3(pos3D.x - 0.05, pos3D.y + 0.03, pos3D.z + 0.07), color: 0x09090b });
+    pins.push({ id: 'w', name: 'W (Wiper)', pos: new THREE.Vector3(pos3D.x, pos3D.y + 0.03, pos3D.z + 0.07), color: 0x38bdf8 });
+    pins.push({ id: '2', name: '2 (VCC)', pos: new THREE.Vector3(pos3D.x + 0.05, pos3D.y + 0.03, pos3D.z + 0.07), color: 0xef4444 });
+  } else if (comp.type === 'capacitor') {
+    pins.push({ id: 'pos', name: '+', pos: new THREE.Vector3(pos3D.x - 0.03, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
+    pins.push({ id: 'neg', name: '-', pos: new THREE.Vector3(pos3D.x + 0.03, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
+  } else if (comp.type === 'diode') {
+    pins.push({ id: 'a', name: 'A (Anode)', pos: new THREE.Vector3(pos3D.x - 0.06, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
+    pins.push({ id: 'k', name: 'K (Cathode)', pos: new THREE.Vector3(pos3D.x + 0.06, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
+  } else if (comp.type === 'transistor_npn' || comp.type === 'transistor_pnp') {
+    pins.push({ id: 'b', name: 'B (Base)', pos: new THREE.Vector3(pos3D.x - 0.03, pos3D.y + 0.03, pos3D.z), color: 0x38bdf8 });
+    pins.push({ id: 'c', name: 'C (Collector)', pos: new THREE.Vector3(pos3D.x, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
+    pins.push({ id: 'e', name: 'E (Emitter)', pos: new THREE.Vector3(pos3D.x + 0.03, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
+  } else if (comp.type === 'jfet_n') {
+    pins.push({ id: 'g', name: 'G (Gate)', pos: new THREE.Vector3(pos3D.x - 0.03, pos3D.y + 0.03, pos3D.z), color: 0x38bdf8 });
+    pins.push({ id: 'd', name: 'D (Drain)', pos: new THREE.Vector3(pos3D.x, pos3D.y + 0.03, pos3D.z - 0.02), color: 0xef4444 });
+    pins.push({ id: 's', name: 'S (Source)', pos: new THREE.Vector3(pos3D.x + 0.03, pos3D.y + 0.03, pos3D.z + 0.02), color: 0x22c55e });
+  } else if (comp.type === 'transistor_bc107') {
+    pins.push({ id: 'b', name: 'B (Base)', pos: new THREE.Vector3(pos3D.x - 0.03, pos3D.y + 0.03, pos3D.z), color: 0x38bdf8 });
+    pins.push({ id: 'c', name: 'C (Collector)', pos: new THREE.Vector3(pos3D.x, pos3D.y + 0.03, pos3D.z - 0.02), color: 0xef4444 });
+    pins.push({ id: 'e', name: 'E (Emitter)', pos: new THREE.Vector3(pos3D.x + 0.03, pos3D.y + 0.03, pos3D.z + 0.02), color: 0x22c55e });
+  } else if (comp.type === 'mosfet_n') {
+    pins.push({ id: 'g', name: 'G (Gate)', pos: new THREE.Vector3(pos3D.x - 0.03, pos3D.y + 0.03, pos3D.z), color: 0x38bdf8 });
+    pins.push({ id: 'd', name: 'D (Drain)', pos: new THREE.Vector3(pos3D.x, pos3D.y + 0.03, pos3D.z - 0.02), color: 0xef4444 });
+    pins.push({ id: 's', name: 'S (Source)', pos: new THREE.Vector3(pos3D.x + 0.03, pos3D.y + 0.03, pos3D.z + 0.02), color: 0x22c55e });
+  } else if (comp.type === 'function_generator') {
+    pins.push({ id: 'pos', name: '+ Out', pos: new THREE.Vector3(pos3D.x - 0.08, pos3D.y + 0.08, pos3D.z + 0.12), color: 0xef4444 });
+    pins.push({ id: 'com', name: 'COM', pos: new THREE.Vector3(pos3D.x, pos3D.y + 0.08, pos3D.z + 0.12), color: 0x09090b });
+    pins.push({ id: 'neg', name: '- Out', pos: new THREE.Vector3(pos3D.x + 0.08, pos3D.y + 0.08, pos3D.z + 0.12), color: 0x38bdf8 });
+  } else if (comp.type === 'cro_meter') {
+    pins.push({ id: 'pos', name: 'Vo In', pos: new THREE.Vector3(pos3D.x - 0.06, pos3D.y + 0.08, pos3D.z + 0.12), color: 0xef4444 });
+    pins.push({ id: 'neg', name: 'GND', pos: new THREE.Vector3(pos3D.x + 0.06, pos3D.y + 0.08, pos3D.z + 0.12), color: 0x09090b });
+  } else if (comp.type === 'oscilloscope') {
+    pins.push({ id: 'ch1', name: 'CH1 In', pos: new THREE.Vector3(pos3D.x - 0.06, pos3D.y + 0.08, pos3D.z + 0.12), color: 0xef4444 });
+    pins.push({ id: 'ch2', name: 'CH2 In', pos: new THREE.Vector3(pos3D.x, pos3D.y + 0.08, pos3D.z + 0.12), color: 0x38bdf8 });
+    pins.push({ id: 'gnd', name: 'GND', pos: new THREE.Vector3(pos3D.x + 0.06, pos3D.y + 0.08, pos3D.z + 0.12), color: 0x09090b });
+  } else if (comp.type === 'ac_source' || comp.type === 'ac_mains') {
+    pins.push({ id: 'pos', name: '~ Vin', pos: new THREE.Vector3(pos3D.x - 0.05, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
+    pins.push({ id: 'neg', name: 'GND', pos: new THREE.Vector3(pos3D.x + 0.05, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
+  } else if (comp.type === 'transformer') {
+    pins.push({ id: 'p1', name: 'PRI 1', pos: new THREE.Vector3(pos3D.x - 0.10, pos3D.y + 0.08, pos3D.z - 0.06), color: 0xef4444 });
+    pins.push({ id: 'p2', name: 'PRI 2', pos: new THREE.Vector3(pos3D.x - 0.10, pos3D.y + 0.08, pos3D.z + 0.06), color: 0xef4444 });
+    pins.push({ id: 's1', name: 'SEC 1', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.08, pos3D.z - 0.06), color: 0x38bdf8 });
+    pins.push({ id: 's2', name: 'SEC 2', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.08, pos3D.z + 0.06), color: 0x38bdf8 });
+  } else if (comp.type === 'bridge_rectifier') {
+    pins.push({ id: 'ac1', name: '~ AC1', pos: new THREE.Vector3(pos3D.x - 0.07, pos3D.y + 0.03, pos3D.z - 0.05), color: 0x38bdf8 });
+    pins.push({ id: 'ac2', name: '~ AC2', pos: new THREE.Vector3(pos3D.x - 0.07, pos3D.y + 0.03, pos3D.z + 0.05), color: 0x38bdf8 });
+    pins.push({ id: 'pos', name: '+ DC', pos: new THREE.Vector3(pos3D.x + 0.07, pos3D.y + 0.03, pos3D.z - 0.05), color: 0xef4444 });
+    pins.push({ id: 'neg', name: '- DC', pos: new THREE.Vector3(pos3D.x + 0.07, pos3D.y + 0.03, pos3D.z + 0.05), color: 0x22c55e });
+  } else if (comp.type === 'zener_diode') {
+    pins.push({ id: 'a', name: 'A (Anode)', pos: new THREE.Vector3(pos3D.x - 0.05, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
+    pins.push({ id: 'k', name: 'K (Cathode)', pos: new THREE.Vector3(pos3D.x + 0.05, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
+  } else if (comp.type === 'ammeter') {
+    pins.push({ id: 'pos', name: 'A+ In', pos: new THREE.Vector3(pos3D.x - 0.06, pos3D.y + 0.07, pos3D.z + 0.10), color: 0xef4444 });
+    pins.push({ id: 'neg', name: 'A- Out', pos: new THREE.Vector3(pos3D.x + 0.06, pos3D.y + 0.07, pos3D.z + 0.10), color: 0x09090b });
+  } else if (comp.type === 'vref_source') {
+    pins.push({ id: 'pos', name: '+ Ref', pos: new THREE.Vector3(pos3D.x - 0.04, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
+    pins.push({ id: 'neg', name: '- Ref', pos: new THREE.Vector3(pos3D.x + 0.04, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
+  } else if (comp.type === 'vcc_rail') {
+    pins.push({ id: 'vcc', name: '+VCC', pos: new THREE.Vector3(pos3D.x, pos3D.y + 0.065, pos3D.z), color: 0xef4444 });
+  } else if (comp.type === 'gnd') {
+    pins.push({ id: 'gnd', name: 'GND', pos: new THREE.Vector3(pos3D.x, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
+  } else if (comp.type === 'ldr_module') {
+    pins.push({ id: 'vcc', name: 'VCC', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.03, pos3D.z - 0.04), color: 0xef4444 });
+    pins.push({ id: 'gnd', name: 'GND', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.03, pos3D.z), color: 0x09090b });
+    pins.push({ id: 'ao', name: 'AO', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.03, pos3D.z + 0.04), color: 0x38bdf8 });
+  } else if (comp.type === 'mq2_sensor') {
+    pins.push({ id: 'vcc', name: 'VCC', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.03, pos3D.z - 0.06), color: 0xef4444 });
+    pins.push({ id: 'gnd', name: 'GND', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.03, pos3D.z - 0.02), color: 0x09090b });
+    pins.push({ id: 'ao', name: 'AO', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.03, pos3D.z + 0.02), color: 0x38bdf8 });
+  } else if (comp.type === 'dc_source') {
+    pins.push({ id: 'pos', name: 'VCC +', pos: new THREE.Vector3(pos3D.x - 0.05, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
+    pins.push({ id: 'neg', name: 'GND -', pos: new THREE.Vector3(pos3D.x + 0.05, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
   } else {
     pins.push({ id: '1', name: 'T1', pos: new THREE.Vector3(pos3D.x - 0.05, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
     pins.push({ id: '2', name: 'T2', pos: new THREE.Vector3(pos3D.x + 0.05, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
@@ -234,7 +308,9 @@ export default function ThreeCharacterWorld({
   environmentMode = 'clean', // 'clean' (Workbench Focus) | 'outdoor' (Simulate Weather)
   setEnvironmentMode = null,
   onTelemetryUpdate = null,
-  currentLang = 'en'
+  currentLang = 'en',
+  activeCategory = 'All',
+  setActiveCategory = null
 }) {
   const mountRef = useRef(null);
 
@@ -249,10 +325,22 @@ export default function ThreeCharacterWorld({
   const [interactTarget, setInteractTarget] = useState(null);
   const [activeModal, setActiveModal] = useState(null);
 
-  // 3D In-World Wiring & Placement State
+  // 3D In-World Wiring & Placement State (Drag-to-Wire & Custom Waypoint Path)
   const [is3DWiringMode, setIs3DWiringMode] = useState(false);
   const [wire3DStart, setWire3DStart] = useState(null); // { compId, pinId, pinName, pos3D }
   const [wiringMessage, setWiringMessage] = useState('');
+
+  // Live Drag-to-Wire & Path Routing References
+  const dragWireRef = useRef({
+    active: false,
+    startPin: null, // { compId, compName, pinId, pinName, pos3D }
+    waypoints: [],  // array of THREE.Vector3
+    currentHit: null,
+    snapPin: null,
+    isDragStarted: false
+  });
+  const liveDragWireMeshRef = useRef(null);
+  const snapHaloMeshRef = useRef(null);
 
   // 3D In-World Component Selection, Drag & Drop, and Deletion
   const [selected3DComp, setSelected3DComp] = useState(null);
@@ -672,6 +760,34 @@ export default function ThreeCharacterWorld({
     tableGroup.add(ghostMesh);
     placementGhostRef.current = ghostMesh;
 
+    // 8d. Dynamic 3D Live Drag-to-Wire Preview Tube & Magnetic Snap Halo
+    const liveWireMat = new THREE.MeshStandardMaterial({
+      color: 0x22c55e,
+      roughness: 0.3,
+      metalness: 0.2,
+      emissive: 0x15803d,
+      emissiveIntensity: 0.7
+    });
+    const dummyCurve = new THREE.LineCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.01, 0, 0));
+    const liveWireGeo = new THREE.TubeGeometry(dummyCurve, 4, 0.008, 8, false);
+    const liveWireMesh = new THREE.Mesh(liveWireGeo, liveWireMat);
+    liveWireMesh.visible = false;
+    tableGroup.add(liveWireMesh);
+    liveDragWireMeshRef.current = liveWireMesh;
+
+    const haloGeo = new THREE.RingGeometry(0.024, 0.046, 24);
+    haloGeo.rotateX(-Math.PI / 2);
+    const haloMat = new THREE.MeshBasicMaterial({
+      color: 0xfbbf24,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.95
+    });
+    const snapHalo = new THREE.Mesh(haloGeo, haloMat);
+    snapHalo.visible = false;
+    tableGroup.add(snapHalo);
+    snapHaloMeshRef.current = snapHalo;
+
     // 9. Tabletop Photo Snapshot Function
     const captureTabletopPhoto = () => {
       try {
@@ -710,32 +826,118 @@ export default function ThreeCharacterWorld({
     };
     window.__capture3DTabletopSnapshot = captureTabletopPhoto;
 
-    // 10. Direct 3D Raycasting & Wiring Handlers
-    const handlePinClick3D = (pinData) => {
-      if (!wire3DStartRef.current) {
-        wire3DStartRef.current = pinData;
-        setWire3DStart(pinData);
-        setWiringMessage(`Terminal "${pinData.pinName}" on ${pinData.compName} active! Click destination pin on another component to connect.`);
-      } else {
-        const start = wire3DStartRef.current;
-        if (start.compId !== pinData.compId || start.pinId !== pinData.pinId) {
-          if (setWires) {
-            const newWire = {
-              id: `wire_${Date.now()}`,
-              fromComp: start.compId,
-              fromPin: start.pinId,
-              toComp: pinData.compId,
-              toPin: pinData.pinId,
-              color: '#22c55e'
-            };
-            setWires((prev) => [...prev, newWire]);
+    // 10. Direct 3D Raycasting, Dynamic Drag-to-Wire & Custom Routing Handlers
+    const updateLiveWireGeometry = (hitPoint, targetPin = null) => {
+      const state = dragWireRef.current;
+      if (!state.active || !state.startPin || !liveDragWireMeshRef.current) return;
 
-            setWiringMessage(`Connected 3D wire between ${start.pinName} and ${pinData.pinName}!`);
-            setTimeout(() => setWiringMessage(''), 3000);
-          }
+      const start = new THREE.Vector3(state.startPin.pos3D.x, state.startPin.pos3D.y + 0.012, state.startPin.pos3D.z);
+      const end = targetPin
+        ? new THREE.Vector3(targetPin.pos3D.x, targetPin.pos3D.y + 0.012, targetPin.pos3D.z)
+        : new THREE.Vector3(hitPoint.x, (hitPoint.y !== undefined ? hitPoint.y : 0.895) + 0.012, hitPoint.z);
+
+      const points = [start];
+      if (state.waypoints && state.waypoints.length > 0) {
+        state.waypoints.forEach((wp) => points.push(wp.clone()));
+      } else {
+        const dist = start.distanceTo(end);
+        const sag = Math.min(0.12, 0.025 + dist * 0.06);
+        const mid = new THREE.Vector3(
+          (start.x + end.x) / 2,
+          Math.max(start.y, end.y) + sag,
+          (start.z + end.z) / 2
+        );
+        points.push(mid);
+      }
+      points.push(end);
+
+      try {
+        const curve = new THREE.CatmullRomCurve3(points);
+        const segs = Math.max(20, points.length * 10);
+        const tubeGeo = new THREE.TubeGeometry(curve, segs, 0.008, 8, false);
+        liveDragWireMeshRef.current.geometry.dispose();
+        liveDragWireMeshRef.current.geometry = tubeGeo;
+        liveDragWireMeshRef.current.material.color.setHex(targetPin ? 0xf59e0b : 0x22c55e);
+        liveDragWireMeshRef.current.material.emissive.setHex(targetPin ? 0xd97706 : 0x15803d);
+        liveDragWireMeshRef.current.visible = true;
+      } catch (err) {
+        // Ignored fallback
+      }
+
+      if (targetPin && snapHaloMeshRef.current) {
+        snapHaloMeshRef.current.position.set(targetPin.pos3D.x, targetPin.pos3D.y + 0.005, targetPin.pos3D.z);
+        snapHaloMeshRef.current.visible = true;
+      } else if (snapHaloMeshRef.current) {
+        snapHaloMeshRef.current.visible = false;
+      }
+    };
+
+    const completeWireConnection = (targetPin) => {
+      const start = dragWireRef.current.startPin;
+      if (!start || !targetPin) return;
+
+      if (start.compId === targetPin.compId && start.pinId === targetPin.pinId) {
+        setWiringMessage('Cannot connect a pin to itself.');
+        return;
+      }
+
+      const waypoints = dragWireRef.current.waypoints.map((wp) => ({
+        x: Number(wp.x.toFixed(3)),
+        y: Number((wp.y || 0.895).toFixed(3)),
+        z: Number(wp.z.toFixed(3))
+      }));
+
+      if (setWires) {
+        const newWire = {
+          id: `wire_${Date.now()}`,
+          fromComp: start.compId,
+          fromPin: start.pinId,
+          toComp: targetPin.compId,
+          toPin: targetPin.pinId,
+          color: '#22c55e',
+          waypoints: waypoints
+        };
+        setWires((prev) => [...prev, newWire]);
+        setWiringMessage(`✓ Connected wire: ${start.compName} [${start.pinName}] ➔ ${targetPin.compName} [${targetPin.pinName}]!`);
+        setTimeout(() => setWiringMessage(''), 3500);
+      }
+
+      dragWireRef.current = {
+        active: false,
+        startPin: null,
+        waypoints: [],
+        currentHit: null,
+        snapPin: null,
+        isDragStarted: false
+      };
+      setWire3DStart(null);
+      if (liveDragWireMeshRef.current) liveDragWireMeshRef.current.visible = false;
+      if (snapHaloMeshRef.current) snapHaloMeshRef.current.visible = false;
+    };
+
+    const handlePinClick3D = (pinData) => {
+      if (dragWireRef.current.active) {
+        if (dragWireRef.current.startPin.compId !== pinData.compId || dragWireRef.current.startPin.pinId !== pinData.pinId) {
+          completeWireConnection(pinData);
+        } else {
+          dragWireRef.current = { active: false, startPin: null, waypoints: [], currentHit: null, snapPin: null, isDragStarted: false };
+          setWire3DStart(null);
+          if (liveDragWireMeshRef.current) liveDragWireMeshRef.current.visible = false;
+          if (snapHaloMeshRef.current) snapHaloMeshRef.current.visible = false;
+          setWiringMessage('Wiring cancelled.');
         }
-        wire3DStartRef.current = null;
-        setWire3DStart(null);
+      } else {
+        dragWireRef.current = {
+          active: true,
+          startPin: pinData,
+          waypoints: [],
+          currentHit: pinData.pos3D.clone(),
+          snapPin: null,
+          isDragStarted: true
+        };
+        setWire3DStart(pinData);
+        setWiringMessage(`⚡ Drag wire from ${pinData.compName} [${pinData.pinName}] to target pin, or click table to add path bends.`);
+        updateLiveWireGeometry(pinData.pos3D);
       }
     };
 
@@ -768,7 +970,21 @@ export default function ThreeCharacterWorld({
       if (k === '1') setCameraMode('fpp');
       if (k === '2') setCameraMode('tpp');
       if (k === '3') setCameraMode('orbit');
+      if (k === 'backspace') {
+        if (dragWireRef.current.active && dragWireRef.current.waypoints.length > 0) {
+          dragWireRef.current.waypoints.pop();
+          setWiringMessage(`Removed last waypoint bend. Remaining bends: ${dragWireRef.current.waypoints.length}`);
+          updateLiveWireGeometry(dragWireRef.current.currentHit || dragWireRef.current.startPin.pos3D);
+        }
+      }
       if (e.key === 'Escape') {
+        if (dragWireRef.current.active) {
+          dragWireRef.current = { active: false, startPin: null, waypoints: [], currentHit: null, snapPin: null, isDragStarted: false };
+          setWire3DStart(null);
+          if (liveDragWireMeshRef.current) liveDragWireMeshRef.current.visible = false;
+          if (snapHaloMeshRef.current) snapHaloMeshRef.current.visible = false;
+          setWiringMessage('Wiring cancelled.');
+        }
         wire3DStartRef.current = null;
         setWire3DStart(null);
         setWiringMessage('');
@@ -796,14 +1012,61 @@ export default function ThreeCharacterWorld({
       mousePos.current = { x: e.clientX, y: e.clientY };
       mouseDownPos = { x: e.clientX, y: e.clientY };
 
-      // Instant Drag: Detect clicking down directly on a placed component or breadboard
-      if (camera && renderer && !is3DWiringModeRef.current && !pendingPlacementPartRef.current && !isRepositioningTableRef.current) {
+      if (camera && renderer && !pendingPlacementPartRef.current && !isRepositioningTableRef.current) {
         const rect = renderer.domElement.getBoundingClientRect();
         const rx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         const ry = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         const raycaster = new THREE.Raycaster();
         raycaster.setFromCamera(new THREE.Vector2(rx, ry), camera);
 
+        // 1. PIN INTERACTION (Instant Drag-to-Wire or Pin Connect)
+        if (interactive3DPinsGroupRef.current && interactive3DPinsGroupRef.current.children.length > 0) {
+          const pinHits = raycaster.intersectObjects(interactive3DPinsGroupRef.current.children, true);
+          if (pinHits.length > 0) {
+            let pObj = pinHits[0].object;
+            while (pObj && !pObj.userData?.is3DPin && pObj.parent) {
+              pObj = pObj.parent;
+            }
+            if (pObj?.userData?.is3DPin) {
+              const clickedPin = pObj.userData;
+              if (dragWireRef.current.active) {
+                if (dragWireRef.current.startPin.compId !== clickedPin.compId || dragWireRef.current.startPin.pinId !== clickedPin.pinId) {
+                  completeWireConnection(clickedPin);
+                  return;
+                }
+              } else {
+                dragWireRef.current = {
+                  active: true,
+                  startPin: clickedPin,
+                  waypoints: [],
+                  currentHit: clickedPin.pos3D.clone(),
+                  snapPin: null,
+                  isDragStarted: true
+                };
+                setWire3DStart(clickedPin);
+                setWiringMessage(`⚡ Dragging wire from ${clickedPin.compName} [${clickedPin.pinName}]. Drag to target pin, or click table to add path bends.`);
+                updateLiveWireGeometry(clickedPin.pos3D);
+                return;
+              }
+            }
+          }
+        }
+
+        // 2. If in wiring mode and user clicks empty tabletop surface: Drop a custom waypoint/bend!
+        if (dragWireRef.current.active) {
+          const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.895);
+          const hitPoint = new THREE.Vector3();
+          raycaster.ray.intersectPlane(plane, hitPoint);
+          if (hitPoint && Math.abs(hitPoint.x) < 2.3 && hitPoint.z > -0.7 && hitPoint.z < 1.5) {
+            const wp = new THREE.Vector3(hitPoint.x, 0.895 + 0.015, hitPoint.z);
+            dragWireRef.current.waypoints.push(wp);
+            setWiringMessage(`Added path bend #${dragWireRef.current.waypoints.length}! Continue to target pin (Backspace: undo bend | Esc: cancel).`);
+            updateLiveWireGeometry(hitPoint);
+            return;
+          }
+        }
+
+        // 3. Instant Drag: Detect clicking down directly on a placed component or breadboard
         if (componentsGroupRef.current) {
           const hits = raycaster.intersectObjects(componentsGroupRef.current.children, true);
           if (hits.length > 0) {
@@ -883,6 +1146,18 @@ export default function ThreeCharacterWorld({
       // If user was dragging an existing component, stop dragging
       if (is3DDraggingRef.current) {
         setIs3DDragging(false);
+      }
+
+      // IF DRAG-TO-WIRE WAS ACTIVE:
+      if (dragWireRef.current.active) {
+        if (dragWireRef.current.snapPin) {
+          completeWireConnection(dragWireRef.current.snapPin);
+          return;
+        }
+        if (distMoved > 18) {
+          setWiringMessage('Wire path extended! Click on destination pin to complete, or click table to add another bend.');
+          return;
+        }
       }
 
       // Stationary click -> 3D Raycasting
@@ -970,6 +1245,43 @@ export default function ThreeCharacterWorld({
         }
       }
 
+      // 0b. LIVE DRAG-TO-WIRE TRACKING WITH MAGNETIC PIN SNAPPING
+      if (dragWireRef.current.active && camera && renderer) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        const rx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const ry = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        const raycaster = new THREE.Raycaster();
+        raycaster.setFromCamera(new THREE.Vector2(rx, ry), camera);
+        const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.895);
+        const hitPoint = new THREE.Vector3();
+        raycaster.ray.intersectPlane(plane, hitPoint);
+
+        if (hitPoint) {
+          let closestPin = null;
+          let minPinDist = 0.22;
+          if (interactive3DPinsGroupRef.current) {
+            interactive3DPinsGroupRef.current.children.forEach((child) => {
+              if (child.userData?.is3DPin && child.userData.compId !== dragWireRef.current.startPin.compId) {
+                const dist = hitPoint.distanceTo(child.userData.pos3D);
+                if (dist < minPinDist) {
+                  minPinDist = dist;
+                  closestPin = child.userData;
+                }
+              }
+            });
+          }
+
+          dragWireRef.current.snapPin = closestPin;
+          dragWireRef.current.currentHit = closestPin ? closestPin.pos3D.clone() : hitPoint.clone();
+          updateLiveWireGeometry(hitPoint, closestPin);
+
+          if (closestPin) {
+            setWiringMessage(`🎯 Snap target: ${closestPin.compName} [${closestPin.pinName}]! Release mouse or click to connect.`);
+          }
+        }
+        return; // Don't orbit camera while dragging wire
+      }
+
       if (!isMouseDown.current) return;
       const dx = e.clientX - mousePos.current.x;
       const dy = e.clientY - mousePos.current.y;
@@ -1026,12 +1338,30 @@ export default function ThreeCharacterWorld({
     };
 
     const dom = renderer.domElement;
+    const onContextMenu = (e) => {
+      e.preventDefault();
+      if (dragWireRef.current.active) {
+        if (dragWireRef.current.waypoints.length > 0) {
+          dragWireRef.current.waypoints.pop();
+          setWiringMessage(`Removed last waypoint bend. Remaining bends: ${dragWireRef.current.waypoints.length}`);
+          updateLiveWireGeometry(dragWireRef.current.currentHit || dragWireRef.current.startPin.pos3D);
+        } else {
+          dragWireRef.current = { active: false, startPin: null, waypoints: [], currentHit: null, snapPin: null, isDragStarted: false };
+          setWire3DStart(null);
+          if (liveDragWireMeshRef.current) liveDragWireMeshRef.current.visible = false;
+          if (snapHaloMeshRef.current) snapHaloMeshRef.current.visible = false;
+          setWiringMessage('Wiring cancelled.');
+        }
+      }
+    };
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     dom.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mouseup', onMouseUp);
     window.addEventListener('mousemove', onMouseMove);
     dom.addEventListener('wheel', onWheel, { passive: false });
+    dom.addEventListener('contextmenu', onContextMenu);
 
     // 11. Physics & Animation Render Loop
     let animId;
@@ -1042,6 +1372,12 @@ export default function ThreeCharacterWorld({
 
       const dt = Math.min((time - lastTime) / 1000, 0.1);
       lastTime = time;
+
+      // Pulse Magnetic Snap Halo when Target Pin is hovered
+      if (snapHaloMeshRef.current && snapHaloMeshRef.current.visible) {
+        const pulse = 1.0 + Math.sin(time * 0.008) * 0.2;
+        snapHaloMeshRef.current.scale.set(pulse, pulse, 1);
+      }
 
       // Update Player Physics Movement
       try {
@@ -1220,6 +1556,7 @@ export default function ThreeCharacterWorld({
       window.removeEventListener('mouseup', onMouseUp);
       window.removeEventListener('mousemove', onMouseMove);
       dom.removeEventListener('wheel', onWheel);
+      dom.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('resize', updateCanvasDimensions);
       resizeObserver.disconnect();
       window.__capture3DTabletopSnapshot = null;
@@ -1571,7 +1908,7 @@ export default function ThreeCharacterWorld({
       }
     });
 
-    // ── Physical 3D Wires Connecting Component Terminals with Catenary Sag ──
+    // ── Physical 3D Wires Connecting Component Terminals with Catenary Sag / Custom Waypoints ──
     wires.forEach((wire) => {
       const p1 = pinPosMap[`${wire.fromComp}:${wire.fromPin}`] || comp3dPosMap[wire.fromComp];
       const p2 = pinPosMap[`${wire.toComp}:${wire.toPin}`] || comp3dPosMap[wire.toComp];
@@ -1579,18 +1916,35 @@ export default function ThreeCharacterWorld({
 
       const start = new THREE.Vector3(p1.x, p1.y + 0.012, p1.z);
       const end = new THREE.Vector3(p2.x, p2.y + 0.012, p2.z);
-      const dist = start.distanceTo(end);
-      const sag = Math.min(0.12, 0.03 + dist * 0.07);
-      const mid = new THREE.Vector3(
-        (start.x + end.x) / 2,
-        Math.max(start.y, end.y) + sag,
-        (start.z + end.z) / 2
-      );
 
-      const curve = new THREE.CatmullRomCurve3([start, mid, end]);
-      const tubeGeo = new THREE.TubeGeometry(curve, 22, 0.0075, 8, false);
+      const points = [start];
+      if (wire.waypoints && Array.isArray(wire.waypoints) && wire.waypoints.length > 0) {
+        wire.waypoints.forEach((wp) => {
+          if (wp.z !== undefined) {
+            points.push(new THREE.Vector3(wp.x, (wp.y !== undefined ? wp.y : 0.895) + 0.012, wp.z));
+          } else if (wp.x !== undefined && wp.y !== undefined) {
+            const cx = ((wp.x - 25) / 750) * 3.6 - 1.8;
+            const cz = ((wp.y - 30) / 400) * 1.6 - 0.5;
+            points.push(new THREE.Vector3(cx, 0.895 + 0.012, cz));
+          }
+        });
+      } else {
+        const dist = start.distanceTo(end);
+        const sag = Math.min(0.12, 0.03 + dist * 0.07);
+        const mid = new THREE.Vector3(
+          (start.x + end.x) / 2,
+          Math.max(start.y, end.y) + sag,
+          (start.z + end.z) / 2
+        );
+        points.push(mid);
+      }
+      points.push(end);
+
+      const curve = new THREE.CatmullRomCurve3(points);
+      const segs = Math.max(22, points.length * 12);
+      const tubeGeo = new THREE.TubeGeometry(curve, segs, 0.0075, 8, false);
       const tubeMat = new THREE.MeshStandardMaterial({
-        color: wire.color === 'red' || wire.color === '#dc2626' ? 0xef4444 : 0x22c55e,
+        color: wire.color === 'red' || wire.color === '#dc2626' ? 0xef4444 : (wire.color === 'blue' || wire.color === '#3b82f6' ? 0x3b82f6 : 0x22c55e),
         roughness: 0.35,
         metalness: 0.2
       });
@@ -1608,13 +1962,16 @@ export default function ThreeCharacterWorld({
         <CircuitoComponentPicker
           onSelectComponent={handleAddPart3D}
           className="flex-1 min-h-0"
+          activeCategory={activeCategory}
+          onSelectCategory={setActiveCategory}
         />
 
         {/* Quick Tips Box */}
         <div className="p-2.5 bg-[#070b14] border-t border-[#1a253c] text-[10px] text-slate-400 font-sans shrink-0 space-y-0.5">
           <div className="text-white font-bold">💡 3D Workbench Tips:</div>
-          <div>• <b>Click component</b> to place onto 3D table</div>
-          <div>• <b>Click glowing pin</b> to route 3D jumper wire</div>
+          <div>• <b>Drag pin</b> to route wire with live catenary preview</div>
+          <div>• <b>Click table while wiring</b> to drop custom route bends</div>
+          <div>• <b>Backspace / Right-click</b> undoes last bend</div>
           <div>• <b>Click part on table</b> to move, rotate, or delete</div>
         </div>
       </div>
@@ -1642,33 +1999,6 @@ export default function ThreeCharacterWorld({
             </button>
           </div>
 
-          {/* Physical Environment Lighting Mode Toggle */}
-          <button
-            onClick={() => {
-              if (setEnvironmentMode) {
-                setEnvironmentMode(environmentMode === 'clean' ? 'outdoor' : 'clean');
-              }
-            }}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border cursor-pointer ${
-              environmentMode === 'clean'
-                ? 'bg-amber-500/20 text-amber-200 border-amber-400/50 shadow'
-                : 'bg-sky-500/20 text-sky-200 border-sky-400/50'
-            }`}
-            title={environmentMode === 'clean' ? "Clean Workbench Mode: Overhead daylight lamp, weather muted" : "Outdoor Mode: Rain and sun simulated"}
-          >
-            {environmentMode === 'clean' ? (
-              <>
-                <SunMedium className="w-3.5 h-3.5 text-amber-400" />
-                <span>Clean Workbench Lighting</span>
-              </>
-            ) : (
-              <>
-                <CloudRain className="w-3.5 h-3.5 text-sky-400" />
-                <span>Outdoor Weather Mode</span>
-              </>
-            )}
-          </button>
-
           {/* 3D Wire Mode Toggle */}
           <button
             onClick={() => {
@@ -1687,16 +2017,6 @@ export default function ThreeCharacterWorld({
           >
             <Cable className="w-3.5 h-3.5" />
             <span>3D Wiring Mode: {is3DWiringMode ? 'ON' : 'OFF'}</span>
-          </button>
-
-          {/* Add Solderless Breadboard */}
-          <button
-            onClick={handleAddBreadboard}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition border border-indigo-500/50 bg-indigo-500/20 text-indigo-200 hover:bg-indigo-500/30 cursor-pointer shadow"
-            title="Place or reposition 830-point solderless breadboard on workbench"
-          >
-            <Layers className="w-3.5 h-3.5 text-indigo-400" />
-            <span>+ Breadboard</span>
           </button>
 
           {/* Relocate Workbench Anywhere */}
@@ -1798,21 +2118,36 @@ export default function ThreeCharacterWorld({
         </div>
       )}
 
-      {/* ── Active 3D Wiring Helper Toast Banner ── */}
-      {is3DWiringMode && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-slate-950/95 border-2 border-emerald-500 text-white px-4 py-2 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-mono backdrop-blur-md select-none animate-bounce-subtle">
+      {/* ── Active 3D Drag-to-Wire & Custom Path Toast Banner ── */}
+      {wire3DStart && (
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-slate-950/95 border-2 border-emerald-500 text-white px-4 py-2 rounded-2xl shadow-[0_10px_35px_rgba(16,185,129,0.45)] flex items-center gap-3 text-xs font-sans backdrop-blur-md select-none animate-fade-in">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
-          <span>
-            {wire3DStart ? (
-              <span className="text-amber-300">
-                🟡 <b>Terminal active:</b> Click target pin on another component to connect wire • <kbd className="px-1.5 py-0.5 bg-slate-800 text-white rounded border border-white/30 text-[10px]">Esc</kbd> cancel
-              </span>
-            ) : (
-              <span>
-                <b>3D Wiring Mode Active:</b> Click any glowing terminal pin on the 3D table to start wire
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-emerald-400">Wiring from:</span>
+            <span className="font-mono bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 px-2 py-0.5 rounded text-[11px] font-bold">
+              {wire3DStart.compName} [{wire3DStart.pinName}]
+            </span>
+            <span className="text-slate-300">
+              ➜ <b>Drag & release on target pin</b> • Click table to drop bends
+            </span>
+            {dragWireRef.current.waypoints.length > 0 && (
+              <span className="px-2 py-0.5 bg-amber-500/20 border border-amber-500/40 text-amber-300 rounded font-mono text-[10px] font-bold">
+                {dragWireRef.current.waypoints.length} bend{dragWireRef.current.waypoints.length > 1 ? 's' : ''} (Backspace: undo)
               </span>
             )}
-          </span>
+          </div>
+          <button
+            onClick={() => {
+              dragWireRef.current = { active: false, startPin: null, waypoints: [], currentHit: null, snapPin: null, isDragStarted: false };
+              setWire3DStart(null);
+              if (liveDragWireMeshRef.current) liveDragWireMeshRef.current.visible = false;
+              if (snapHaloMeshRef.current) snapHaloMeshRef.current.visible = false;
+              setWiringMessage('Wiring cancelled.');
+            }}
+            className="ml-2 px-2.5 py-1 bg-rose-900/80 hover:bg-rose-700 text-rose-200 hover:text-white rounded-lg text-[11px] font-bold border border-rose-700 transition cursor-pointer"
+          >
+            Cancel [Esc]
+          </button>
         </div>
       )}
 

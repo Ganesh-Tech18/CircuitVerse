@@ -11,13 +11,14 @@ import AuthModal from './components/AuthModal';
 import SaveCircuitModal from './components/SaveCircuitModal';
 import WelcomeModal from './components/WelcomeModal';
 import AccountSettingsModal from './components/AccountSettingsModal';
+import HardwareInTheLoopModal from './components/HardwareInTheLoopModal';
 import { generateProceduralTabletopSnapshot } from './utils/tabletopSnapshotGenerator';
 import { EnvironmentSimulation } from './engine/EnvironmentSimulation';
 import { 
   GraduationCap, Home, Sprout, Factory, Navigation, 
   MousePointer, Cpu, Radio, Cog, Gauge, Activity, SunMedium, Code, 
   Layers, Box, Sun, Cloud, MapPin, Zap, Settings, Printer, Users, ChevronDown, Sparkles,
-  Save, FolderOpen, User, LogOut, HelpCircle, ShieldCheck, Flame, Lightbulb
+  Save, FolderOpen, User, LogOut, HelpCircle, ShieldCheck, Flame, Lightbulb, Usb
 } from 'lucide-react';
 import IndianCostEstimatorModal from './components/IndianCostEstimatorModal';
 import SolveForIndiaModal from './components/SolveForIndiaModal';
@@ -163,11 +164,12 @@ export default function App() {
   const [isWaveformOpen, setIsWaveformOpen] = useState(false);
   const [isEnvDropdownOpen, setIsEnvDropdownOpen] = useState(false);
   const [isMoreFeaturesOpen, setIsMoreFeaturesOpen] = useState(false);
+  const [isHILModalOpen, setIsHILModalOpen] = useState(false);
 
   // User Authentication & Saved Circuits State
   const [user, setUser] = useState(() => {
     try {
-      const stored = localStorage.getItem('circuitverse_user');
+      const stored = localStorage.getItem('pivot_user') || localStorage.getItem('circuitverse_user');
       return stored ? JSON.parse(stored) : null;
     } catch {
       return null;
@@ -179,7 +181,7 @@ export default function App() {
   const [authNotice, setAuthNotice] = useState('');
   const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState(() => {
     if (typeof window !== 'undefined') {
-      return localStorage.getItem('circuitverse_skip_welcome') !== 'true';
+      return localStorage.getItem('pivot_skip_welcome') !== 'true' && localStorage.getItem('circuitverse_skip_welcome') !== 'true';
     }
     return true;
   });
@@ -187,6 +189,7 @@ export default function App() {
 
   // Sign out and cleanly reset all user workspace data
   const handleSignOut = () => {
+    localStorage.removeItem('pivot_user');
     localStorage.removeItem('circuitverse_user');
     setUser(null);
     setIsUserMenuOpen(false);
@@ -328,7 +331,7 @@ export default function App() {
     if (photo) {
       const a = document.createElement('a');
       a.href = photo;
-      a.download = `CircuitVerse_Tabletop_Snapshot_${Date.now()}.jpg`;
+      a.download = `PIVOT_Tabletop_Snapshot_${Date.now()}.jpg`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -397,11 +400,11 @@ export default function App() {
       <header className="h-12 w-full max-w-[100vw] shrink-0 bg-[#0b101d] border-b border-[#1a253c] px-3 flex items-center justify-between text-xs overflow-visible relative z-40 print:hidden gap-2">
         {/* Brand */}
         <div className="flex items-center gap-2 shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-white/10 border border-white/40 flex items-center justify-center text-white font-bold text-sm shadow-[0_0_12px_rgba(255,255,255,0.3)]">
+          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 border border-cyan-400/40 flex items-center justify-center text-white font-black text-sm shadow-[0_0_12px_rgba(6,182,212,0.4)]">
             ⚡
           </div>
           <span className="font-extrabold text-xs sm:text-sm text-white tracking-tight whitespace-nowrap">
-            Open-World <span className="text-white/80">Electronics Lab</span>
+            <span className="font-black text-cyan-400 tracking-wider">PIVOT</span> <span className="text-white/80">Electronics Lab</span>
           </span>
         </div>
 
@@ -535,6 +538,26 @@ export default function App() {
                   Engineering & Innovation Tools
                 </div>
                 
+                {/* Hardware In The Loop (HIL) Feature */}
+                <button
+                  onClick={() => {
+                    setIsMoreFeaturesOpen(false);
+                    setIsHILModalOpen(true);
+                  }}
+                  className="w-full px-3 py-2.5 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition group cursor-pointer bg-cyan-950/30 border-b border-[#1a253c]"
+                >
+                  <div className="w-6 h-6 rounded-lg bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300 shadow-[0_0_10px_rgba(6,182,212,0.3)] shrink-0">
+                    <Usb className="w-3.5 h-3.5" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                      <span>Hardware In The Loop (HIL)</span>
+                      <span className="px-1.5 py-0.2 bg-cyan-500/20 text-cyan-300 text-[9px] rounded font-mono font-bold">USB</span>
+                    </div>
+                    <div className="text-[10px] text-cyan-300/80">Connect physical Arduino / ESP32 via USB cable</div>
+                  </div>
+                </button>
+
                 {/* Hardware Cost Quotation */}
                 <button
                   onClick={() => {
@@ -849,6 +872,8 @@ export default function App() {
               environmentMode={environmentMode}
               setEnvironmentMode={setEnvironmentMode}
               currentLang={currentLang}
+              activeCategory={activeCategory}
+              setActiveCategory={setActiveCategory}
             />
             {activeMode === 'world3d' && (
               <>
@@ -995,6 +1020,17 @@ export default function App() {
           setActiveMode('proteus');
           setActiveTool('select');
         }}
+      />
+
+      {/* Hardware-In-The-Loop (HIL) USB Bridge Modal */}
+      <HardwareInTheLoopModal
+        isOpen={isHILModalOpen}
+        onClose={() => setIsHILModalOpen(false)}
+        placedComponents={placedComponents}
+        setPlacedComponents={setPlacedComponents}
+        wires={wires}
+        setWires={setWires}
+        telemetry={{ voltage, current, power }}
       />
 
       {/* Global AI Circuit Assistant Chatbot with Real-time Diagnostics, Voice alerts & Viva practice */}

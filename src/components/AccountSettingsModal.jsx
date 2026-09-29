@@ -40,6 +40,7 @@ export default function AccountSettingsModal({ isOpen, onClose, user, onUpdateUs
       updatedAt: new Date().toISOString()
     };
 
+    localStorage.setItem('pivot_user', JSON.stringify(updatedUser));
     localStorage.setItem('circuitverse_user', JSON.stringify(updatedUser));
     onUpdateUser(updatedUser);
     setNotification('Account details updated successfully!');

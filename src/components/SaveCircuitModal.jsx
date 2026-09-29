@@ -25,19 +25,26 @@ export default function SaveCircuitModal({
 
   // Storage key is scoped to the logged-in user!
   const storageKey = user 
-    ? `circuitverse_saved_circuits_${user.id || user.email || user.username || 'usr'}` 
-    : 'circuitverse_saved_circuits_guest';
+    ? `pivot_saved_circuits_${user.id || user.email || user.username || 'usr'}` 
+    : 'pivot_saved_circuits_guest';
 
   // Load saved circuits from localStorage on open
   useEffect(() => {
     if (isOpen) {
       try {
-        const stored = localStorage.getItem(storageKey);
+        let stored = localStorage.getItem(storageKey);
+        if (!stored) {
+          // Backward compatibility check
+          const legacyUserKey = user 
+            ? `circuitverse_saved_circuits_${user.id || user.email || user.username || 'usr'}` 
+            : 'circuitverse_saved_circuits_guest';
+          stored = localStorage.getItem(legacyUserKey);
+        }
         if (stored) {
           setSavedCircuits(JSON.parse(stored));
         } else {
           // If user has no scoped circuits yet, also check legacy global storage for backward compatibility
-          const legacy = localStorage.getItem('circuitverse_saved_circuits');
+          const legacy = localStorage.getItem('pivot_saved_circuits') || localStorage.getItem('circuitverse_saved_circuits');
           if (legacy) {
             setSavedCircuits(JSON.parse(legacy));
           } else {
@@ -117,7 +124,7 @@ export default function SaveCircuitModal({
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(circuit, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `${circuit.name.replace(/\s+/g, '_')}.circuitverse.json`);
+    downloadAnchor.setAttribute('download', `${circuit.name.replace(/\s+/g, '_')}.pivot.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -134,7 +141,7 @@ export default function SaveCircuitModal({
         if (parsed.components && parsed.wires) {
           handleLoadCircuit(parsed);
         } else {
-          alert('Invalid CircuitVerse circuit format.');
+          alert('Invalid PIVOT circuit format.');
         }
       } catch (err) {
         alert('Failed to parse circuit file: ' + err.message);

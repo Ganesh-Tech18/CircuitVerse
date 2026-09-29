@@ -91,7 +91,7 @@ export function generateProceduralTabletopSnapshot({
   ctx.fillStyle = '#38bdf8';
   ctx.font = 'bold 18px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('CIRCUITVERSE CYBER-PHYSICAL WORKBENCH', width / 2, 55);
+  ctx.fillText('PIVOT CYBER-PHYSICAL WORKBENCH', width / 2, 55);
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '12px sans-serif';

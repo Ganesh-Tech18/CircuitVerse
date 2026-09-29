@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Play, AlertCircle, CheckCircle2, RefreshCw, Terminal, Code2, Sparkles, Check } from 'lucide-react';
 
-const DEFAULT_SKETCH = `// CircuitVerse Embedded C++ Firmware
+const DEFAULT_SKETCH = `// PIVOT Embedded C++ Firmware
 #include <Arduino.h>
 
 const int SOLAR_PIN = A0;   // Analog Input from PV Panel

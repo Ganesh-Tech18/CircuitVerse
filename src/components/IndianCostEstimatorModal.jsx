@@ -105,7 +105,7 @@ export default function IndianCostEstimatorModal({
 
   const handleCopyBOM = () => {
     const lines = [
-      'CIRCUITVERSE - PROJECT HARDWARE BILL OF MATERIALS',
+      'PIVOT - PROJECT HARDWARE BILL OF MATERIALS',
       `Date: ${new Date().toLocaleDateString('en-IN')}`,
       '-------------------------------------------------------',
       ...bomData.map(i => `${i.name} | Qty: ${i.qty} | Unit: ₹${i.unitPrice} | Total: ₹${i.totalPrice} [${i.store}]`),

@@ -1,4 +1,4 @@
-// Indian Regional Languages Dictionary for CircuitVerse
+// Indian Regional Languages Dictionary for PIVOT
 // Supports English, Hindi, Kannada, Tamil, Telugu, and Marathi
 
 export const INDIAN_LANGUAGES = {
@@ -8,7 +8,7 @@ export const INDIAN_LANGUAGES = {
     nativeName: 'English',
     flag: '🌐',
     dict: {
-      appName: 'CircuitVerse 3D',
+      appName: 'PIVOT 3D',
       tagline: 'Cyber-Physical Open-World Electronics Lab',
       schematicView: '2D Circuit Schematic',
       virtualWorldView: 'Virtual World 3D',
@@ -49,7 +49,7 @@ export const INDIAN_LANGUAGES = {
     nativeName: 'हिन्दी',
     flag: '🇮🇳',
     dict: {
-      appName: 'सर्किटवर्स 3D',
+      appName: 'पिव्हट (PIVOT) 3D',
       tagline: 'साइबर-फिजिकल ओपन-वर्ल्ड इलेक्ट्रॉनिक्स लैब',
       schematicView: 'प्रोटियस 2D सर्किट रेखाचित्र',
       virtualWorldView: 'वर्चुअल वर्ल्ड 3D',
@@ -90,7 +90,7 @@ export const INDIAN_LANGUAGES = {
     nativeName: 'ಕನ್ನಡ',
     flag: '🇮🇳',
     dict: {
-      appName: 'ಸರ್ಕ್ಯೂಟ್‌ವರ್ಸ್ 3D',
+      appName: 'ಪಿವೊಟ್ (PIVOT) 3D',
       tagline: 'ಮುಕ್ತ ಜಗತ್ತಿನ ಎಲೆಕ್ಟ್ರಾನಿಕ್ಸ್ ವರ್ಚುವಲ್ ಲ್ಯಾಬ್',
       schematicView: 'ಪ್ರೋಟಿಯಸ್ 2D ಸರ್ಕ್ಯೂಟ್',
       virtualWorldView: 'ವರ್ಚುವಲ್ ವರ್ಲ್ಡ್ 3D',
@@ -131,7 +131,7 @@ export const INDIAN_LANGUAGES = {
     nativeName: 'தமிழ்',
     flag: '🇮🇳',
     dict: {
-      appName: 'சர்க்யூட்வர்ஸ் 3D',
+      appName: 'பிவோட் (PIVOT) 3D',
       tagline: 'திறந்த உலக மின்னணு ஆய்வகம்',
       schematicView: 'புரோட்டீயஸ் 2D வரைபடம்',
       virtualWorldView: 'மெய்நிகர் உலகம் 3D',
@@ -172,7 +172,7 @@ export const INDIAN_LANGUAGES = {
     nativeName: 'తెలుగు',
     flag: '🇮🇳',
     dict: {
-      appName: 'సర్క్యూట్‌వర్స్ 3D',
+      appName: 'పివోట్ (PIVOT) 3D',
       tagline: 'ఓపెన్ వరల్డ్ ఎలక్ట్రానిక్స్ ల్యాబ్',
       schematicView: 'ప్రోటీయస్ 2D స్కీమాటిక్',
       virtualWorldView: 'వర్చువల్ వరల్డ్ 3D',
@@ -213,7 +213,7 @@ export const INDIAN_LANGUAGES = {
     nativeName: 'मराठी',
     flag: '🇮🇳',
     dict: {
-      appName: 'सर्किटव्हर्स 3D',
+      appName: 'पिव्हट (PIVOT) 3D',
       tagline: 'ओपन-वर्ल्ड इलेक्ट्रॉनिक्स प्रयोगशाळा',
       schematicView: 'प्रोटियस 2D सर्किट रेखाचित्र',
       virtualWorldView: 'व्हर्च्युअल वर्ल्ड 3D',

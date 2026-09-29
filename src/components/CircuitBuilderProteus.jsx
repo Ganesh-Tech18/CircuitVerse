@@ -8,10 +8,22 @@ import CircuitoComponentPicker from './CircuitoComponentPicker';
 
 // Common presets for variable components
 const COMPONENT_VALUE_PRESETS = {
-  resistor: ['100Ω', '220Ω', '330Ω', '1kΩ', '4.7kΩ', '10kΩ', '47kΩ', '100kΩ', '1MΩ'],
+  resistor: ['100Ω', '220Ω', '330Ω', '600Ω', '1kΩ', '3.3kΩ', '4.7kΩ', '10kΩ', '47kΩ', '100kΩ', '1MΩ', '2MΩ'],
   capacitor: ['100pF', '10nF', '100nF', '1µF', '10µF', '47µF', '100µF', '470µF', '1000µF'],
   potentiometer: ['1kΩ', '5kΩ', '10kΩ', '20kΩ', '50kΩ', '100kΩ'],
-  dc_source: ['3.3V', '5V', '9V', '12V', '24V'],
+  dc_source: ['3.3V', '5V', '9V', '12V', '15V', '24V'],
+  ac_source: ['1Vp-p 1kHz', '6Vp-p 1kHz', '8Vp-p 1kHz', '10Vp-p 50Hz', '12V RMS 50Hz', '120Vrms 60Hz'],
+  ac_mains: ['120Vrms 60Hz', '230Vrms 50Hz', '12Vrms 60Hz', '24Vrms 50Hz'],
+  vref_source: ['2.1V DC', '2.3V DC', '-2.1V DC', '3.3V DC', '5.0V DC'],
+  vcc_rail: ['+5V DC', '+12V DC', '+15V DC', '+24V DC'],
+  function_generator: ['1kHz 1Vp-p', '1kHz 6Vp-p', '1kHz 8Vp-p', '10kHz 2Vp-p'],
+  jfet_n: ['BFW10', '2N5457', '2N3819', 'MPF102'],
+  transistor_bc107: ['BC107BP', 'BC108', 'BC109', '2N2222A Metal'],
+  mosfet_n: ['2N7000', 'BS170', 'IRF540N', 'IRFZ44N'],
+  bridge_rectifier: ['1B4B42 4A', 'DB107 1A', 'KBL406 4A', 'KBPC3510 35A'],
+  zener_diode: ['1N4737A (7.5V)', '1N4733A (5.1V)', '1N4728A (3.3V)', '1N4742A (12V)'],
+  transformer: ['10:1 Step-Down', '5:1 Step-Down', '1:1 Isolation', '1:10 Step-Up'],
+  ammeter: ['0-1mA (µA)', '0-10mA', '0-100mA', '0-10A Range'],
   solar: ['5W 3V', '10W 5.2V', '25W 12V', '50W 18V'],
   led: ['Red 1.8V', 'Green 2.2V', 'Blue 3.2V', 'Yellow 2.0V', 'White 3.3V'],
   battery: ['3.7V Li-Po', '7.4V 2S', '11.1V 3S', '12V Lead-Acid']
@@ -22,16 +34,48 @@ export const COMPONENT_CATALOG = [
   { type: 'resistor', label: 'Resistor', category: 'Passives', pins: [{ id: '1', name: '1', x: 0, y: 24 }, { id: '2', name: '2', x: 100, y: 24 }], val: '10kΩ' },
   { type: 'capacitor', label: 'Capacitor', category: 'Passives', pins: [{ id: 'pos', name: '+', x: 0, y: 24 }, { id: 'neg', name: '-', x: 100, y: 24 }], val: '10µF' },
   { type: 'potentiometer', label: 'Potentiometer', category: 'Passives', pins: [{ id: '1', name: '1', x: 0, y: 24 }, { id: 'w', name: 'W', x: 50, y: 48 }, { id: '2', name: '2', x: 100, y: 24 }], val: '10kΩ' },
+  { 
+    type: 'transformer', 
+    label: 'Step-Down Transformer', 
+    category: 'Passives', 
+    pins: [
+      { id: 'p1', name: 'PRI 1', x: 0, y: 14 },
+      { id: 'p2', name: 'PRI 2', x: 0, y: 34 },
+      { id: 's1', name: 'SEC 1', x: 100, y: 14 },
+      { id: 's2', name: 'SEC 2', x: 100, y: 34 }
+    ], 
+    val: '10:1 Step-Down' 
+  },
   
-  // Semiconductors
-  { type: 'diode', label: 'Diode 1N4007', category: 'Semiconductors', pins: [{ id: 'a', name: 'A', x: 0, y: 24 }, { id: 'k', name: 'K', x: 100, y: 24 }] },
+  // Semiconductors (Diodes, Zener, Bridge Rectifier, BJTs, JFETs, MOSFETs)
+  { type: 'diode', label: 'Diode 1N4007', category: 'Semiconductors', pins: [{ id: 'a', name: 'A', x: 0, y: 24 }, { id: 'k', name: 'K', x: 100, y: 24 }], val: '1N4007 1A' },
+  { type: 'zener_diode', label: 'Zener Diode 1N4737A', category: 'Semiconductors', pins: [{ id: 'a', name: 'A (Anode)', x: 0, y: 24 }, { id: 'k', name: 'K (Cathode)', x: 100, y: 24 }], val: '1N4737A 7.5V' },
+  { 
+    type: 'bridge_rectifier', 
+    label: 'Diode Bridge Rectifier', 
+    category: 'Semiconductors', 
+    pins: [
+      { id: 'ac1', name: '~ AC1', x: 0, y: 14 },
+      { id: 'ac2', name: '~ AC2', x: 0, y: 34 },
+      { id: 'pos', name: '+ DC', x: 100, y: 14 },
+      { id: 'neg', name: '- DC', x: 100, y: 34 }
+    ], 
+    val: '1B4B42 Bridge' 
+  },
   { type: 'led', label: 'LED Green', category: 'Semiconductors', pins: [{ id: 'anode', name: 'A +', x: 0, y: 24 }, { id: 'cathode', name: 'K -', x: 100, y: 24 }], val: '2.2V / 20mA' },
-  { type: 'transistor_npn', label: 'NPN BC547', category: 'Semiconductors', pins: [{ id: 'b', name: 'B', x: 0, y: 24 }, { id: 'c', name: 'C', x: 100, y: 12 }, { id: 'e', name: 'E', x: 100, y: 36 }] },
-  { type: 'transistor_pnp', label: 'PNP BC557', category: 'Semiconductors', pins: [{ id: 'b', name: 'B', x: 0, y: 24 }, { id: 'e', name: 'E', x: 100, y: 12 }, { id: 'c', name: 'C', x: 100, y: 36 }] },
+  { type: 'transistor_npn', label: 'NPN BC547', category: 'Semiconductors', pins: [{ id: 'b', name: 'B', x: 0, y: 24 }, { id: 'c', name: 'C', x: 100, y: 12 }, { id: 'e', name: 'E', x: 100, y: 36 }], val: 'BC547 TO-92' },
+  { type: 'transistor_pnp', label: 'PNP BC557', category: 'Semiconductors', pins: [{ id: 'b', name: 'B', x: 0, y: 24 }, { id: 'e', name: 'E', x: 100, y: 12 }, { id: 'c', name: 'C', x: 100, y: 36 }], val: 'BC557 TO-92' },
+  { type: 'jfet_n', label: 'BFW10 N-Channel JFET', category: 'Semiconductors', pins: [{ id: 'g', name: 'G (Gate)', x: 0, y: 24 }, { id: 'd', name: 'D (Drain)', x: 100, y: 12 }, { id: 's', name: 'S (Source)', x: 100, y: 36 }], val: 'BFW10 N-JFET' },
+  { type: 'transistor_bc107', label: 'BC107BP Metal-Can NPN', category: 'Semiconductors', pins: [{ id: 'b', name: 'B (Base)', x: 0, y: 24 }, { id: 'c', name: 'C (Coll)', x: 100, y: 12 }, { id: 'e', name: 'E (Emit)', x: 100, y: 36 }], val: 'BC107BP TO-18' },
+  { type: 'mosfet_n', label: '2N7000 N-Channel MOSFET', category: 'Semiconductors', pins: [{ id: 'g', name: 'G (Gate)', x: 0, y: 24 }, { id: 'd', name: 'D (Drain)', x: 100, y: 12 }, { id: 's', name: 'S (Source)', x: 100, y: 36 }], val: '2N7000 N-Ch' },
 
   // Power & Sources
   { type: 'battery', label: 'Battery Pack 12V', category: 'Power', pins: [{ id: 'pos', name: 'BAT +', x: 0, y: 24 }, { id: 'neg', name: 'BAT -', x: 100, y: 24 }], val: '12V 2200mAh' },
   { type: 'dc_source', label: 'DC Voltage 5V', category: 'Power', pins: [{ id: 'pos', name: 'VCC +', x: 0, y: 24 }, { id: 'neg', name: 'GND -', x: 100, y: 24 }], val: '5.0V DC' },
+  { type: 'ac_mains', label: 'Mains AC Supply 120V', category: 'Power', pins: [{ id: 'pos', name: 'L (120V)', x: 0, y: 24 }, { id: 'neg', name: 'N (0V)', x: 100, y: 24 }], val: '120Vrms 60Hz' },
+  { type: 'ac_source', label: 'AC Sine Generator (Vin)', category: 'Power', pins: [{ id: 'pos', name: '~ Vin', x: 0, y: 24 }, { id: 'neg', name: 'GND', x: 100, y: 24 }], val: '1kHz 1Vp-p' },
+  { type: 'vref_source', label: 'Vref DC Bias Source', category: 'Power', pins: [{ id: 'pos', name: '+ Ref', x: 0, y: 24 }, { id: 'neg', name: '- Ref', x: 100, y: 24 }], val: '2.1V DC' },
+  { type: 'vcc_rail', label: '+VCC Power Rail', category: 'Power', pins: [{ id: 'vcc', name: '+VCC', x: 50, y: 0 }], val: '+12V DC' },
   { type: 'gnd', label: 'Ground GND', category: 'Power', pins: [{ id: 'gnd', name: 'GND', x: 50, y: 0 }] },
   { type: 'solar', label: 'Solar PV Panel 10W', category: 'Power', pins: [{ id: 'pos', name: 'V+', x: 0, y: 24 }, { id: 'neg', name: 'V-', x: 100, y: 24 }], val: '5.2V / 10W' },
   { type: 'controller', label: 'MPPT Charge Controller', category: 'Power', pins: [
@@ -140,6 +184,15 @@ export const COMPONENT_CATALOG = [
   { type: 'oscilloscope', label: '2-CH Oscilloscope', category: 'Instruments', pins: [
     { id: 'ch1', name: 'CH1 In', x: 0, y: 16 }, { id: 'ch2', name: 'CH2 In', x: 0, y: 32 }, { id: 'gnd', name: 'GND', x: 100, y: 24 }
   ], val: '20MHz Dual CH' },
+  { type: 'function_generator', label: 'XFG1 Function Generator', category: 'Instruments', pins: [
+    { id: 'pos', name: '+ Out', x: 100, y: 14 }, { id: 'com', name: 'COM', x: 100, y: 24 }, { id: 'neg', name: '- Out', x: 100, y: 34 }
+  ], val: '1kHz 1Vp-p Sine' },
+  { type: 'cro_meter', label: 'CRO Oscilloscope Probe', category: 'Instruments', pins: [
+    { id: 'pos', name: 'Vo In', x: 0, y: 24 }, { id: 'neg', name: 'GND', x: 100, y: 24 }
+  ], val: 'Ch A Probe' },
+  { type: 'ammeter', label: 'DC Ammeter Gauge', category: 'Instruments', pins: [
+    { id: 'pos', name: 'A+ In', x: 0, y: 24 }, { id: 'neg', name: 'A- Out', x: 100, y: 24 }
+  ], val: '0-100mA Range' },
 
   // Microcontrollers
   { type: 'esp32', label: 'ESP32 NodeMCU DevKit', category: 'Microcontrollers', pins: [
@@ -514,6 +567,179 @@ export function ComponentGraphic({ type, val, width = 40, height = 24 }) {
           <path d="M 7 18 Q 14 8 21 18 T 35 18" fill="none" stroke="#22c55e" strokeWidth="1.5" />
           <circle cx="44" cy="12" r="3.5" fill="#475569" stroke="#94a3b8" strokeWidth="1" />
           <circle cx="44" cy="24" r="3.5" fill="#475569" stroke="#94a3b8" strokeWidth="1" />
+        </svg>
+      );
+    case 'function_generator':
+      return (
+        <svg width={width} height={height} viewBox="0 0 58 36" className="shrink-0">
+          <rect x="2" y="3" width="54" height="30" rx="3" fill="#1e293b" stroke="#38bdf8" strokeWidth="1.3" />
+          {/* LCD Screen */}
+          <rect x="6" y="6" width="28" height="15" rx="1.5" fill="#032535" stroke="#0284c7" strokeWidth="0.8" />
+          <text x="20" y="16" fontSize="6" fill="#38bdf8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">1.000 kHz</text>
+          {/* Waveform Selector Icons */}
+          <path d="M 7 26 Q 10 22 13 26 T 19 26" fill="none" stroke="#38bdf8" strokeWidth="1" />
+          <path d="M 23 28 L 23 23 L 28 23 L 28 28" fill="none" stroke="#94a3b8" strokeWidth="0.8" />
+          <path d="M 31 28 L 34 23 L 37 28" fill="none" stroke="#94a3b8" strokeWidth="0.8" />
+          {/* Rotary Frequency Dial & BNC Connectors */}
+          <circle cx="46" cy="12" r="5" fill="#334155" stroke="#64748b" strokeWidth="1" />
+          <line x1="46" y1="12" x2="49" y2="10" stroke="#f59e0b" strokeWidth="1.2" />
+          <circle cx="42" cy="26" r="2.5" fill="#0f172a" stroke="#ef4444" strokeWidth="1" />
+          <circle cx="48" cy="26" r="2.5" fill="#0f172a" stroke="#64748b" strokeWidth="1" />
+          <circle cx="53" cy="26" r="2.2" fill="#0f172a" stroke="#38bdf8" strokeWidth="1" />
+          <text x="29" y="34" fontSize="4.5" fill="#cbd5e1" fontFamily="sans-serif" fontWeight="bold" textAnchor="middle">XFG1 DDS</text>
+        </svg>
+      );
+    case 'cro_meter':
+      return (
+        <svg width={width} height={height} viewBox="0 0 56 36" className="shrink-0">
+          <rect x="2" y="3" width="52" height="30" rx="3" fill="#0f172a" stroke="#22c55e" strokeWidth="1.3" />
+          {/* Green CRT Screen with Reticle Grids */}
+          <rect x="6" y="6" width="34" height="24" rx="2" fill="#052e16" stroke="#16a34a" strokeWidth="0.8" />
+          <line x1="6" y1="18" x2="40" y2="18" stroke="#14532d" strokeWidth="0.5" strokeDasharray="1.5 1.5" />
+          <line x1="23" y1="6" x2="23" y2="30" stroke="#14532d" strokeWidth="0.5" strokeDasharray="1.5 1.5" />
+          {/* Glowing Output Sine Wave */}
+          <path d="M 6 18 Q 12 8 18 18 T 30 18 T 40 18" fill="none" stroke="#4ade80" strokeWidth="1.6" />
+          {/* BNC Probes & Channel Selector */}
+          <circle cx="46" cy="12" r="3" fill="#1e293b" stroke="#eab308" strokeWidth="1" />
+          <circle cx="46" cy="22" r="3" fill="#1e293b" stroke="#ef4444" strokeWidth="1" />
+          <text x="46" y="31" fontSize="4" fill="#a7f3d0" fontFamily="monospace" textAnchor="middle">CRO Vo</text>
+        </svg>
+      );
+    case 'jfet_n':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 36" className="shrink-0">
+          <circle cx="27" cy="18" r="14" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.2" />
+          {/* Gate Terminal with Inward Arrow */}
+          <line x1="8" y1="18" x2="22" y2="18" stroke="#38bdf8" strokeWidth="1.5" />
+          <polygon points="18,15 23,18 18,21" fill="#38bdf8" />
+          {/* Channel Bar */}
+          <line x1="23" y1="10" x2="23" y2="26" stroke="#ffffff" strokeWidth="2.2" />
+          {/* Drain Line */}
+          <path d="M 23 12 L 34 12 L 44 8" fill="none" stroke="#cbd5e1" strokeWidth="1.5" />
+          {/* Source Line */}
+          <path d="M 23 24 L 34 24 L 44 28" fill="none" stroke="#cbd5e1" strokeWidth="1.5" />
+          <text x="27" y="34" fontSize="5" fill="#38bdf8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">BFW10</text>
+        </svg>
+      );
+    case 'transistor_bc107':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 36" className="shrink-0">
+          {/* TO-18 Metal Can Package with Emitter Index Tab */}
+          <circle cx="27" cy="18" r="12" fill="#cbd5e1" stroke="#475569" strokeWidth="1.5" />
+          <circle cx="27" cy="18" r="9" fill="#94a3b8" />
+          {/* Index Tab at lower left */}
+          <path d="M 17 25 L 13 28 L 16 30 Z" fill="#64748b" />
+          {/* Lead Pin Protrusions */}
+          <circle cx="22" cy="15" r="1.5" fill="#0f172a" />
+          <circle cx="32" cy="15" r="1.5" fill="#0f172a" />
+          <circle cx="27" cy="23" r="1.5" fill="#0f172a" />
+          <text x="27" y="19" fontSize="4.5" fill="#0f172a" fontFamily="monospace" fontWeight="bold" textAnchor="middle">BC107</text>
+          <text x="27" y="34" fontSize="4.5" fill="#475569" fontFamily="sans-serif" textAnchor="middle">TO-18</text>
+        </svg>
+      );
+    case 'mosfet_n':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 36" className="shrink-0">
+          <circle cx="27" cy="18" r="14" fill="#0f172a" stroke="#818cf8" strokeWidth="1.2" />
+          {/* Gate Terminal with Dielectric Gap */}
+          <line x1="8" y1="18" x2="20" y2="18" stroke="#818cf8" strokeWidth="1.5" />
+          <line x1="20" y1="10" x2="20" y2="26" stroke="#818cf8" strokeWidth="1.8" />
+          {/* 3 Broken Channel Segments */}
+          <line x1="24" y1="11" x2="24" y2="14" stroke="#ffffff" strokeWidth="1.8" />
+          <line x1="24" y1="16.5" x2="24" y2="19.5" stroke="#ffffff" strokeWidth="1.8" />
+          <line x1="24" y1="22" x2="24" y2="25" stroke="#ffffff" strokeWidth="1.8" />
+          {/* Drain Line */}
+          <path d="M 24 12.5 L 34 12.5 L 44 8" fill="none" stroke="#cbd5e1" strokeWidth="1.5" />
+          {/* Source & Substrate Inward Arrow */}
+          <path d="M 24 18 L 30 18 L 30 23.5 L 24 23.5" fill="none" stroke="#cbd5e1" strokeWidth="1.2" />
+          <polygon points="26,16.5 29,18 26,19.5" fill="#818cf8" />
+          <path d="M 30 23.5 L 44 28" fill="none" stroke="#cbd5e1" strokeWidth="1.5" />
+          <text x="27" y="34" fontSize="5" fill="#818cf8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">2N7000</text>
+        </svg>
+      );
+    case 'ac_source':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 32" className="shrink-0">
+          <circle cx="27" cy="16" r="12" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.5" />
+          <path d="M 19 16 Q 23 9 27 16 T 35 16" fill="none" stroke="#38bdf8" strokeWidth="1.8" />
+          <text x="27" y="26" fontSize="5" fill="#e2e8f0" fontFamily="sans-serif" fontWeight="bold" textAnchor="middle">Vin (AC)</text>
+        </svg>
+      );
+    case 'vref_source':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 30" className="shrink-0">
+          <rect x="12" y="6" width="30" height="18" rx="2" fill="#0f172a" stroke="#f59e0b" strokeWidth="1.3" />
+          <line x1="2" y1="15" x2="12" y2="15" stroke="#cbd5e1" strokeWidth="1.5" />
+          <line x1="42" y1="15" x2="52" y2="15" stroke="#cbd5e1" strokeWidth="1.5" />
+          <text x="18" y="18" fontSize="7" fill="#ef4444" fontWeight="bold">+</text>
+          <text x="34" y="18" fontSize="7" fill="#64748b" fontWeight="bold">-</text>
+          <text x="26" y="21" fontSize="4.5" fill="#f59e0b" fontFamily="monospace" textAnchor="middle">Vref</text>
+        </svg>
+      );
+    case 'vcc_rail':
+      return (
+        <svg width={width} height={height} viewBox="0 0 50 30" className="shrink-0">
+          <line x1="25" y1="26" x2="25" y2="10" stroke="#ef4444" strokeWidth="2" />
+          <polygon points="25,6 20,13 30,13" fill="#ef4444" />
+          <line x1="12" y1="6" x2="38" y2="6" stroke="#ef4444" strokeWidth="2" />
+          <text x="25" y="24" fontSize="6.5" fill="#ef4444" fontFamily="monospace" fontWeight="bold" textAnchor="middle">+VCC</text>
+        </svg>
+      );
+    case 'transformer':
+      return (
+        <svg width={width} height={height} viewBox="0 0 60 36" className="shrink-0">
+          {/* Primary 3-loop coil on left */}
+          <path d="M 14 6 C 22 6 22 13 14 13 C 22 13 22 20 14 20 C 22 20 22 27 14 27" fill="none" stroke="#ef4444" strokeWidth="1.8" />
+          {/* Iron core center parallel bars */}
+          <line x1="28" y1="4" x2="28" y2="30" stroke="#94a3b8" strokeWidth="1.5" />
+          <line x1="32" y1="4" x2="32" y2="30" stroke="#94a3b8" strokeWidth="1.5" />
+          {/* Secondary 3-loop coil on right */}
+          <path d="M 46 6 C 38 6 38 13 46 13 C 38 13 38 20 46 20 C 38 20 38 27 46 27" fill="none" stroke="#3b82f6" strokeWidth="1.8" />
+          <text x="30" y="34" fontSize="4.5" fill="#f8fafc" fontFamily="monospace" fontWeight="bold" textAnchor="middle">10:1</text>
+        </svg>
+      );
+    case 'bridge_rectifier':
+      return (
+        <svg width={width} height={height} viewBox="0 0 58 36" className="shrink-0">
+          <rect x="4" y="2" width="50" height="32" rx="3" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.3" />
+          {/* Diamond 4-Diode Bridge Representation */}
+          <polygon points="29,6 46,18 29,30 12,18" fill="#1e293b" stroke="#64748b" strokeWidth="1" />
+          {/* AC input marks ~ */}
+          <text x="14" y="14" fontSize="6.5" fill="#38bdf8" fontWeight="bold">~</text>
+          <text x="14" y="26" fontSize="6.5" fill="#38bdf8" fontWeight="bold">~</text>
+          {/* DC output marks + and - */}
+          <text x="42" y="14" fontSize="7" fill="#ef4444" fontWeight="bold">+</text>
+          <text x="42" y="27" fontSize="8" fill="#3b82f6" fontWeight="bold">-</text>
+          <text x="29" y="20" fontSize="5" fill="#f8fafc" fontFamily="monospace" fontWeight="bold" textAnchor="middle">1B4B42</text>
+        </svg>
+      );
+    case 'zener_diode':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 28" className="shrink-0">
+          <line x1="2" y1="14" x2="18" y2="14" stroke="#cbd5e1" strokeWidth="2" />
+          {/* Diode Triangle */}
+          <polygon points="18,6 34,14 18,22" fill="#0284c7" stroke="#38bdf8" strokeWidth="1" />
+          {/* Zener Bent Wing Cathode Bar */}
+          <path d="M 31 7 L 34 7 L 34 21 L 37 21" fill="none" stroke="#f8fafc" strokeWidth="1.8" />
+          <line x1="34" y1="14" x2="52" y2="14" stroke="#cbd5e1" strokeWidth="2" />
+          <text x="26" y="26" fontSize="4.5" fill="#38bdf8" fontFamily="monospace" fontWeight="bold" textAnchor="middle">1N4737A</text>
+        </svg>
+      );
+    case 'ammeter':
+      return (
+        <svg width={width} height={height} viewBox="0 0 52 34" className="shrink-0">
+          <circle cx="26" cy="17" r="14" fill="#0f172a" stroke="#22c55e" strokeWidth="1.5" />
+          <text x="26" y="20" fontSize="11" fill="#4ade80" fontFamily="sans-serif" fontWeight="bold" textAnchor="middle">A</text>
+          <path d="M 26 21 L 32 10" stroke="#f59e0b" strokeWidth="1.5" />
+          <text x="26" y="28" fontSize="4" fill="#94a3b8" fontFamily="monospace" textAnchor="middle">µA / mA</text>
+        </svg>
+      );
+    case 'ac_mains':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 32" className="shrink-0">
+          <circle cx="27" cy="16" r="12" fill="#0f172a" stroke="#ef4444" strokeWidth="1.5" />
+          <path d="M 19 16 Q 23 8 27 16 T 35 16" fill="none" stroke="#ef4444" strokeWidth="2" />
+          <text x="27" y="26" fontSize="5" fill="#fca5a5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">120Vrms</text>
         </svg>
       );
     default:
@@ -1060,6 +1286,8 @@ export default function CircuitBuilderProteus({
             onSelectComponent={handleAddComponent}
             onExpand={() => setIsCircuitoModalOpen(true)}
             className="flex-1 min-h-0"
+            activeCategory={activeCategory}
+            onSelectCategory={setActiveCategory}
           />
 
           {/* Quick Tips Box */}
@@ -1574,6 +1802,8 @@ export default function CircuitBuilderProteus({
         isModal={true}
         isOpen={isCircuitoModalOpen}
         onClose={() => setIsCircuitoModalOpen(false)}
+        activeCategory={activeCategory}
+        onSelectCategory={setActiveCategory}
         onSelectComponent={(comp) => {
           handleAddComponent(comp);
           setIsCircuitoModalOpen(false);

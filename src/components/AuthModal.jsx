@@ -69,6 +69,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, initialNoti
       createdAt: new Date().toISOString()
     };
 
+    localStorage.setItem('pivot_user', JSON.stringify(userObj));
     localStorage.setItem('circuitverse_user', JSON.stringify(userObj));
     onLoginSuccess(userObj);
     onClose();
@@ -143,6 +144,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, initialNoti
       createdAt: new Date().toISOString()
     };
 
+    localStorage.setItem('pivot_user', JSON.stringify(userObj));
     localStorage.setItem('circuitverse_user', JSON.stringify(userObj));
     onLoginSuccess(userObj);
     onClose();
@@ -173,6 +175,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, initialNoti
       createdAt: new Date().toISOString()
     };
 
+    localStorage.setItem('pivot_user', JSON.stringify(userObj));
     localStorage.setItem('circuitverse_user', JSON.stringify(userObj));
     onLoginSuccess(userObj);
     onClose();
@@ -209,6 +212,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, initialNoti
       createdAt: new Date().toISOString()
     };
 
+    localStorage.setItem('pivot_user', JSON.stringify(newUser));
     localStorage.setItem('circuitverse_user', JSON.stringify(newUser));
     onLoginSuccess(newUser);
     onClose();
@@ -248,7 +252,7 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, initialNoti
               <span className="text-[10px] text-slate-400 font-mono">{smsNotificationToast.time}</span>
             </div>
             <p className="text-xs text-white mt-0.5">
-              Your CircuitVerse verification OTP is <b className="text-emerald-300 font-mono text-sm tracking-wider bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-500/30">{smsNotificationToast.code}</b>
+              Your PIVOT verification OTP is <b className="text-emerald-300 font-mono text-sm tracking-wider bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-500/30">{smsNotificationToast.code}</b>
             </p>
             <div className="mt-2 flex items-center gap-2">
               <button
@@ -283,11 +287,11 @@ export default function AuthModal({ isOpen, onClose, onLoginSuccess, initialNoti
             </div>
             <div>
               <h2 className="text-base font-extrabold text-white tracking-wide">
-                {mode === 'signup' ? 'Create Account' : 'Sign In to CircuitVerse'}
+                {mode === 'signup' ? 'Create Account' : 'Sign In to PIVOT'}
               </h2>
               <p className="text-[11px] text-slate-400">
                 {mode === 'signup' 
-                  ? 'Join CircuitVerse to save and manage circuits' 
+                  ? 'Join PIVOT to save and manage circuits' 
                   : 'Access your private saved circuits & telemetry'}
               </p>
             </div>

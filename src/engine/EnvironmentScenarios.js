@@ -44,12 +44,12 @@ export function buildEnvironmentScenario(sceneType = 'classroom', { isWet = fals
  * 1. HIGH-TECH ELECTRONICS LABORATORY (CLASSROOM)
  */
 /**
- * 1. HIGH-TECH ELECTRONICS LABORATORY (CLASSROOM) - OPEN DIORAMA
- * Zero side walls - 360° unobstructed panoramic viewing
+ * 1. HIGH-TECH ELECTRONICS LABORATORY (CLASSROOM)
+ * Realistic classroom environment with finished acoustic back & side walls, lab windows, and equipment
  */
 function buildClassroomLabScene(group) {
   // Polished Lab Floor with Beveled Border
-  const floorGeo = new THREE.PlaneGeometry(54, 54);
+  const floorGeo = new THREE.PlaneGeometry(36, 26);
   const floorMat = createConcreteMaterial();
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.rotation.x = -Math.PI / 2;
@@ -57,33 +57,109 @@ function buildClassroomLabScene(group) {
   group.add(floor);
 
   // Decorative border inlay
-  const borderMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2, metalness: 0.8 });
-  for (const bx of [-26, 26]) {
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 54), borderMat);
+  const borderMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.25, metalness: 0.6 });
+  for (const bx of [-17.8, 17.8]) {
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 26), borderMat);
     curb.position.set(bx, 0.025, 0);
     group.add(curb);
   }
-  for (const bz of [-26, 26]) {
-    const curb = new THREE.Mesh(new THREE.BoxGeometry(54, 0.05, 0.3), borderMat);
+  for (const bz of [-12.8, 12.8]) {
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(36, 0.05, 0.3), borderMat);
     curb.position.set(0, 0.025, bz);
     group.add(curb);
   }
 
-  // Floating Interactive Engineering Whiteboard (Mounted on 2 sleek chrome posts - NO BACK WALL)
+  // ── Realistic Laboratory Walls ──
+  const wallMat = new THREE.MeshStandardMaterial({ 
+    color: 0x0f172a, 
+    roughness: 0.65,
+    metalness: 0.1
+  });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.4 });
+
+  // 1. Back Wall (behind whiteboard)
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(36, 7.5, 0.3), wallMat);
+  backWall.position.set(0, 3.75, -11.5);
+  backWall.receiveShadow = true;
+  group.add(backWall);
+
+  const backBaseboard = new THREE.Mesh(new THREE.BoxGeometry(36, 0.3, 0.35), trimMat);
+  backBaseboard.position.set(0, 0.15, -11.45);
+  group.add(backBaseboard);
+
+  // 2. Left Side Wall with Large Architectural Laboratory Windows
+  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 7.5, 22), wallMat);
+  leftWall.position.set(-17.85, 3.75, -0.5);
+  leftWall.receiveShadow = true;
+  group.add(leftWall);
+
+  const leftBaseboard = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.3, 22), trimMat);
+  leftBaseboard.position.set(-17.8, 0.15, -0.5);
+  group.add(leftBaseboard);
+
+  // 3 Multi-Pane Laboratory Windows with Outdoor Daylight Sky
+  const windowFrameMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.2, metalness: 0.8 });
+  const windowGlassMat = new THREE.MeshPhysicalMaterial({ 
+    color: 0xbae6fd, 
+    transparent: true, 
+    opacity: 0.55, 
+    roughness: 0.1, 
+    transmission: 0.85 
+  });
+
+  for (const wz of [-7, -1, 5]) {
+    // Outer Frame
+    const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.6, 3.8), windowFrameMat);
+    winFrame.position.set(-17.7, 4.0, wz);
+    group.add(winFrame);
+
+    // Glass Pane
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 3.4, 3.6), windowGlassMat);
+    glass.position.set(-17.7, 4.0, wz);
+    group.add(glass);
+
+    // Window Sill
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 4.0), trimMat);
+    sill.position.set(-17.65, 2.15, wz);
+    group.add(sill);
+  }
+
+  // 3. Right Side Wall with Equipment Racks & Posters
+  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 7.5, 22), wallMat);
+  rightWall.position.set(17.85, 3.75, -0.5);
+  rightWall.receiveShadow = true;
+  group.add(rightWall);
+
+  const rightBaseboard = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.3, 22), trimMat);
+  rightBaseboard.position.set(17.8, 0.15, -0.5);
+  group.add(rightBaseboard);
+
+  // Laboratory Tool & Component Storage Rack on Right Wall
+  const rackMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.3 });
+  const toolRack = new THREE.Mesh(new THREE.BoxGeometry(0.6, 5.0, 7.5), rackMat);
+  toolRack.position.set(17.4, 2.5, -2);
+  toolRack.castShadow = true;
+  group.add(toolRack);
+
+  // Component storage drawer bins
+  const binColors = [0x0284c7, 0x10b981, 0xf59e0b, 0xef4444];
+  for (let r = 0; r < 4; r++) {
+    for (let c = -3; c <= 3; c++) {
+      const bin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.2, 0.35, 0.85),
+        new THREE.MeshStandardMaterial({ color: binColors[(r + c + 4) % 4], roughness: 0.4 })
+      );
+      bin.position.set(17.0, 1.2 + r * 0.9, -2 + c * 1.0);
+      group.add(bin);
+    }
+  }
+
+  // Floating Interactive Engineering Whiteboard (Mounted on Back Wall)
   const wbBoard = new THREE.Mesh(
-    new THREE.BoxGeometry(14, 4.2, 0.06),
+    new THREE.BoxGeometry(14, 4.2, 0.08),
     new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15, metalness: 0.2 })
   );
-  wbBoard.position.set(0, 4.2, -10);
-
-  // Chrome support posts
-  const postMat = createMetalMaterial({ type: 'steel', roughness: 0.2 });
-  for (const px of [-6.2, 6.2]) {
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 6.4, 16), postMat);
-    post.position.set(px, 3.2, -10);
-    post.castShadow = true;
-    group.add(post);
-  }
+  wbBoard.position.set(0, 4.2, -11.3);
 
   // Whiteboard Canvas Texture
   const wbCanvas = document.createElement('canvas');
@@ -98,12 +174,12 @@ function buildClassroomLabScene(group) {
 
   ctx.fillStyle = '#38bdf8';
   ctx.font = 'bold 36px monospace';
-  ctx.fillText('OPEN-WORLD ELECTRONICS LAB // CLASSROOM', 35, 60);
+  ctx.fillText('PIVOT ELECTRONICS LAB // CLASSROOM', 35, 60);
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '22px monospace';
   ctx.fillText('• Cyber-Physical Twin • Solar Insolation • Sensor Transduction', 35, 110);
-  ctx.fillText('• Hands-On Circuit Assembly • Drag-and-Drop Breadboard Prototyping', 35, 145);
+  ctx.fillText('• Hardware-in-the-Loop • Drag-and-Drop Breadboard Prototyping', 35, 145);
 
   // Circuit Diagram on Whiteboard
   ctx.strokeStyle = '#22c55e';
@@ -120,18 +196,18 @@ function buildClassroomLabScene(group) {
   wbBoard.material = new THREE.MeshBasicMaterial({ map: wbTex });
   group.add(wbBoard);
 
-  // Student Secondary Workstations around perimeter (Open air, no side walls!)
+  // Student Secondary Workstations around perimeter
   const deskMat = createWoodMaterial();
   const legMat = createMetalMaterial({ type: 'steel', roughness: 0.35 });
   for (const dx of [-8, 8]) {
     const studentDesk = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.08, 1.4), deskMat);
-    studentDesk.position.set(dx, 0.85, -5.5);
+    studentDesk.position.set(dx, 0.85, -6.5);
     studentDesk.castShadow = true;
     group.add(studentDesk);
 
     for (const [lx, lz] of [[-1.6, -0.5], [1.6, -0.5], [-1.6, 0.5], [1.6, 0.5]]) {
       const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.85, 12), legMat);
-      leg.position.set(dx + lx, 0.425, -5.5 + lz);
+      leg.position.set(dx + lx, 0.425, -6.5 + lz);
       group.add(leg);
     }
 
@@ -140,30 +216,95 @@ function buildClassroomLabScene(group) {
       new THREE.BoxGeometry(0.5, 0.32, 0.35),
       new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
     );
-    oscBody.position.set(dx - 0.9, 1.05, -5.5);
+    oscBody.position.set(dx - 0.9, 1.05, -6.5);
     group.add(oscBody);
 
     const oscScreen = new THREE.Mesh(
       new THREE.PlaneGeometry(0.24, 0.18),
       new THREE.MeshBasicMaterial({ color: 0x064e3b })
     );
-    oscScreen.position.set(dx - 0.9, 1.05, -5.32);
+    oscScreen.position.set(dx - 0.9, 1.05, -6.32);
     group.add(oscScreen);
   }
 }
 
 /**
- * 2. SMART HOME & LIVING ROOM STUDIO - OPEN DIORAMA
- * Zero side walls - contemporary open architectural pavilion
+ * 2. SMART HOME & LIVING ROOM STUDIO
+ * Contemporary smart residence with finished architectural accent walls, floor-to-ceiling windows, and smart dashboard
  */
 function buildSmartHomeScene(group) {
   // Hardwood Parquet Living Room Floor Platform
-  const floorGeo = new THREE.PlaneGeometry(48, 48);
+  const floorGeo = new THREE.PlaneGeometry(32, 24);
   const floorMat = createWoodMaterial();
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   group.add(floor);
+
+  // ── Realistic Living Room Walls ──
+  const homeWallMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6 });
+  const woodSlatMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.4 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3 });
+
+  // 1. Back Wall with Architectural Walnut Slats
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(32, 6.5, 0.3), homeWallMat);
+  backWall.position.set(0, 3.25, -10.5);
+  backWall.receiveShadow = true;
+  group.add(backWall);
+
+  // Modern vertical acoustic slat panelling in center
+  for (let sx = -7; sx <= 7; sx += 0.35) {
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(0.12, 5.8, 0.06), woodSlatMat);
+    slat.position.set(sx, 3.2, -10.32);
+    group.add(slat);
+  }
+
+  // Smart Home Central Touchscreen Dashboard on Back Wall
+  const dashScreen = new THREE.Mesh(
+    new THREE.BoxGeometry(2.4, 1.5, 0.08),
+    new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.2, metalness: 0.5 })
+  );
+  dashScreen.position.set(0, 3.6, -10.22);
+  group.add(dashScreen);
+
+  // 2. Left Side Wall with Floor-to-Ceiling Panoramic Patio Window Doors
+  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 6.5, 20), homeWallMat);
+  leftWall.position.set(-15.85, 3.25, -0.5);
+  leftWall.receiveShadow = true;
+  group.add(leftWall);
+
+  const glassMat = new THREE.MeshPhysicalMaterial({ 
+    color: 0x93c5fd, 
+    transparent: true, 
+    opacity: 0.45, 
+    roughness: 0.08,
+    transmission: 0.9 
+  });
+  const windowFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2, metalness: 0.8 });
+
+  for (const pz of [-5, 2]) {
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.1, 5.2, 5.5), windowFrameMat);
+    frame.position.set(-15.7, 3.0, pz);
+    group.add(frame);
+
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.04, 5.0, 5.3), glassMat);
+    glass.position.set(-15.7, 3.0, pz);
+    group.add(glass);
+  }
+
+  // 3. Right Side Wall with Floating Display Bookshelf
+  const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.3, 6.5, 20), homeWallMat);
+  rightWall.position.set(15.85, 3.25, -0.5);
+  rightWall.receiveShadow = true;
+  group.add(rightWall);
+
+  // Floating oak wall shelves
+  for (const sy of [2.2, 3.4, 4.6]) {
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.08, 6.0), woodSlatMat);
+    shelf.position.set(15.4, sy, -2);
+    shelf.castShadow = true;
+    group.add(shelf);
+  }
 
   // Cozy Contemporary Area Rug in Center
   const rugMat = new THREE.MeshStandardMaterial({
@@ -205,30 +346,6 @@ function buildSmartHomeScene(group) {
   const lampLight = new THREE.PointLight(0xfef08a, 1.8, 8.0, 1.5);
   lampLight.position.set(5.5, 2.6, -3.8);
   group.add(lampLight);
-
-  // Minimalist Low Bookshelf on side (Open, no walls)
-  const shelfMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
-  const shelf = new THREE.Mesh(new THREE.BoxGeometry(3.5, 1.2, 0.6), shelfMat);
-  shelf.position.set(-6.5, 0.6, -4.5);
-  shelf.castShadow = true;
-  group.add(shelf);
-
-  // Rooftop Solar Array floating on slim pergola beams
-  const solarMat = createSolarPanelMaterial();
-  const beamMat = createMetalMaterial({ type: 'aluminum' });
-  for (const bx of [-3.5, 3.5]) {
-    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 5.0, 12), beamMat);
-    beam.position.set(bx, 2.5, -9);
-    beam.castShadow = true;
-    group.add(beam);
-  }
-  for (let i = -1; i <= 1; i++) {
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.06, 1.4), solarMat);
-    panel.position.set(i * 2.6, 4.9, -9);
-    panel.rotation.x = 0.45;
-    panel.castShadow = true;
-    group.add(panel);
-  }
 }
 
 /**

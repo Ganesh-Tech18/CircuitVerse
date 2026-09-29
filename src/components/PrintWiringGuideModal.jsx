@@ -209,7 +209,7 @@ export default function PrintWiringGuideModal({
     if (!localPhoto) return;
     const a = document.createElement('a');
     a.href = localPhoto;
-    a.download = `CircuitVerse_Tabletop_Snapshot_${Date.now()}.jpg`;
+    a.download = `PIVOT_Tabletop_Snapshot_${Date.now()}.jpg`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -355,7 +355,7 @@ export default function PrintWiringGuideModal({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-extrabold text-sm text-white">CircuitVerse Lab Export Center</h2>
+                <h2 className="font-extrabold text-sm text-white">PIVOT Lab Export Center</h2>
                 <span className="text-[10px] font-mono bg-orange-500/20 text-orange-300 px-2 py-0.5 rounded border border-orange-500/30">
                   SIH26207 • PDF Ready
                 </span>
@@ -447,7 +447,7 @@ export default function PrintWiringGuideModal({
               <div className="border-b-2 border-sky-500 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xl font-extrabold tracking-tight text-white print:text-black">CircuitVerse</span>
+                    <span className="text-xl font-extrabold tracking-tight text-white print:text-black">PIVOT</span>
                     <span className="text-[10px] font-mono bg-sky-500/20 text-sky-400 print:text-sky-800 px-2 py-0.5 rounded border border-sky-500/30">
                       SIH26207 • Cyber-Physical Simulation
                     </span>
@@ -801,7 +801,7 @@ export default function PrintWiringGuideModal({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono text-slate-300 print:text-black">
                   <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 print:border-slate-300 print:bg-slate-50">
                     <div className="text-[10px] text-slate-400 print:text-slate-600 font-bold uppercase tracking-wider">Student Candidate:</div>
-                    <div className="font-bold mt-1 text-white print:text-black text-sm">CircuitVerse Lab Engineer</div>
+                    <div className="font-bold mt-1 text-white print:text-black text-sm">PIVOT Lab Engineer</div>
                     <div className="text-[10px] text-slate-500 print:text-slate-700 mt-0.5">Problem ID: SIH26207</div>
                   </div>
                   <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 print:border-slate-300 print:bg-slate-50">
@@ -828,7 +828,7 @@ export default function PrintWiringGuideModal({
               <div className="border-b-2 border-emerald-500 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xl font-extrabold tracking-tight text-white print:text-black">CircuitVerse</span>
+                    <span className="text-xl font-extrabold tracking-tight text-white print:text-black">PIVOT</span>
                     <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-400 print:text-emerald-800 px-2 py-0.5 rounded border border-emerald-500/30">
                       SIH26207 • 3D Cyber-Physical Lab
                     </span>
@@ -1059,7 +1059,7 @@ export default function PrintWiringGuideModal({
           {/* ══════════════════════════════════════════════════════════════════════════ */}
           <div className="print-avoid-break pt-4 border-t-2 border-slate-800 print:border-slate-400 flex justify-between items-end text-xs font-mono text-slate-400 print:text-black">
             <div>
-              <div>Student Team: <b>CircuitVerse (SIH 2026 Problem ID: SIH26207)</b></div>
+              <div>Student Team: <b>PIVOT (SIH 2026 Problem ID: SIH26207)</b></div>
               <div>Verification: <b className="text-emerald-400 print:text-black">✓ Validated Cyber-Physical Simulation & Hardware Pinouts</b></div>
             </div>
             <div className="text-right">

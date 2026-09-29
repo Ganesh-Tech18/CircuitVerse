@@ -3,7 +3,8 @@ import * as THREE from 'three';
 /**
  * Detailed3DComponents.js
  * Generates photorealistic, dimensionally accurate 3D electronic components
- * with realistic materials, silkscreen markings, IC chips, terminals, and hardware.
+ * for PIVOT with realistic materials, top-surface silkscreen names & types,
+ * and downward metallic connector pins visibly plugging into breadboard tie-points.
  */
 
 // Procedural canvas texture generator for IC markings, dials, and silkscreen labels
@@ -16,6 +17,100 @@ function createSilkscreenCanvas(width, height, drawFn) {
   const tex = new THREE.CanvasTexture(canvas);
   tex.minFilter = THREE.LinearFilter;
   return tex;
+}
+
+/**
+ * Creates high-contrast, photorealistic top silkscreen nameplate for components
+ * mentioning Component Name and Type / Spec prominently on top face
+ */
+function createTopNamePlate(title, subTitle, width = 0.28, length = 0.16, options = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  const bg = options.bgColor || '#090e1a';
+  const border = options.borderColor || '#38bdf8';
+  const titleColor = options.titleColor || '#ffffff';
+  const subColor = options.subColor || '#38bdf8';
+
+  // Rounded rectangle background
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  if (ctx.roundRect) {
+    ctx.roundRect(4, 4, 504, 248, 16);
+  } else {
+    ctx.rect(4, 4, 504, 248);
+  }
+  ctx.fill();
+
+  // High-contrast silkscreen border
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+
+  // Inner decorative accent frame
+  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(14, 14, 484, 228);
+
+  // Pin 1 Index Dot
+  ctx.fillStyle = '#fbbf24';
+  ctx.beginPath();
+  ctx.arc(28, 28, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Component Name (Large Bold Silkscreen)
+  ctx.fillStyle = titleColor;
+  ctx.font = '900 36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  
+  const displayTitle = (title || 'COMPONENT').toUpperCase();
+  ctx.fillText(displayTitle, 256, 95);
+
+  // Component Type / Spec (Subtitle font)
+  ctx.fillStyle = subColor;
+  ctx.font = 'bold 24px monospace';
+  const displaySub = (subTitle || 'ELECTRONICS MODULE').toUpperCase();
+  ctx.fillText(displaySub, 256, 165);
+
+  // Bottom micro pinout / serial marking
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.font = '16px monospace';
+  ctx.fillText('PIVOT HARDWARE · RoHS COMPLIANT', 256, 215);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.minFilter = THREE.LinearFilter;
+
+  const plateMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, length),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })
+  );
+  plateMesh.rotation.x = -Math.PI / 2;
+  return plateMesh;
+}
+
+/**
+ * Adds visible downward connector pins extending below the component body
+ * directly into the breadboard tie-points
+ */
+function addDownwardPins(group, pinPositions, pinLength = 0.045, pinRadius = 0.0035) {
+  const pinMat = new THREE.MeshStandardMaterial({
+    color: 0xd4d4d8,
+    metalness: 0.95,
+    roughness: 0.15
+  });
+  pinPositions.forEach(([px, pz]) => {
+    const leg = new THREE.Mesh(
+      new THREE.CylinderGeometry(pinRadius, pinRadius, pinLength, 10),
+      pinMat
+    );
+    // Position leg so it extends downwards from the underside of the component into the breadboard holes
+    leg.position.set(px, -pinLength / 2 + 0.015, pz);
+    leg.castShadow = true;
+    group.add(leg);
+  });
 }
 
 /**
@@ -79,11 +174,9 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
 
       // Female Pin Header Rows (Black Plastic Strips)
       const headerMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
-      // Top header (Digital 0-13, AREF, GND)
       const topHdr = new THREE.Mesh(new THREE.BoxGeometry(0.50, 0.085, 0.028), headerMat);
       topHdr.position.set(0.05, 0.055, -0.235);
       root.add(topHdr);
-      // Bottom headers (Power, Analog In A0-A5)
       const botHdr1 = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.085, 0.028), headerMat);
       botHdr1.position.set(-0.10, 0.055, 0.235);
       root.add(botHdr1);
@@ -91,7 +184,26 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
       botHdr2.position.set(0.14, 0.055, 0.235);
       root.add(botHdr2);
 
-      // 16MHz Crystal Oscillator (Silver Oval Can)
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'ARDUINO UNO R3',
+        'ATMEGA328P · 16MHZ',
+        0.32,
+        0.14,
+        { borderColor: '#00ffff', bgColor: '#042f2e' }
+      );
+      namePlate.position.set(0.04, 0.038, -0.05);
+      root.add(namePlate);
+
+      // Downward connector header pins for breadboard/shield mounting
+      const unoPins = [];
+      for (let x = -0.18; x <= 0.28; x += 0.04) {
+        unoPins.push([x, -0.235]);
+        unoPins.push([x, 0.235]);
+      }
+      addDownwardPins(root, unoPins, 0.04, 0.0035);
+
+      // 16MHz Crystal Oscillator
       const crystal = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 12), metalMat);
       crystal.rotation.z = Math.PI / 2;
       crystal.position.set(-0.10, 0.03, -0.05);
@@ -105,7 +217,7 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
       rstBtn.position.set(-0.27, 0.055, -0.04);
       root.add(rstBtn);
 
-      // On-board Power LED (Green) & D13 LED (Amber)
+      // On-board Power LED (Green)
       const onLed = new THREE.Mesh(
         new THREE.BoxGeometry(0.015, 0.015, 0.015),
         new THREE.MeshBasicMaterial({ color: isRunning ? 0x22c55e : 0x14532d })
@@ -148,6 +260,25 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
         hdr.position.set(0, 0.05, hz);
         root.add(hdr);
       }
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'ESP32 NODEMCU',
+        'WIFI + BLE · 240MHZ',
+        0.18,
+        0.16,
+        { borderColor: '#10b981', bgColor: '#022c22' }
+      );
+      namePlate.position.set(0.08, 0.046, 0);
+      root.add(namePlate);
+
+      // Downward Breadboard Pins (Dual Row of 15 Pins)
+      const espPins = [];
+      for (let x = -0.22; x <= 0.22; x += 0.032) {
+        espPins.push([x, -0.12]);
+        espPins.push([x, 0.12]);
+      }
+      addDownwardPins(root, espPins, 0.05, 0.0035);
       break;
     }
 
@@ -177,13 +308,21 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
         root.add(grill);
       }
 
-      // 4-Pin Angled Header
-      const pinMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9, roughness: 0.2 });
-      for (let p = 0; p < 4; p++) {
-        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.04, 8), pinMat);
-        pin.position.set(-0.06 + p * 0.04, -0.015, 0);
-        root.add(pin);
-      }
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'HC-SR04 ULTRASONIC',
+        'SONAR RANGE: 2-400CM',
+        0.36,
+        0.08,
+        { borderColor: '#38bdf8', bgColor: '#082f49' }
+      );
+      namePlate.rotation.x = 0; // vertical facing front
+      namePlate.position.set(0, 0.18, -0.01);
+      root.add(namePlate);
+
+      // 4-Pin Downward Metal Header Pins for Breadboard
+      const pinPositions = [-0.06, -0.02, 0.02, 0.06].map(x => [x, 0]);
+      addDownwardPins(root, pinPositions, 0.05, 0.0035);
       break;
     }
 
@@ -206,18 +345,24 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
         root.add(slot);
       }
 
-      // Pins extending down
-      const pinMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9, roughness: 0.2 });
-      for (let i = -0.04; i <= 0.04; i += 0.04) {
-        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.05, 8), pinMat);
-        pin.position.set(i, -0.015, 0);
-        root.add(pin);
-      }
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'DHT11 SENSOR',
+        'TEMP & HUMIDITY 5V',
+        0.15,
+        0.07,
+        { borderColor: '#38bdf8', bgColor: '#075985' }
+      );
+      namePlate.position.set(0, 0.242, 0);
+      root.add(namePlate);
+
+      // 3 Downward Metal Breadboard Pins
+      addDownwardPins(root, [[-0.04, 0], [0, 0], [0.04, 0]], 0.05, 0.0035);
       break;
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 5. SG90 MICRO SERVO MOTOR (Interactive Rotation!)
+    // 5. SG90 MICRO SERVO MOTOR
     // ══════════════════════════════════════════════════════════════════════════
     case 'servo_motor': {
       // Translucent Blue Polycarbonate Body
@@ -238,7 +383,7 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
       gearCyl.position.set(0.04, 0.24, 0);
       root.add(gearCyl);
 
-      // White Output Spline Horn (Rotates dynamically!)
+      // White Output Spline Horn
       const hornGroup = new THREE.Group();
       hornGroup.position.set(0.04, 0.27, 0);
       hornGroup.name = 'servo_horn';
@@ -248,98 +393,124 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
       hornGroup.add(hub);
 
       const arm1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.016, 0.03), hornMat);
-      arm1.position.set(0.05, 0, 0);
+      arm1.position.x = 0.05;
       hornGroup.add(arm1);
-
-      // Center brass screw
-      const screwMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9 });
-      const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.025, 12), screwMat);
-      screw.position.y = 0.005;
-      hornGroup.add(screw);
-
       root.add(hornGroup);
 
-      // 3-wire ribbon cable (Brown, Red, Orange)
-      const cableMat = new THREE.MeshStandardMaterial({ color: 0xf97316 });
-      const cable = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.015, 0.08), cableMat);
-      cable.position.set(-0.12, 0.06, 0);
-      root.add(cable);
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'SG90 MICRO SERVO',
+        '5V PWM ACTUATOR 0-180°',
+        0.18,
+        0.09,
+        { borderColor: '#f97316', bgColor: '#431407' }
+      );
+      namePlate.position.set(-0.02, 0.222, 0);
+      root.add(namePlate);
+
+      // Downward 3-Pin Header for Breadboard
+      addDownwardPins(root, [[-0.08, -0.03], [-0.08, 0], [-0.08, 0.03]], 0.045, 0.0035);
       break;
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 6. DC GEAR MOTOR (Yellow TT Motor & Wheel)
+    // 6. DC TT GEAR MOTOR & WHEEL
     // ══════════════════════════════════════════════════════════════════════════
     case 'dc_motor': {
-      // Yellow Gearbox Casing
-      const yellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 });
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.16), yellowMat);
-      box.position.set(-0.06, 0.10, 0);
-      box.castShadow = true;
-      root.add(box);
+      // Classic Yellow Polycarbonate Gearbox
+      const gearboxMat = new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0xfacc15, roughness: 0.4 });
+      const gearbox = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.18), gearboxMat);
+      gearbox.position.set(0, 0.07, 0);
+      gearbox.castShadow = true;
+      root.add(gearbox);
 
-      // Cylindrical DC Motor Canister (Brushed Silver Metal)
-      const metalMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.85, roughness: 0.2 });
-      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.18, 16), metalMat);
-      can.rotation.z = Math.PI / 2;
-      can.position.set(-0.20, 0.10, 0);
-      root.add(can);
+      // Silver DC Motor Canister
+      const motorCan = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.045, 0.16, 16),
+        new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.85, roughness: 0.2 })
+      );
+      motorCan.rotation.z = Math.PI / 2;
+      motorCan.position.set(-0.16, 0.07, 0);
+      root.add(motorCan);
 
-      // Spinning Wheel & Knobby Rubber Tire
+      // Rubber Tire & Hub
       const wheelGroup = new THREE.Group();
-      wheelGroup.position.set(0.12, 0.10, 0);
+      wheelGroup.position.set(0.12, 0.07, 0);
       wheelGroup.name = 'motor_wheel';
 
-      const rimMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 });
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.04, 24), rimMat);
-      rim.rotation.z = Math.PI / 2;
+      const rim = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.09, 0.04, 24),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 })
+      );
+      rim.rotation.x = Math.PI / 2;
       wheelGroup.add(rim);
 
-      const tireMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.9 });
-      const tire = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.035, 12, 32), tireMat);
-      tire.rotation.y = Math.PI / 2;
+      const tire = new THREE.Mesh(
+        new THREE.TorusGeometry(0.09, 0.03, 16, 32),
+        new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 })
+      );
       wheelGroup.add(tire);
-
       root.add(wheelGroup);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'TT GEAR MOTOR',
+        '6V DC 200RPM DRIVE',
+        0.18,
+        0.14,
+        { borderColor: '#eab308', bgColor: '#422006' }
+      );
+      namePlate.position.set(0, 0.142, 0);
+      root.add(namePlate);
+
+      // Downward Terminal Pins for breadboard
+      addDownwardPins(root, [[-0.20, -0.04], [-0.20, 0.04]], 0.05, 0.0035);
       break;
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 7. 5V RELAY MODULE (Songle Style Sealed Blue Box)
+    // 7. 5V RELAY MODULE (Songle Blue Cube)
     // ══════════════════════════════════════════════════════════════════════════
     case 'relay_module': {
-      // Blue Relay Cube Box
-      const relayMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.3 });
-      const cube = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.16, 0.16), relayMat);
-      cube.position.set(0, 0.09, 0);
+      // Blue Subminiature Relay Cube
+      const relayCubeMat = new THREE.MeshStandardMaterial({
+        color: isDamaged ? 0x18181b : 0x0284c7,
+        roughness: 0.35
+      });
+      const cube = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.15, 0.15), relayCubeMat);
+      cube.position.set(0, 0.085, 0);
       cube.castShadow = true;
       root.add(cube);
 
-      // Green 3-position screw terminal block
-      const termMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.4 });
-      const term = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.08), termMat);
-      term.position.set(0, 0.07, 0.12);
+      // Base Black Breakout PCB
+      const pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.26, 0.015, 0.26),
+        new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.4 })
+      );
+      pcb.position.y = 0.0075;
+      root.add(pcb);
+
+      // Green Screw Terminal Block (NO/COM/NC)
+      const term = new THREE.Mesh(
+        new THREE.BoxGeometry(0.09, 0.10, 0.18),
+        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5 })
+      );
+      term.position.set(0.08, 0.055, 0);
       root.add(term);
 
-      // 3 Brass Screw Tops
-      const screwMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.8 });
-      for (const sx of [-0.05, 0, 0.05]) {
-        const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.02, 12), screwMat);
-        sc.position.set(sx, 0.13, 0.12);
-        root.add(sc);
-      }
-
-      // Red SMD Power LED & Green Status LED
-      const ledPower = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.01, 0.015), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-      ledPower.position.set(-0.06, 0.02, -0.10);
-      root.add(ledPower);
-
-      const ledStatus = new THREE.Mesh(
-        new THREE.BoxGeometry(0.015, 0.01, 0.015),
-        new THREE.MeshBasicMaterial({ color: isRunning ? 0x22c55e : 0x15803d })
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        '5V RELAY MODULE',
+        'SONGLE 10A 250VAC',
+        0.17,
+        0.13,
+        { borderColor: '#0284c7', bgColor: '#082f49' }
       );
-      ledStatus.position.set(0.06, 0.02, -0.10);
-      root.add(ledStatus);
+      namePlate.position.set(0, 0.162, 0);
+      root.add(namePlate);
+
+      // Downward Pins for Breadboard
+      addDownwardPins(root, [[-0.08, -0.06], [-0.08, 0], [-0.08, 0.06]], 0.045, 0.0035);
       break;
     }
 
@@ -360,64 +531,547 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
       hole.position.set(0, 0.091, 0);
       root.add(hole);
 
-      // White "+" polarity label disc
-      const labelMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.7 });
-      const label = new THREE.Mesh(new THREE.CircleGeometry(0.05, 16), labelMat);
-      label.rotation.x = -Math.PI / 2;
-      label.position.set(0, 0.092, 0);
-      root.add(label);
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'PIEZO BUZZER',
+        'ACTIVE 5V 2.3KHZ',
+        0.12,
+        0.06,
+        { borderColor: '#ef4444', bgColor: '#450a0a' }
+      );
+      namePlate.position.set(0, 0.092, 0.03);
+      root.add(namePlate);
+
+      // 2 Downward Metal Breadboard Pins (+ and -)
+      addDownwardPins(root, [[-0.035, 0], [0.035, 0]], 0.05, 0.0035);
       break;
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 9. 2S 7.4V LI-ION BATTERY PACK (Dual 18650 Cells)
+    // 9. POTENTIOMETER (Rotary Dial with Breadboard Pins)
     // ══════════════════════════════════════════════════════════════════════════
-    case 'battery_7v4': {
-      // Dual 18650 Cylinders in Blue PVC Shrink
-      const pvcMat = new THREE.MeshPhysicalMaterial({
-        color: isDamaged ? 0x18181b : 0x0284c7,
-        roughness: 0.3,
-        clearcoat: 0.4
+    case 'potentiometer': {
+      // Blue Square/Round Metal Casing
+      const casingMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3, metalness: 0.4 });
+      const casing = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.18), casingMat);
+      casing.position.set(0, 0.06, 0);
+      casing.castShadow = true;
+      root.add(casing);
+
+      // Aluminum Threaded Bushing
+      const bushMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9, roughness: 0.2 });
+      const bush = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.05, 16), bushMat);
+      bush.position.set(0, 0.14, 0);
+      root.add(bush);
+
+      // Knurled Rotary Dial Knob with Indicator Arrow
+      const knob = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.06, 0.04, 20),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+      );
+      knob.position.set(0, 0.18, 0);
+      root.add(knob);
+
+      const pointer = new THREE.Mesh(
+        new THREE.BoxGeometry(0.015, 0.01, 0.045),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      pointer.position.set(0, 0.201, 0.03);
+      root.add(pointer);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'POTENTIOMETER',
+        '10KΩ LINEAR DIAL',
+        0.18,
+        0.08,
+        { borderColor: '#38bdf8', bgColor: '#0c4a6e' }
+      );
+      namePlate.position.set(0, 0.122, -0.06);
+      root.add(namePlate);
+
+      // 3 Downward Metal Breadboard Connector Pins
+      addDownwardPins(root, [[-0.05, 0.07], [0, 0.07], [0.05, 0.07]], 0.05, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 10. ELECTROLYTIC CAPACITOR
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'capacitor': {
+      // Aluminum Canister Cylinder
+      const canMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35 });
+      const canister = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.14, 20), canMat);
+      canister.position.set(0, 0.07, 0);
+      canister.castShadow = true;
+      root.add(canister);
+
+      // Silver scored pressure vent on top
+      const vent = new THREE.Mesh(
+        new THREE.CircleGeometry(0.052, 16),
+        new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9, roughness: 0.15 })
+      );
+      vent.rotation.x = -Math.PI / 2;
+      vent.position.set(0, 0.141, 0);
+      root.add(vent);
+
+      // White Negative Stripe Band
+      const stripe = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.035, 0.13),
+        new THREE.MeshBasicMaterial({ color: 0xf8fafc })
+      );
+      stripe.position.set(0.056, 0.07, 0);
+      stripe.rotation.y = Math.PI / 2;
+      root.add(stripe);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'CAPACITOR',
+        '100µF 25V RADIAL',
+        0.14,
+        0.06,
+        { borderColor: '#94a3b8', bgColor: '#18181b' }
+      );
+      namePlate.position.set(0, 0.142, 0);
+      root.add(namePlate);
+
+      // 2 Downward Axial Wire Leads into Breadboard
+      addDownwardPins(root, [[-0.03, 0], [0.03, 0]], 0.055, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 11. DIODE (1N4007)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'diode': {
+      // DO-41 Black Molded Body
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.4 });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.09, 16), bodyMat);
+      body.rotation.z = Math.PI / 2;
+      body.position.set(0, 0.035, 0);
+      body.castShadow = true;
+      root.add(body);
+
+      // Silver Cathode Band Stripe
+      const band = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.023, 0.023, 0.016, 16),
+        new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.85, roughness: 0.2 })
+      );
+      band.rotation.z = Math.PI / 2;
+      band.position.set(0.025, 0.035, 0);
+      root.add(band);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'DIODE 1N4007',
+        '1000V 1A RECTIFIER',
+        0.16,
+        0.06,
+        { borderColor: '#a1a1aa', bgColor: '#09090b' }
+      );
+      namePlate.position.set(0, 0.06, 0);
+      root.add(namePlate);
+
+      // 2 Downward Axial Leads bent into Breadboard
+      addDownwardPins(root, [[-0.06, 0], [0.06, 0]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 11B. ZENER DIODE (1N4737A 7.5V - DO-35 Glass Package)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'zener_diode': {
+      // DO-35 Glass Encapsulated Body (Transparent Orange/Amber Glass)
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: isDamaged ? 0x18181b : 0xf97316,
+        transmission: 0.6,
+        opacity: 0.85,
+        transparent: true,
+        roughness: 0.1,
+        clearcoat: 0.8
+      });
+      const glassBody = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.07, 16), glassMat);
+      glassBody.rotation.z = Math.PI / 2;
+      glassBody.position.set(0, 0.035, 0);
+      glassBody.castShadow = true;
+      root.add(glassBody);
+
+      // Inner Silicon Die & Whisker
+      const dieMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.3 });
+      const die = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.012, 0.012), dieMat);
+      die.position.set(-0.005, 0.035, 0);
+      root.add(die);
+
+      // Black Cathode Band Ring
+      const band = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.019, 0.019, 0.012, 16),
+        new THREE.MeshStandardMaterial({ color: 0x09090b, roughness: 0.4 })
+      );
+      band.rotation.z = Math.PI / 2;
+      band.position.set(0.02, 0.035, 0);
+      root.add(band);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'ZENER 1N4737A',
+        comp.val || '7.5V 1W REGULATOR',
+        0.16,
+        0.06,
+        { borderColor: '#38bdf8', bgColor: '#082f49', subColor: '#7dd3fc' }
+      );
+      namePlate.position.set(0, 0.062, 0);
+      root.add(namePlate);
+
+      // 2 Downward Axial Leads
+      addDownwardPins(root, [[-0.05, 0], [0.05, 0]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 11C. FULL-WAVE DIODE BRIDGE RECTIFIER (1B4B42 / DB107 DIP Package)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'bridge_rectifier': {
+      // Molded Flame-Retardant Epoxy Package (Black with Beveled Index Edge)
+      const packMat = new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0x0f172a, roughness: 0.35 });
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 0.18), packMat);
+      pack.position.set(0, 0.03, 0);
+      pack.castShadow = true;
+      root.add(pack);
+
+      // Beveled corner notch identifying Pin 1 (+)
+      const notch = new THREE.Mesh(
+        new THREE.BoxGeometry(0.03, 0.065, 0.03),
+        new THREE.MeshBasicMaterial({ color: 0x0284c7 })
+      );
+      notch.position.set(0.10, 0.03, -0.08);
+      root.add(notch);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'BRIDGE 1B4B42',
+        comp.val || 'FULL WAVE 4A 600V',
+        0.20,
+        0.08,
+        { borderColor: '#38bdf8', bgColor: '#090e1a', subColor: '#38bdf8' }
+      );
+      namePlate.position.set(0, 0.062, 0);
+      root.add(namePlate);
+
+      // 4 Downward Connector Pins (~, ~, +, -) visibly plugging into breadboard
+      addDownwardPins(root, [[-0.07, -0.05], [-0.07, 0.05], [0.07, -0.05], [0.07, 0.05]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 12. TRANSISTOR (BC547 NPN / BC557 PNP - TO-92 Package)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'transistor_npn':
+    case 'transistor_pnp': {
+      const isNpn = comp.type === 'transistor_npn';
+      // TO-92 Semi-Cylindrical Black Package
+      const packMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.45 });
+      const pack = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.08, 16, 1, false, 0, Math.PI), packMat);
+      pack.position.set(0, 0.04, 0);
+      root.add(pack);
+
+      const flat = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.08, 0.01), packMat);
+      flat.position.set(0, 0.04, 0);
+      root.add(flat);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        isNpn ? 'NPN BC547' : 'PNP BC557',
+        'BJT AMPLIFIER / SWITCH',
+        0.14,
+        0.06,
+        { borderColor: '#10b981', bgColor: '#064e3b' }
+      );
+      namePlate.position.set(0, 0.082, 0);
+      root.add(namePlate);
+
+      // 3 Downward Metal Connector Pins (Collector, Base, Emitter)
+      addDownwardPins(root, [[-0.03, 0], [0, 0], [0.03, 0]], 0.05, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 12B. BFW10 N-CHANNEL JFET (TO-92 Package)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'jfet_n': {
+      // TO-92 Semi-Cylindrical Black Epoxy Package
+      const packMat = new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0x090e1a, roughness: 0.45 });
+      const pack = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.08, 16, 1, false, 0, Math.PI), packMat);
+      pack.position.set(0, 0.04, 0);
+      root.add(pack);
+
+      const flat = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.08, 0.01), packMat);
+      flat.position.set(0, 0.04, 0);
+      root.add(flat);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'BFW10 N-JFET',
+        '30V 30MA AMPLIFIER',
+        0.16,
+        0.065,
+        { borderColor: '#38bdf8', bgColor: '#082f49', subColor: '#7dd3fc' }
+      );
+      namePlate.position.set(0, 0.082, 0);
+      root.add(namePlate);
+
+      // 3 Downward Metal Connector Pins (Drain, Gate, Source)
+      addDownwardPins(root, [[-0.03, 0], [0, 0], [0.03, 0]], 0.05, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 12C. BC107BP METAL-CAN NPN TRANSISTOR (TO-18 Metal Package)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'transistor_bc107': {
+      // TO-18 Polished Nickel/Chrome Cylindrical Metal Can
+      const metalCanMat = new THREE.MeshStandardMaterial({
+        color: isDamaged ? 0x27272a : 0xd4d4d8,
+        metalness: 0.95,
+        roughness: 0.18
+      });
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.055, 24), metalCanMat);
+      can.position.set(0, 0.045, 0);
+      can.castShadow = true;
+      root.add(can);
+
+      // Base Flange Rim
+      const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.01, 24), metalCanMat);
+      flange.position.set(0, 0.018, 0);
+      root.add(flange);
+
+      // Emitter Index Protrusion Tab on Rim
+      const tab = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.008, 0.012), metalCanMat);
+      tab.position.set(-0.048, 0.018, 0.02);
+      root.add(tab);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'BC107BP NPN',
+        'TO-18 METAL CAN',
+        0.16,
+        0.065,
+        { borderColor: '#cbd5e1', bgColor: '#18181b', titleColor: '#f8fafc', subColor: '#38bdf8' }
+      );
+      namePlate.position.set(0, 0.075, 0);
+      root.add(namePlate);
+
+      // 3 Downward Golden/Nickel Leads into Breadboard
+      addDownwardPins(root, [[-0.03, 0], [0, 0.02], [0.03, 0]], 0.05, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 12D. 2N7000 N-CHANNEL MOSFET (TO-92 Package)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'mosfet_n': {
+      // TO-92 Semi-Cylindrical Package
+      const packMat = new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0x111827, roughness: 0.45 });
+      const pack = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.08, 16, 1, false, 0, Math.PI), packMat);
+      pack.position.set(0, 0.04, 0);
+      root.add(pack);
+
+      const flat = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.08, 0.01), packMat);
+      flat.position.set(0, 0.04, 0);
+      root.add(flat);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        '2N7000 MOSFET',
+        'N-CH 60V 200MA',
+        0.16,
+        0.065,
+        { borderColor: '#818cf8', bgColor: '#1e1b4b', subColor: '#a5b4fc' }
+      );
+      namePlate.position.set(0, 0.082, 0);
+      root.add(namePlate);
+
+      // 3 Downward Metal Connector Pins (Drain, Gate, Source)
+      addDownwardPins(root, [[-0.03, 0], [0, 0], [0.03, 0]], 0.05, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 13. LDR LIGHT SENSOR MODULE
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'ldr_module': {
+      // Breakout PCB
+      const pcbMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 });
+      const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.02, 0.16), pcbMat);
+      pcb.position.y = 0.01;
+      root.add(pcb);
+
+      // CdS Photoresistor Face Disc
+      const cdsMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.6 });
+      const cds = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 16), cdsMat);
+      cds.position.set(-0.06, 0.025, 0);
+      root.add(cds);
+
+      // Trimmer potentiometer
+      const pot = new THREE.Mesh(
+        new THREE.BoxGeometry(0.05, 0.04, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e })
+      );
+      pot.position.set(0.04, 0.03, 0);
+      root.add(pot);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'LDR LIGHT SENSOR',
+        'PHOTORESISTOR ANALOG',
+        0.22,
+        0.09,
+        { borderColor: '#f59e0b', bgColor: '#451a03' }
+      );
+      namePlate.position.set(0, 0.03, 0);
+      root.add(namePlate);
+
+      // 3 Downward Breadboard Header Pins
+      addDownwardPins(root, [[0.10, -0.04], [0.10, 0], [0.10, 0.04]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 14. MQ-2 GAS & SMOKE SENSOR
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'mq2_sensor': {
+      // Blue Octagonal PCB
+      const pcbMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 });
+      const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.02, 0.22), pcbMat);
+      pcb.position.y = 0.01;
+      root.add(pcb);
+
+      // Stainless Steel Mesh Cylinder Dome
+      const meshMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9, roughness: 0.2 });
+      const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.08, 20), meshMat);
+      dome.position.set(-0.03, 0.05, 0);
+      dome.castShadow = true;
+      root.add(dome);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'MQ-2 GAS / SMOKE',
+        'AIR QUALITY ANALOG',
+        0.22,
+        0.08,
+        { borderColor: '#f97316', bgColor: '#431407' }
+      );
+      namePlate.position.set(0, 0.025, 0.07);
+      root.add(namePlate);
+
+      // 4 Downward Breadboard Header Pins
+      addDownwardPins(root, [[0.10, -0.06], [0.10, -0.02], [0.10, 0.02], [0.10, 0.06]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 15. LED (With Top Nameplate & Downward Breadboard Pins)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'led': {
+      const ledColorHex = comp.val?.includes('Red') ? 0xef4444 :
+                          comp.val?.includes('Blue') ? 0x3b82f6 :
+                          comp.val?.includes('Yellow') ? 0xeab308 : 0x22c55e;
+
+      // Base Rim with Cathode Flat Spot
+      const baseRim = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.042, 0.045, 0.02, 20),
+        new THREE.MeshPhysicalMaterial({
+          color: isDamaged ? 0x18181b : ledColorHex,
+          transmission: 0.65,
+          opacity: 0.9,
+          transparent: true,
+          roughness: 0.15
+        })
+      );
+      baseRim.position.y = 0.01;
+      root.add(baseRim);
+
+      // Epoxy Dome Capsule
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.04, 20, 20, 0, Math.PI * 2, 0, Math.PI / 2),
+        new THREE.MeshPhysicalMaterial({
+          color: isDamaged ? 0x18181b : ledColorHex,
+          transmission: 0.75,
+          opacity: 0.95,
+          transparent: true,
+          roughness: 0.1
+        })
+      );
+      dome.position.y = 0.06;
+      root.add(dome);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'LED 5MM',
+        '2.2V / 20MA INDICATOR',
+        0.14,
+        0.055,
+        { borderColor: '#22c55e', bgColor: '#052e16' }
+      );
+      namePlate.position.set(0, 0.105, 0);
+      root.add(namePlate);
+
+      // Downward Metal Wire Leads plugging into Breadboard (Anode & Cathode)
+      addDownwardPins(root, [[-0.025, 0], [0.025, 0]], 0.05, 0.0035);
+
+      // Dynamic Photometric Light Emission
+      if (isRunning && !isDamaged) {
+        const glow = new THREE.PointLight(ledColorHex, 1.8, 1.5, 2.0);
+        glow.position.set(0, 0.08, 0);
+        root.add(glow);
+      }
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 16. RESISTOR (With Top Nameplate & Downward Breadboard Pins)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'resistor': {
+      // Ceramic Body
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: isDamaged ? 0x1c1917 : 0xe2d9c8,
+        roughness: 0.5
+      });
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.10, 16), bodyMat);
+      body.rotation.z = Math.PI / 2;
+      body.position.set(0, 0.035, 0);
+      body.castShadow = true;
+      root.add(body);
+
+      // 4 Color Bands (Brown, Black, Orange, Gold for 10kΩ)
+      const bandColors = [0x78350f, 0x000000, 0xf97316, 0xf59e0b];
+      bandColors.forEach((bColor, idx) => {
+        const band = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.019, 0.019, 0.012, 16),
+          new THREE.MeshStandardMaterial({ color: bColor, roughness: 0.3 })
+        );
+        band.rotation.z = Math.PI / 2;
+        band.position.set(-0.038 + idx * 0.024, 0.035, 0);
+        root.add(band);
       });
 
-      for (const bz of [-0.045, 0.045]) {
-        const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 20), pvcMat);
-        cell.rotation.z = Math.PI / 2;
-        cell.position.set(0, 0.045, bz);
-        cell.castShadow = true;
-        root.add(cell);
-
-        // Black insulating ring caps on ends
-        const capMat = new THREE.MeshStandardMaterial({ color: 0x09090b });
-        for (const bx of [-0.121, 0.121]) {
-          const cap = new THREE.Mesh(new THREE.CircleGeometry(0.039, 16), capMat);
-          cap.rotation.y = bx > 0 ? Math.PI / 2 : -Math.PI / 2;
-          cap.position.set(bx, 0.045, bz);
-          root.add(cap);
-        }
-      }
-
-      // Silicone Wire Leads extending out with JST-XH connector
-      const redWire = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.008, 0.008, 0.12, 8),
-        new THREE.MeshStandardMaterial({ color: 0xef4444 })
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        '10KΩ RESISTOR',
+        '1/4W 5% METAL FILM',
+        0.15,
+        0.055,
+        { borderColor: '#38bdf8', bgColor: '#082f49' }
       );
-      redWire.position.set(-0.16, 0.045, -0.04);
-      redWire.rotation.z = Math.PI / 3;
-      root.add(redWire);
+      namePlate.position.set(0, 0.058, 0);
+      root.add(namePlate);
 
-      const blkWire = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.008, 0.008, 0.12, 8),
-        new THREE.MeshStandardMaterial({ color: 0x09090b })
-      );
-      blkWire.position.set(-0.16, 0.045, 0.04);
-      blkWire.rotation.z = Math.PI / 3;
-      root.add(blkWire);
+      // Axial Copper Leads bent 90° into breadboard
+      addDownwardPins(root, [[-0.085, 0], [0.085, 0]], 0.045, 0.0035);
       break;
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 10. DIGITAL MULTIMETER (With Live Display Readout!)
+    // 17. DIGITAL MULTIMETER
     // ══════════════════════════════════════════════════════════════════════════
     case 'multimeter': {
       // Rugged Yellow Rubber Holster
@@ -457,12 +1111,23 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
       lcd.position.set(0, 0.118, -0.10);
       root.add(lcd);
 
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'DIGITAL MULTIMETER',
+        'DC 20V RANGE · AUTO',
+        0.24,
+        0.07,
+        { borderColor: '#facc15', bgColor: '#111827' }
+      );
+      namePlate.position.set(0, 0.118, -0.01);
+      root.add(namePlate);
+
       // Rotary Knob
       const knob = new THREE.Mesh(
         new THREE.CylinderGeometry(0.045, 0.045, 0.025, 20),
         new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.3 })
       );
-      knob.position.set(0, 0.125, 0.06);
+      knob.position.set(0, 0.125, 0.07);
       root.add(knob);
 
       // Red & Black Banana Probe Jacks
@@ -478,103 +1143,410 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 11. LED (With Realistic Internal Cup & Glowing Point Light!)
+    // 17B. XFG1 FUNCTION GENERATOR (DDS Signal Generator)
     // ══════════════════════════════════════════════════════════════════════════
-    case 'led': {
-      const ledColorHex = comp.val?.includes('Red') ? 0xef4444 :
-                          comp.val?.includes('Blue') ? 0x3b82f6 :
-                          comp.val?.includes('Yellow') ? 0xeab308 : 0x22c55e;
-
-      // Base Rim with Cathode Flat Spot
-      const baseRim = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.042, 0.045, 0.02, 20),
-        new THREE.MeshPhysicalMaterial({
-          color: isDamaged ? 0x18181b : ledColorHex,
-          transmission: 0.65,
-          opacity: 0.9,
-          transparent: true,
-          roughness: 0.15
-        })
-      );
-      baseRim.position.y = 0.01;
-      root.add(baseRim);
-
-      // 5mm Optical Diffusion Dome
-      const dome = new THREE.Mesh(
-        new THREE.SphereGeometry(0.04, 20, 20, 0, Math.PI * 2, 0, Math.PI / 2),
-        new THREE.MeshPhysicalMaterial({
-          color: isDamaged ? 0x18181b : ledColorHex,
-          emissive: isDamaged ? 0x7f1d1d : (isRunning ? ledColorHex : 0x000000),
-          emissiveIntensity: isDamaged ? 0.3 : (isRunning ? 3.0 : 0.0),
-          transmission: 0.85,
-          transparent: true,
-          opacity: 0.95,
-          roughness: 0.1
-        })
-      );
-      dome.position.y = 0.02;
-      root.add(dome);
-
-      // Anode & Cathode Metal Wire Legs
-      const legMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9, roughness: 0.2 });
-      for (const lx of [-0.018, 0.018]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.06, 8), legMat);
-        leg.position.set(lx, -0.02, 0);
-        root.add(leg);
-      }
-
-      // Point Light to illuminate table when active
-      if (isRunning && !isDamaged) {
-        const light = new THREE.PointLight(ledColorHex, 2.0, 1.8);
-        light.position.set(0, 0.08, 0);
-        root.add(light);
-      }
-      break;
-    }
-
-    // ══════════════════════════════════════════════════════════════════════════
-    // 12. THROUGH-HOLE RESISTOR (Authentic 4-Band Color Bands)
-    // ══════════════════════════════════════════════════════════════════════════
-    case 'resistor': {
-      // Ceramic Dog-bone Beige Body
-      const bodyMat = new THREE.MeshStandardMaterial({
-        color: isDamaged ? 0x18181b : 0xfde68a,
-        roughness: 0.5
+    case 'function_generator': {
+      // Rugged Slate Instrument Chassis
+      const caseMat = new THREE.MeshStandardMaterial({
+        color: isDamaged ? 0x18181b : 0x1e293b,
+        roughness: 0.35
       });
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.11, 16), bodyMat);
-      body.rotation.z = Math.PI / 2;
-      body.position.y = 0.035;
-      root.add(body);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.28), caseMat);
+      box.position.set(0, 0.06, 0);
+      box.castShadow = true;
+      root.add(box);
 
-      // Color Bands (Brown, Black, Orange, Gold for 10kΩ)
-      const bandColors = [0x78350f, 0x000000, 0xf97316, 0xf59e0b];
-      bandColors.forEach((bColor, idx) => {
-        const band = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.019, 0.019, 0.012, 16),
-          new THREE.MeshStandardMaterial({ color: bColor, roughness: 0.3 })
+      // Backlit DDS LCD Display Screen
+      const lcdCanvas = document.createElement('canvas');
+      lcdCanvas.width = 256;
+      lcdCanvas.height = 128;
+      const lcdCtx = lcdCanvas.getContext('2d');
+      lcdCtx.fillStyle = '#032535';
+      lcdCtx.fillRect(0, 0, 256, 128);
+      lcdCtx.fillStyle = '#38bdf8';
+      lcdCtx.font = 'bold 36px monospace';
+      lcdCtx.textAlign = 'center';
+      lcdCtx.fillText('1.000 kHz', 128, 55);
+      lcdCtx.font = 'bold 22px monospace';
+      lcdCtx.fillStyle = '#facc15';
+      lcdCtx.fillText('SINE · 1.00 Vp-p', 128, 95);
+      const lcdTex = new THREE.CanvasTexture(lcdCanvas);
+      const lcd = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.18, 0.09),
+        new THREE.MeshBasicMaterial({ map: lcdTex })
+      );
+      lcd.rotation.x = -Math.PI / 2;
+      lcd.position.set(-0.06, 0.122, -0.04);
+      root.add(lcd);
+
+      // Rotary Frequency Dial
+      const knob = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.035, 0.035, 0.02, 20),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3 })
+      );
+      knob.position.set(0.11, 0.125, -0.04);
+      root.add(knob);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'XFG1 FUNCTION GEN',
+        '1µHZ - 20MHZ DDS SINE',
+        0.34,
+        0.08,
+        { borderColor: '#38bdf8', bgColor: '#082f49' }
+      );
+      namePlate.position.set(0, 0.122, 0.04);
+      root.add(namePlate);
+
+      // Front 3 BNC Coaxial Connectors (+ Out, COM, - Out)
+      for (const [bx, color] of [[-0.08, 0xef4444], [0, 0x09090b], [0.08, 0x38bdf8]]) {
+        const bnc = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.015, 0.015, 0.025, 16),
+          new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9, roughness: 0.15 })
         );
-        band.rotation.z = Math.PI / 2;
-        band.position.set(-0.038 + idx * 0.024, 0.035, 0);
-        root.add(band);
-      });
-
-      // Axial Copper Leads bent 90° into breadboard
-      const leadMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9, roughness: 0.2 });
-      for (const lx of [-0.07, 0.07]) {
-        const hLead = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.03, 8), leadMat);
-        hLead.rotation.z = Math.PI / 2;
-        hLead.position.set(lx > 0 ? 0.07 : -0.07, 0.035, 0);
-        root.add(hLead);
-
-        const vLead = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.04, 8), leadMat);
-        vLead.position.set(lx > 0 ? 0.085 : -0.085, 0.015, 0);
-        root.add(vLead);
+        bnc.position.set(bx, 0.08, 0.135);
+        root.add(bnc);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.004, 8, 16), new THREE.MeshBasicMaterial({ color }));
+        ring.position.set(bx, 0.08, 0.145);
+        root.add(ring);
       }
+
+      // Downward Connector Pins into Breadboard
+      addDownwardPins(root, [[-0.08, 0.10], [0, 0.10], [0.08, 0.10]], 0.045, 0.0035);
       break;
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 13. SOLAR PV PANEL (10W Aluminum Framed Monocrystalline)
+    // 17C. CRO / DUAL TRACE OSCILLOSCOPE (Cathode Ray Tube & Vo Probe)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'cro_meter':
+    case 'oscilloscope': {
+      // Oscilloscope Main Bench Chassis
+      const scopeMat = new THREE.MeshStandardMaterial({
+        color: isDamaged ? 0x18181b : 0x0f172a,
+        roughness: 0.35
+      });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.13, 0.32), scopeMat);
+      box.position.set(0, 0.065, 0);
+      box.castShadow = true;
+      root.add(box);
+
+      // High-Contrast CRT Green Phosphor Screen with Graticule Grid
+      const crtCanvas = document.createElement('canvas');
+      crtCanvas.width = 256;
+      crtCanvas.height = 160;
+      const crtCtx = crtCanvas.getContext('2d');
+      crtCtx.fillStyle = '#052e16';
+      crtCtx.fillRect(0, 0, 256, 160);
+      // Reticle Grid
+      crtCtx.strokeStyle = '#14532d';
+      crtCtx.lineWidth = 1;
+      for (let x = 0; x <= 256; x += 32) {
+        crtCtx.beginPath(); crtCtx.moveTo(x, 0); crtCtx.lineTo(x, 160); crtCtx.stroke();
+      }
+      for (let y = 0; y <= 160; y += 32) {
+        crtCtx.beginPath(); crtCtx.moveTo(0, y); crtCtx.lineTo(256, y); crtCtx.stroke();
+      }
+      // Glowing Signal Trace Wave
+      crtCtx.strokeStyle = isRunning ? '#22c55e' : '#15803d';
+      crtCtx.lineWidth = 2.5;
+      crtCtx.beginPath();
+      for (let x = 0; x < 256; x++) {
+        const y = 80 + Math.sin((x / 256) * Math.PI * 4) * 45;
+        if (x === 0) crtCtx.moveTo(x, y); else crtCtx.lineTo(x, y);
+      }
+      crtCtx.stroke();
+
+      const crtTex = new THREE.CanvasTexture(crtCanvas);
+      const crtScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.20, 0.13),
+        new THREE.MeshBasicMaterial({ map: crtTex })
+      );
+      crtScreen.rotation.x = -Math.PI / 2;
+      crtScreen.position.set(-0.06, 0.132, -0.05);
+      root.add(crtScreen);
+
+      // Volts/Div and Time/Div Dual Knobs
+      for (const [kx, kz] of [[0.10, -0.08], [0.10, -0.01]]) {
+        const knob = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.026, 0.026, 0.02, 16),
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3 })
+        );
+        knob.position.set(kx, 0.135, kz);
+        root.add(knob);
+      }
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        comp.type === 'cro_meter' ? 'CRO OSCILLOSCOPE' : '2-CH OSCILLOSCOPE',
+        '20MHZ DUAL-TRACE VO',
+        0.34,
+        0.08,
+        { borderColor: '#22c55e', bgColor: '#052e16', subColor: '#86efac' }
+      );
+      namePlate.position.set(0, 0.132, 0.06);
+      root.add(namePlate);
+
+      // Dual Input BNC Coaxial Ports (CH A / Vo and GND)
+      for (const [bx, color] of [[-0.06, 0xef4444], [0.06, 0x09090b]]) {
+        const bnc = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.016, 0.016, 0.025, 16),
+          new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.9, roughness: 0.15 })
+        );
+        bnc.position.set(bx, 0.08, 0.155);
+        root.add(bnc);
+      }
+
+      // Downward Metal Connector Pins into Breadboard
+      addDownwardPins(root, [[-0.06, 0.12], [0.06, 0.12]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 17D. AC SINE SIGNAL GENERATOR (Vin AC Source)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'ac_source': {
+      // Oceanic Blue Lab Source Module
+      const srcMat = new THREE.MeshStandardMaterial({
+        color: isDamaged ? 0x18181b : 0x0284c7,
+        roughness: 0.35
+      });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.20), srcMat);
+      box.position.set(0, 0.045, 0);
+      box.castShadow = true;
+      root.add(box);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'VIN AC SINE GEN',
+        comp.val || '1kHz 1Vp-p SOURCE',
+        0.22,
+        0.08,
+        { borderColor: '#38bdf8', bgColor: '#0c4a6e', subColor: '#7dd3fc' }
+      );
+      namePlate.position.set(0, 0.092, 0);
+      root.add(namePlate);
+
+      // Downward Terminal Pins for breadboard
+      addDownwardPins(root, [[-0.05, 0], [0.05, 0]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 17E. VREF DC BIAS REFERENCE VOLTAGE SOURCE
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'vref_source': {
+      // Amber/Gold Reference Cell Module
+      const refMat = new THREE.MeshStandardMaterial({
+        color: isDamaged ? 0x18181b : 0xd97706,
+        roughness: 0.4
+      });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.07, 0.16), refMat);
+      box.position.set(0, 0.035, 0);
+      box.castShadow = true;
+      root.add(box);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'VREF DC BIAS',
+        comp.val || '2.1V / 2.3V REF',
+        0.18,
+        0.07,
+        { borderColor: '#f59e0b', bgColor: '#451a03', subColor: '#fde68a' }
+      );
+      namePlate.position.set(0, 0.072, 0);
+      root.add(namePlate);
+
+      // Downward Terminal Pins for breadboard
+      addDownwardPins(root, [[-0.04, 0], [0.04, 0]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 17F. +VCC POWER RAIL TERMINAL
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'vcc_rail': {
+      // Red Polycarbonate Power Rail Bus
+      const railMat = new THREE.MeshStandardMaterial({
+        color: isDamaged ? 0x18181b : 0xb91c1c,
+        roughness: 0.3
+      });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.065, 0.14), railMat);
+      box.position.set(0, 0.0325, 0);
+      box.castShadow = true;
+      root.add(box);
+
+      // Golden Power Terminal Post
+      const termPost = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.02, 0.02, 0.025, 16),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9, roughness: 0.2 })
+      );
+      termPost.position.set(0, 0.065, 0);
+      root.add(termPost);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        '+VCC POWER RAIL',
+        comp.val || '+12V / +24V DC BUS',
+        0.16,
+        0.06,
+        { borderColor: '#ef4444', bgColor: '#450a0a', subColor: '#fca5a5' }
+      );
+      namePlate.position.set(0, 0.068, 0);
+      root.add(namePlate);
+
+      // Downward Breadboard Pin
+      addDownwardPins(root, [[0, 0]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 17G. STEP-DOWN POWER TRANSFORMER (10:1 Laminated Core)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'transformer': {
+      // Laminated E-I Silicon Steel Outer Core
+      const coreMat = new THREE.MeshStandardMaterial({
+        color: isDamaged ? 0x18181b : 0x334155,
+        metalness: 0.85,
+        roughness: 0.3
+      });
+      const core = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.22), coreMat);
+      core.position.set(0, 0.09, 0);
+      core.castShadow = true;
+      root.add(core);
+
+      // Central Copper Enameled Wire Winding Coil (Bobbin)
+      const coilMat = new THREE.MeshStandardMaterial({
+        color: isDamaged ? 0x27272a : 0xd97706,
+        metalness: 0.75,
+        roughness: 0.2
+      });
+      const bobbin = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.16, 0.26), coilMat);
+      bobbin.position.set(0, 0.09, 0);
+      bobbin.castShadow = true;
+      root.add(bobbin);
+
+      // Yellow Mylar Insulation Tape Band
+      const mylar = new THREE.Mesh(
+        new THREE.BoxGeometry(0.205, 0.08, 0.265),
+        new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 })
+      );
+      mylar.position.set(0, 0.09, 0);
+      root.add(mylar);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'TRANSFORMER 10:1',
+        comp.val || 'STEP-DOWN 120V:12V',
+        0.24,
+        0.08,
+        { borderColor: '#f59e0b', bgColor: '#451a03', subColor: '#fde68a' }
+      );
+      namePlate.position.set(0, 0.182, 0);
+      root.add(namePlate);
+
+      // 4 Downward Breadboard Pins (PRI 1, PRI 2 on left, SEC 1, SEC 2 on right)
+      addDownwardPins(root, [[-0.10, -0.06], [-0.10, 0.06], [0.10, -0.06], [0.10, 0.06]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 17H. DC AMMETER / CURRENT METER (XMM In-Line Current Gauge)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'ammeter': {
+      // Rugged Industrial Enclosure with Emerald Bezel
+      const caseMat = new THREE.MeshStandardMaterial({
+        color: isDamaged ? 0x18181b : 0x0f172a,
+        roughness: 0.35
+      });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.10, 0.22), caseMat);
+      box.position.set(0, 0.05, 0);
+      box.castShadow = true;
+      root.add(box);
+
+      // Digital Micro-Amps LCD Screen
+      const lcdCanvas = document.createElement('canvas');
+      lcdCanvas.width = 256;
+      lcdCanvas.height = 128;
+      const lcdCtx = lcdCanvas.getContext('2d');
+      lcdCtx.fillStyle = '#052e16';
+      lcdCtx.fillRect(0, 0, 256, 128);
+      lcdCtx.fillStyle = isRunning ? '#4ade80' : '#15803d';
+      lcdCtx.font = 'bold 44px monospace';
+      lcdCtx.textAlign = 'center';
+      const dispAmps = isRunning ? (comp.val?.includes('µA') ? comp.val : '854.28 µA') : '0.00 µA';
+      lcdCtx.fillText(dispAmps, 128, 62);
+      lcdCtx.font = 'bold 20px monospace';
+      lcdCtx.fillStyle = '#facc15';
+      lcdCtx.fillText('DC AMMETER · XMM', 128, 102);
+
+      const lcdTex = new THREE.CanvasTexture(lcdCanvas);
+      const lcd = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.18, 0.09),
+        new THREE.MeshBasicMaterial({ map: lcdTex })
+      );
+      lcd.rotation.x = -Math.PI / 2;
+      lcd.position.set(0, 0.102, -0.03);
+      root.add(lcd);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'DC AMMETER',
+        'CURRENT SENSOR XMM',
+        0.24,
+        0.065,
+        { borderColor: '#22c55e', bgColor: '#052e16', subColor: '#86efac' }
+      );
+      namePlate.position.set(0, 0.102, 0.045);
+      root.add(namePlate);
+
+      // Red (+) and Black (-) Banana Jacks
+      for (const [jx, color] of [[-0.06, 0xef4444], [0.06, 0x09090b]]) {
+        const jack = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.015, 0.015, 0.025, 16),
+          new THREE.MeshStandardMaterial({ color })
+        );
+        jack.position.set(jx, 0.07, 0.105);
+        root.add(jack);
+      }
+
+      // 2 Downward Terminal Pins for Breadboard
+      addDownwardPins(root, [[-0.06, 0], [0.06, 0]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 17I. AC MAINS POWER SUPPLY (120Vrms 60Hz)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'ac_mains': {
+      // Industrial High-Voltage AC Power Supply Module
+      const mainsMat = new THREE.MeshStandardMaterial({
+        color: isDamaged ? 0x18181b : 0x7f1d1d,
+        roughness: 0.35
+      });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.09, 0.20), mainsMat);
+      box.position.set(0, 0.045, 0);
+      box.castShadow = true;
+      root.add(box);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        '120VRMS AC MAINS',
+        comp.val || '60HZ LINE SUPPLY',
+        0.22,
+        0.08,
+        { borderColor: '#ef4444', bgColor: '#450a0a', subColor: '#fca5a5' }
+      );
+      namePlate.position.set(0, 0.092, 0);
+      root.add(namePlate);
+
+      // Downward Terminal Pins for breadboard
+      addDownwardPins(root, [[-0.05, 0], [0.05, 0]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 18. SOLAR PV PANEL (10W Aluminum Framed Monocrystalline)
     // ══════════════════════════════════════════════════════════════════════════
     case 'solar': {
       // Extruded Aluminum Outer Frame
@@ -604,7 +1576,6 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
           for (let y = 6; y < 384; y += 60) {
             pvCtx.fillStyle = '#061d36';
             pvCtx.fillRect(x, y, 44, 56);
-            // Silver busbars
             pvCtx.fillStyle = '#e2e8f0';
             pvCtx.fillRect(x + 14, y, 2, 56);
             pvCtx.fillRect(x + 28, y, 2, 56);
@@ -620,27 +1591,122 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
       cells.position.set(0, 0.245, 0);
       root.add(cells);
 
-      // Angled Back Kickstand
-      const standMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7 });
-      const stand = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.38, 0.02), standMat);
-      stand.position.set(0, 0.15, -0.22);
-      stand.rotation.x = -0.55;
-      root.add(stand);
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'SOLAR PV PANEL',
+        '10W MONOCRYSTALLINE 5.2V',
+        0.50,
+        0.10,
+        { borderColor: '#0284c7', bgColor: '#02182b' }
+      );
+      namePlate.rotation.x = 0.45;
+      namePlate.position.set(0, 0.35, -0.15);
+      root.add(namePlate);
       break;
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // DEFAULT GENERIC IC / MODULE
+    // 19. MPPT CHARGE CONTROLLER
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'controller': {
+      const caseMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 });
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.28), caseMat);
+      box.position.set(0, 0.06, 0);
+      box.castShadow = true;
+      root.add(box);
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        'MPPT CONTROLLER',
+        'SOLAR CHARGE REGULATOR 5V 2A',
+        0.30,
+        0.18,
+        { borderColor: '#22c55e', bgColor: '#052e16' }
+      );
+      namePlate.position.set(0, 0.122, 0);
+      root.add(namePlate);
+
+      // Terminal Screw Blocks
+      for (const [tx, color] of [[-0.10, 0xef4444], [-0.03, 0x22c55e], [0.04, 0xef4444], [0.11, 0x22c55e]]) {
+        const blk = new THREE.Mesh(
+          new THREE.BoxGeometry(0.04, 0.05, 0.04),
+          new THREE.MeshStandardMaterial({ color })
+        );
+        blk.position.set(tx, 0.08, 0.12);
+        root.add(blk);
+      }
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 20. BATTERY PACK & 2S LI-ION
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'battery':
+    case 'battery_7v4': {
+      const pvcMat = new THREE.MeshPhysicalMaterial({
+        color: isDamaged ? 0x18181b : 0x0284c7,
+        roughness: 0.3,
+        clearcoat: 0.4
+      });
+
+      for (const bz of [-0.045, 0.045]) {
+        const cell = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 20), pvcMat);
+        cell.rotation.z = Math.PI / 2;
+        cell.position.set(0, 0.045, bz);
+        cell.castShadow = true;
+        root.add(cell);
+      }
+
+      // Top Silkscreen Label Decal
+      const namePlate = createTopNamePlate(
+        comp.label || 'LI-ION BATTERY',
+        comp.val || '7.4V 2500MAH 2S PACK',
+        0.20,
+        0.08,
+        { borderColor: '#38bdf8', bgColor: '#082f49' }
+      );
+      namePlate.position.set(0, 0.09, 0);
+      root.add(namePlate);
+
+      // Downward Terminal Pins for breadboard
+      addDownwardPins(root, [[-0.08, 0], [0.08, 0]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 21. DEFAULT DYNAMIC IC / MODULE / BREAKOUT BOARD
     // ══════════════════════════════════════════════════════════════════════════
     default: {
+      // Dark Epoxy Molded DIP IC Body
       const modMat = new THREE.MeshStandardMaterial({
         color: isDamaged ? 0x18181b : 0x0f172a,
         roughness: 0.35
       });
-      const mod = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.18), modMat);
-      mod.position.y = 0.025;
+      const mod = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.045, 0.16), modMat);
+      mod.position.y = 0.0225;
       mod.castShadow = true;
       root.add(mod);
+
+      // Top Silkscreen Label Decal displaying dynamic Component Name & Type!
+      const labelText = comp.label || comp.type || 'ELECTRONIC MODULE';
+      const subText = comp.val || comp.category || 'PIVOT 5V COMPONENT';
+      const namePlate = createTopNamePlate(
+        labelText,
+        subText,
+        0.26,
+        0.14,
+        { borderColor: '#38bdf8', bgColor: '#090e1a' }
+      );
+      namePlate.position.set(0, 0.046, 0);
+      root.add(namePlate);
+
+      // Dual-Row of 4 Downward Metal Connector Pins visibly plugging into Breadboard!
+      const dipPins = [];
+      for (let x = -0.09; x <= 0.09; x += 0.06) {
+        dipPins.push([x, -0.07]);
+        dipPins.push([x, 0.07]);
+      }
+      addDownwardPins(root, dipPins, 0.045, 0.0035);
       break;
     }
   }

@@ -1,5 +1,5 @@
 /**
- * CircuitVerse Cyber-Physical Environment Simulation Engine
+ * PIVOT Cyber-Physical Environment Simulation Engine
  * Decoupled from 3D rendering. Computes real-world physical and
  * environmental telemetry, and feeds mathematically accurate models into
  * the electronics circuit simulation and virtual microcontroller.

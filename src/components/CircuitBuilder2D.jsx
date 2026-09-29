@@ -97,7 +97,7 @@ export default function CircuitBuilder2D({
           <div className="flex justify-between items-center text-slate-500 font-mono text-xs border-b border-slate-200 pb-1.5 font-bold">
             <span className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              CIRCUITVERSE VIRTUAL BREADBOARD v2.4
+              PIVOT VIRTUAL BREADBOARD v2.4
             </span>
             <span>+ POWER RAIL (+) | (-) GND RAIL -</span>
           </div>

@@ -5,22 +5,43 @@ import { ComponentGraphic, COMPONENT_CATALOG } from './CircuitBuilderProteus';
 // Component Category Definitions with authentic pill colors
 const CIRCUITO_CATEGORIES = [
   { id: 'All', label: 'All', color: 'bg-slate-100 text-slate-800 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700' },
+  { id: 'Passives', label: 'Passives', color: 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700' },
+  { id: 'Semiconductors', label: 'Semicon', color: 'bg-indigo-50 text-indigo-700 border-indigo-300 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-700' },
+  { id: 'Sensors', label: 'Sensors', color: 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700' },
+  { id: 'Actuators', label: 'Actuators', color: 'bg-purple-50 text-purple-700 border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-700' },
+  { id: 'Power', label: 'Power', color: 'bg-orange-50 text-orange-700 border-orange-300 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-700' },
+  { id: 'Instruments', label: 'Instruments', color: 'bg-cyan-50 text-cyan-700 border-cyan-300 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-700' },
   { id: 'Controllers', label: 'Controllers', color: 'bg-sky-50 text-sky-700 border-sky-300 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-700' },
-  { id: 'Inputs', label: 'Inputs', color: 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-700' },
-  { id: 'Outputs', label: 'Outputs', color: 'bg-purple-50 text-purple-700 border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-700' },
-  { id: 'Connectivity/IoT', label: 'Connectivity/IoT', color: 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700' },
-  { id: 'Power Supplies', label: 'Power Supplies', color: 'bg-orange-50 text-orange-700 border-orange-300 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-700' },
   { id: 'Robotics', label: 'Robotics', color: 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-700' },
+  { id: 'Prototyping', label: 'Breadboard', color: 'bg-teal-50 text-teal-700 border-teal-300 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-700' },
 ];
 
+export function normalizeCategory(cat) {
+  if (!cat) return 'All';
+  const c = cat.toLowerCase();
+  if (c === 'all') return 'All';
+  if (c.includes('passive')) return 'Passives';
+  if (c.includes('semicon')) return 'Semiconductors';
+  if (c.includes('sensor') || c.includes('input')) return 'Sensors';
+  if (c.includes('actuator') || c.includes('output')) return 'Actuators';
+  if (c.includes('power')) return 'Power';
+  if (c.includes('instrument')) return 'Instruments';
+  if (c.includes('control') || c.includes('micro') || c.includes('iot')) return 'Controllers';
+  if (c.includes('robot')) return 'Robotics';
+  if (c.includes('proto') || c.includes('breadboard')) return 'Prototyping';
+  return cat;
+}
+
 // Helper to map our component types to standard categories
-function getCircuitoCategory(comp) {
-  if (['arduino_uno', 'esp32'].includes(comp.type)) return 'Controllers';
-  if (['ldr_module', 'mq2_sensor', 'ultrasonic', 'dht11', 'potentiometer', 'multimeter'].includes(comp.type)) return 'Inputs';
-  if (['led', 'servo_motor', 'dc_motor', 'relay_module', 'buzzer'].includes(comp.type)) return 'Outputs';
-  if (['esp32'].includes(comp.type)) return 'Connectivity/IoT';
-  if (['battery', 'dc_source', 'gnd', 'solar', 'controller', 'battery_7v4'].includes(comp.type)) return 'Power Supplies';
-  if (['l298n_driver', 'ir_line_tracker', 'robot_drive', 'battery_7v4'].includes(comp.type) || comp.category === 'Robotics') return 'Robotics';
+export function getCircuitoCategory(comp) {
+  if (['arduino_uno', 'esp32'].includes(comp.type) || comp.category === 'Microcontrollers' || comp.category === 'Controllers') return 'Controllers';
+  if (['multimeter', 'oscilloscope', 'function_generator', 'cro_meter', 'ammeter'].includes(comp.type) || comp.category === 'Instruments') return 'Instruments';
+  if (['diode', 'zener_diode', 'bridge_rectifier', 'transistor_npn', 'transistor_pnp', 'jfet_n', 'transistor_bc107', 'mosfet_n'].includes(comp.type) || comp.category === 'Semiconductors') return 'Semiconductors';
+  if (['ldr_module', 'mq2_sensor', 'ultrasonic', 'dht11'].includes(comp.type) || comp.category === 'Sensors') return 'Sensors';
+  if (['led', 'servo_motor', 'dc_motor', 'relay_module', 'buzzer'].includes(comp.type) || comp.category === 'Actuators') return 'Actuators';
+  if (['battery', 'dc_source', 'gnd', 'solar', 'controller', 'battery_7v4', 'ac_source', 'ac_mains', 'vref_source', 'vcc_rail'].includes(comp.type) || comp.category === 'Power') return 'Power';
+  if (['l298n_driver', 'ir_line_tracker', 'robot_drive'].includes(comp.type) || comp.category === 'Robotics') return 'Robotics';
+  if (['breadboard'].includes(comp.type) || comp.category === 'Prototyping') return 'Prototyping';
   return 'Passives';
 }
 
@@ -28,7 +49,7 @@ function getCircuitoCategory(comp) {
  * CircuitoComponentPicker
  * Provides an authentic component library UI:
  * - Search for a component...
- * - Colored category pills (Controllers, Inputs, Outputs, Connectivity/IoT, Power Supplies, Robotics)
+ * - Colored category pills synced with app category toolbar
  * - Multi-column responsive visual cards with preview SVG, titles, spec tags, and 1-click addition
  */
 export default function CircuitoComponentPicker({
@@ -39,21 +60,33 @@ export default function CircuitoComponentPicker({
   isModal = false,
   title = "Component Library",
   subTitle = "Choose your controller, sensors and electronic components. Automatically generate wiring diagrams and project code",
-  className = ""
+  className = "",
+  activeCategory = 'All',
+  onSelectCategory = null
 }) {
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [selectedCategory, setSelectedCategory] = useState(() => normalizeCategory(activeCategory));
+
+  React.useEffect(() => {
+    if (activeCategory) {
+      setSelectedCategory(normalizeCategory(activeCategory));
+    }
+  }, [activeCategory]);
 
   // Filter catalog based on active category and live search term
   const filteredList = useMemo(() => {
+    const normSelected = normalizeCategory(selectedCategory);
     return COMPONENT_CATALOG.filter((comp) => {
       const cat = getCircuitoCategory(comp);
       const matchesCategory =
-        selectedCategory === 'All' ||
-        cat === selectedCategory ||
-        (selectedCategory === 'Connectivity/IoT' && comp.type === 'esp32') ||
-        (selectedCategory === 'Inputs' && comp.type === 'ir_line_tracker') ||
-        (selectedCategory === 'Outputs' && comp.type === 'robot_drive');
+        normSelected === 'All' ||
+        cat === normSelected ||
+        comp.category === normSelected ||
+        (normSelected === 'Sensors' && ['ldr_module', 'mq2_sensor', 'ultrasonic', 'dht11', 'ir_line_tracker'].includes(comp.type)) ||
+        (normSelected === 'Actuators' && ['led', 'servo_motor', 'dc_motor', 'relay_module', 'buzzer', 'robot_drive'].includes(comp.type)) ||
+        (normSelected === 'Power' && ['battery', 'dc_source', 'gnd', 'solar', 'controller', 'battery_7v4', 'ac_source', 'ac_mains', 'vref_source', 'vcc_rail'].includes(comp.type)) ||
+        (normSelected === 'Semiconductors' && comp.category === 'Semiconductors') ||
+        (normSelected === 'Passives' && (comp.category === 'Passives' || ['resistor', 'capacitor', 'potentiometer', 'transformer'].includes(comp.type)));
 
       if (!matchesCategory) return false;
 
@@ -134,7 +167,12 @@ export default function CircuitoComponentPicker({
             return (
               <button
                 key={cat.id}
-                onClick={() => setSelectedCategory(cat.id)}
+                onClick={() => {
+                  setSelectedCategory(cat.id);
+                  if (onSelectCategory) {
+                    onSelectCategory(cat.id);
+                  }
+                }}
                 className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
                   isActive
                     ? 'bg-cyan-600 text-white border-cyan-500 shadow-sm scale-105'

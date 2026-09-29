@@ -36,7 +36,7 @@ export default function CollaborationModal({
     if (!isCollabActive || !roomCode) return;
 
     try {
-      const channel = new BroadcastChannel(`circuitverse_collab_${roomCode}`);
+      const channel = new BroadcastChannel(`pivot_collab_${roomCode}`);
       broadcastRef.current = channel;
 
       channel.onmessage = (event) => {
