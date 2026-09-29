@@ -2,18 +2,18 @@ import React, { useState, useMemo } from 'react';
 import { Search, X, Layers, Cpu, Compass, Radio, Zap, Sliders, Check, Plus, Maximize2 } from 'lucide-react';
 import { ComponentGraphic, COMPONENT_CATALOG } from './CircuitBuilderProteus';
 
-// Component Category Definitions with authentic pill colors
-const CIRCUITO_CATEGORIES = [
-  { id: 'All', label: 'All', color: 'bg-slate-100 text-slate-800 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700' },
-  { id: 'Passives', label: 'Passives', color: 'bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700' },
-  { id: 'Semiconductors', label: 'Semicon', color: 'bg-indigo-50 text-indigo-700 border-indigo-300 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-700' },
-  { id: 'Sensors', label: 'Sensors', color: 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700' },
-  { id: 'Actuators', label: 'Actuators', color: 'bg-purple-50 text-purple-700 border-purple-300 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-700' },
-  { id: 'Power', label: 'Power', color: 'bg-orange-50 text-orange-700 border-orange-300 dark:bg-orange-950/60 dark:text-orange-300 dark:border-orange-700' },
-  { id: 'Instruments', label: 'Instruments', color: 'bg-cyan-50 text-cyan-700 border-cyan-300 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-700' },
-  { id: 'Controllers', label: 'Controllers', color: 'bg-sky-50 text-sky-700 border-sky-300 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-700' },
-  { id: 'Robotics', label: 'Robotics', color: 'bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-700' },
-  { id: 'Prototyping', label: 'Breadboard', color: 'bg-teal-50 text-teal-700 border-teal-300 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-700' },
+// Clean neutral category definitions (no rainbow colors)
+const BASE_CATEGORIES = [
+  { id: 'All', label: 'All' },
+  { id: 'Passives', label: 'Passives' },
+  { id: 'Semiconductors', label: 'Semicon' },
+  { id: 'Sensors', label: 'Sensors' },
+  { id: 'Actuators', label: 'Actuators' },
+  { id: 'Power', label: 'Power' },
+  { id: 'Instruments', label: 'Instruments' },
+  { id: 'Controllers', label: 'Controllers' },
+  { id: 'Robotics', label: 'Robotics' },
+  { id: 'Prototyping', label: 'Breadboard', only3D: true },
 ];
 
 export function normalizeCategory(cat) {
@@ -47,10 +47,10 @@ export function getCircuitoCategory(comp) {
 
 /**
  * CircuitoComponentPicker
- * Provides an authentic component library UI:
- * - Search for a component...
- * - Colored category pills synced with app category toolbar
- * - Multi-column responsive visual cards with preview SVG, titles, spec tags, and 1-click addition
+ * Clean, professional component library UI:
+ * - Simple neutral options without AI rainbow styling
+ * - Breadboard available exclusively for 3D world
+ * - Snappy, solid interactions without bouncing animations
  */
 export default function CircuitoComponentPicker({
   onSelectComponent,
@@ -59,10 +59,11 @@ export default function CircuitoComponentPicker({
   onExpand = null,
   isModal = false,
   title = "Component Library",
-  subTitle = "Choose your controller, sensors and electronic components. Automatically generate wiring diagrams and project code",
+  subTitle = "Choose your controller, sensors and electronic components.",
   className = "",
   activeCategory = 'All',
-  onSelectCategory = null
+  onSelectCategory = null,
+  is3D = false
 }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(() => normalizeCategory(activeCategory));
@@ -73,10 +74,28 @@ export default function CircuitoComponentPicker({
     }
   }, [activeCategory]);
 
-  // Filter catalog based on active category and live search term
+  // Categories filtered by 2D vs 3D mode (Breadboard is ONLY in 3D)
+  const availableCategories = useMemo(() => {
+    return BASE_CATEGORIES.filter((c) => !c.only3D || is3D);
+  }, [is3D]);
+
+  // If currently selected category is not available in 2D (like Breadboard), reset to All
+  React.useEffect(() => {
+    if (!is3D && selectedCategory === 'Prototyping') {
+      setSelectedCategory('All');
+      if (onSelectCategory) onSelectCategory('All');
+    }
+  }, [is3D, selectedCategory, onSelectCategory]);
+
+  // Filter catalog based on active category, search term, and 2D/3D mode
   const filteredList = useMemo(() => {
     const normSelected = normalizeCategory(selectedCategory);
     return COMPONENT_CATALOG.filter((comp) => {
+      // Exclude breadboard from 2D mode completely
+      if (!is3D && (comp.type === 'breadboard' || comp.category === 'Prototyping')) {
+        return false;
+      }
+
       const cat = getCircuitoCategory(comp);
       const matchesCategory =
         normSelected === 'All' ||
@@ -101,25 +120,25 @@ export default function CircuitoComponentPicker({
 
       return inLabel || inType || inVal || inCat || inPins;
     });
-  }, [searchTerm, selectedCategory]);
+  }, [searchTerm, selectedCategory, is3D]);
 
   const content = (
     <div className={`flex flex-col h-full bg-white dark:bg-[#0b101d] text-slate-800 dark:text-slate-100 font-sans select-none ${className}`}>
       {/* ── Top Brand Banner ── */}
       <div className="p-2.5 bg-slate-900 border-b border-slate-800 text-white shrink-0 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="bg-white text-slate-950 font-black tracking-wider text-[11px] px-2 py-0.5 rounded shadow">
+          <div className="bg-white text-slate-950 font-bold tracking-wider text-[11px] px-2 py-0.5 rounded">
             COMPONENTS
           </div>
-          <span className="text-[11px] font-bold text-slate-300 hidden sm:inline">
-            Interactive Parts Library
+          <span className="text-[11px] font-semibold text-slate-300 hidden sm:inline">
+            Parts Library
           </span>
         </div>
         <div className="flex items-center gap-1">
           {onExpand && !isModal && (
             <button
               onClick={onExpand}
-              className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
               title="Expand to Fullscreen Component Library"
             >
               <Maximize2 className="w-3.5 h-3.5" />
@@ -128,7 +147,7 @@ export default function CircuitoComponentPicker({
           {onClose && (
             <button
               onClick={onClose}
-              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
               title="Close Library"
             >
               <X className="w-4 h-4" />
@@ -145,8 +164,8 @@ export default function CircuitoComponentPicker({
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search for a component (e.g. Arduino, L298N, Servo, LED, Motor)..."
-            className="w-full pl-9 pr-8 py-2 bg-white dark:bg-[#0e1726] border border-slate-300 dark:border-[#22314e] focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 rounded-xl text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none transition shadow-sm font-medium"
+            placeholder="Search components (e.g. Resistor, LED, Sensor, Arduino)..."
+            className="w-full pl-9 pr-8 py-2 bg-white dark:bg-[#0e1726] border border-slate-300 dark:border-[#22314e] focus:border-slate-400 dark:focus:border-slate-500 rounded-lg text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none transition-colors font-medium"
             autoFocus={isModal}
           />
           {searchTerm && (
@@ -160,9 +179,9 @@ export default function CircuitoComponentPicker({
           )}
         </div>
 
-        {/* ── Category Filter Pills ── */}
+        {/* ── Simple, Neutral Category Filter Options (No rainbow colors) ── */}
         <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
-          {CIRCUITO_CATEGORIES.map((cat) => {
+          {availableCategories.map((cat) => {
             const isActive = selectedCategory === cat.id;
             return (
               <button
@@ -173,10 +192,10 @@ export default function CircuitoComponentPicker({
                     onSelectCategory(cat.id);
                   }
                 }}
-                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                className={`px-2.5 py-1 rounded-md text-[10px] font-semibold border transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-cyan-600 text-white border-cyan-500 shadow-sm scale-105'
-                    : `${cat.color} hover:brightness-95 hover:scale-102`
+                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white shadow-xs'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:bg-[#0f1728] dark:text-slate-300 dark:border-[#1e2a44] dark:hover:bg-[#18233a] dark:hover:text-white'
                 }`}
               >
                 {cat.label}
@@ -186,42 +205,42 @@ export default function CircuitoComponentPicker({
         </div>
       </div>
 
-      {/* ── Multi-Column Visual Component Cards Grid ── */}
+      {/* ── Multi-Column Visual Component Cards Grid (Clean, no bouncy hover) ── */}
       <div className="flex-1 overflow-y-auto p-3 bg-slate-100/60 dark:bg-[#080d19]">
         <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-2 flex items-center justify-between px-1">
           <span>{filteredList.length} Components Available</span>
-          <span className="text-[9px] text-cyan-600 dark:text-cyan-400">Click to place directly on workspace</span>
+          <span className="text-[9px] text-slate-600 dark:text-slate-400 font-medium">Click to place on workspace</span>
         </div>
 
         {filteredList.length === 0 ? (
           <div className="h-48 flex flex-col items-center justify-center text-center p-4 text-slate-400">
             <Search className="w-8 h-8 stroke-1 text-slate-300 dark:text-slate-600 mb-2" />
             <p className="text-xs font-bold text-slate-600 dark:text-slate-300">No components found for "{searchTerm}"</p>
-            <p className="text-[10px] text-slate-400 mt-1">Try searching for "Arduino", "Motor", "Sensor", or "Battery"</p>
+            <p className="text-[10px] text-slate-400 mt-1">Try searching for "Resistor", "Sensor", or "Motor"</p>
           </div>
         ) : (
-          <div className={isModal ? "grid grid-cols-2 sm:grid-cols-3 gap-3" : "grid grid-cols-2 gap-2"}>
+          <div className={isModal ? "grid grid-cols-2 sm:grid-cols-3 gap-2.5" : "grid grid-cols-2 gap-2"}>
             {filteredList.map((comp) => {
               return (
                 <div
                   key={comp.type}
                   onClick={() => onSelectComponent(comp)}
-                  className="group relative bg-white dark:bg-[#0e1627] hover:bg-cyan-50/40 dark:hover:bg-[#15223c] border border-slate-200 dark:border-[#1a253c] hover:border-cyan-500 dark:hover:border-cyan-400 rounded-xl p-2.5 flex flex-col items-center justify-between text-center cursor-pointer transition-all duration-150 hover:shadow-lg hover:shadow-cyan-500/10 hover:-translate-y-0.5 active:scale-95"
+                  className="group relative bg-white dark:bg-[#0e1627] hover:bg-slate-50 dark:hover:bg-[#141f36] border border-slate-200 dark:border-[#1a253c] hover:border-slate-400 dark:hover:border-slate-500 rounded-lg p-2.5 flex flex-col items-center justify-between text-center cursor-pointer transition-colors duration-150"
                   title={`Add ${comp.label} to circuit`}
                 >
-                  {/* Category Pill Tag */}
+                  {/* Pin Count Tag */}
                   <span className="absolute top-1.5 left-1.5 text-[8px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700/60">
                     {comp.pins?.length || 2}P
                   </span>
 
                   {/* Centered Graphic Thumbnail */}
-                  <div className="w-full h-16 flex items-center justify-center py-1 overflow-hidden transition-transform group-hover:scale-108">
+                  <div className="w-full h-16 flex items-center justify-center py-1 overflow-hidden">
                     <ComponentGraphic type={comp.type} val={comp.val} width={56} height={34} />
                   </div>
 
                   {/* Component Title & Subtitle */}
                   <div className="w-full mt-1.5">
-                    <div className="text-[11px] font-bold text-slate-800 dark:text-slate-100 leading-tight line-clamp-2 group-hover:text-cyan-600 dark:group-hover:text-cyan-300 transition-colors">
+                    <div className="text-[11px] font-bold text-slate-800 dark:text-slate-100 leading-tight line-clamp-2 transition-colors">
                       {comp.label}
                     </div>
                     <div className="text-[9px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
@@ -229,9 +248,9 @@ export default function CircuitoComponentPicker({
                     </div>
                   </div>
 
-                  {/* Hover "+ Add" Pill Button */}
+                  {/* Simple "+ Add" Text */}
                   <div className="mt-2 w-full pt-1 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-center">
-                    <span className="text-[10px] font-bold text-cyan-600 dark:text-cyan-400 flex items-center gap-1 group-hover:underline">
+                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1 group-hover:text-slate-900 dark:group-hover:text-white">
                       <Plus className="w-3 h-3 stroke-[2.5]" />
                       <span>Add to Circuit</span>
                     </span>
@@ -246,7 +265,7 @@ export default function CircuitoComponentPicker({
       {/* ── Footer Banner ── */}
       <div className="p-2.5 bg-slate-50 dark:bg-[#070b14] border-t border-slate-200 dark:border-[#1a253c] text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between shrink-0">
         <span className="truncate">
-          💡 <b>Tip:</b> Choose your controller, sensors and electronic components to automatically wire them.
+          Select any component to place it on the schematic canvas.
         </span>
       </div>
     </div>
@@ -256,14 +275,14 @@ export default function CircuitoComponentPicker({
   if (isModal) {
     if (!isOpen) return null;
     return (
-      <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 animate-fade-in">
-        <div className="relative w-full max-w-3xl h-[85vh] bg-white dark:bg-[#0b101d] rounded-2xl shadow-2xl border border-white/20 overflow-hidden flex flex-col">
+      <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+        <div className="relative w-full max-w-3xl h-[85vh] bg-white dark:bg-[#0b101d] rounded-xl shadow-2xl border border-white/20 overflow-hidden flex flex-col">
           {content}
         </div>
       </div>
     );
   }
 
-  // Otherwise, render inline (e.g., inside 2D sidebar or 3D drawer)
+  // Otherwise, render inline
   return content;
 }

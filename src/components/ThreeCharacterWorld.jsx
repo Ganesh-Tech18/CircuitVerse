@@ -1964,6 +1964,7 @@ export default function ThreeCharacterWorld({
           className="flex-1 min-h-0"
           activeCategory={activeCategory}
           onSelectCategory={setActiveCategory}
+          is3D={true}
         />
 
         {/* Quick Tips Box */}
@@ -2079,8 +2080,8 @@ export default function ThreeCharacterWorld({
 
       {/* ── Active Live Component Placement Banner ── */}
       {pendingPlacementPart && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-slate-950/95 border-2 border-emerald-400 text-white px-5 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-sans backdrop-blur-md select-none animate-bounce-subtle">
-          <span className="w-3 h-3 rounded-full bg-emerald-400 animate-ping shrink-0" />
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-slate-950/95 border-2 border-emerald-400 text-white px-5 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-sans backdrop-blur-md select-none">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
           <div className="flex flex-col">
             <span className="font-bold text-emerald-300 text-sm">
               Placing "{pendingPlacementPart.label}"
@@ -2103,8 +2104,8 @@ export default function ThreeCharacterWorld({
 
       {/* ── Active Move Workbench Banner ── */}
       {isRepositioningTable && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-slate-950/95 border-2 border-amber-500 text-white px-5 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-sans backdrop-blur-md select-none animate-bounce-subtle">
-          <span className="w-3 h-3 rounded-full bg-amber-400 animate-ping shrink-0" />
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-slate-950/95 border-2 border-amber-500 text-white px-5 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-sans backdrop-blur-md select-none">
+          <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" />
           <div className="flex flex-col">
             <span className="font-bold text-amber-300 text-sm">Relocating Workbench Anywhere</span>
             <span className="text-slate-300">Click anywhere on the open terrain or floor to position your workbench & all mounted circuits!</span>
@@ -2120,8 +2121,8 @@ export default function ThreeCharacterWorld({
 
       {/* ── Active 3D Drag-to-Wire & Custom Path Toast Banner ── */}
       {wire3DStart && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-slate-950/95 border-2 border-emerald-500 text-white px-4 py-2 rounded-2xl shadow-[0_10px_35px_rgba(16,185,129,0.45)] flex items-center gap-3 text-xs font-sans backdrop-blur-md select-none animate-fade-in">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-slate-950/95 border-2 border-emerald-500 text-white px-4 py-2 rounded-2xl shadow-[0_10px_35px_rgba(16,185,129,0.45)] flex items-center gap-3 text-xs font-sans backdrop-blur-md select-none">
+          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
           <div className="flex items-center gap-2">
             <span className="font-bold text-emerald-400">Wiring from:</span>
             <span className="font-mono bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 px-2 py-0.5 rounded text-[11px] font-bold">
@@ -2235,7 +2236,7 @@ export default function ThreeCharacterWorld({
       {interactTarget && !is3DWiringMode && (
         <div 
           onClick={() => setActiveModal(interactTarget)}
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 bg-slate-950/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-emerald-500 shadow-[0_0_25px_rgba(16,185,129,0.5)] cursor-pointer flex items-center gap-2.5 animate-bounce"
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30 bg-slate-950/90 backdrop-blur-md px-4 py-2.5 rounded-2xl border-2 border-emerald-500 shadow-xl cursor-pointer flex items-center gap-2.5 transition-transform"
         >
           <div className="w-7 h-7 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400 font-extrabold text-sm">
             E

@@ -829,6 +829,96 @@ export function getVerticalSegmentsFromWires(wires, placedComponents) {
   return vSegments;
 }
 
+// Extract all line segments of a placed wire for snapping and intersection detection
+export function getWireSegments(wire, placedComponents) {
+  const fromComp = placedComponents.find((c) => c.id === wire.fromComp);
+  const toComp = placedComponents.find((c) => c.id === wire.toComp);
+  if (!fromComp || !toComp) return [];
+
+  const fromPin = fromComp.pins?.find((p) => p.id === wire.fromPin);
+  const toPin = toComp.pins?.find((p) => p.id === wire.toPin);
+  if (!fromPin || !toPin) return [];
+
+  const p1 = wire.startPoint || getAbsolutePinCoords(fromComp, fromPin);
+  const p2 = wire.junction || getAbsolutePinCoords(toComp, toPin);
+
+  const rawPts = [{ x: p1.x, y: p1.y }, ...(wire.waypoints || []), { x: p2.x, y: p2.y }];
+  const orthoPts = normalizeToOrthogonalPoints(rawPts);
+
+  const segments = [];
+  for (let i = 0; i < orthoPts.length - 1; i++) {
+    segments.push({
+      p1: orthoPts[i],
+      p2: orthoPts[i + 1],
+      wireId: wire.id,
+      wire
+    });
+  }
+  return segments;
+}
+
+// Find closest point on any wire segment to (x, y) with snap threshold
+export function findWireSnapPoint(x, y, wires, placedComponents, excludeCompId = null, excludePinId = null, threshold = 16) {
+  if (!wires || wires.length === 0 || !placedComponents) return null;
+
+  let closest = null;
+  let minDistance = threshold;
+
+  for (const wire of wires) {
+    const segments = getWireSegments(wire, placedComponents);
+    for (const seg of segments) {
+      const { p1, p2 } = seg;
+      const isHorizontal = p1.y === p2.y;
+
+      let projX = x;
+      let projY = y;
+
+      if (isHorizontal) {
+        const minX = Math.min(p1.x, p2.x);
+        const maxX = Math.max(p1.x, p2.x);
+        projY = p1.y;
+        projX = Math.max(minX, Math.min(maxX, x));
+      } else {
+        const minY = Math.min(p1.y, p2.y);
+        const maxY = Math.max(p1.y, p2.y);
+        projX = p1.x;
+        projY = Math.max(minY, Math.min(maxY, y));
+      }
+
+      const dist = Math.hypot(x - projX, y - projY);
+
+      if (dist < minDistance) {
+        // Prevent snapping to the exact pin we just started wiring from
+        if (excludeCompId && excludePinId) {
+          const fromComp = placedComponents.find((c) => c.id === wire.fromComp);
+          const fromPin = fromComp?.pins?.find((p) => p.id === wire.fromPin);
+          if (fromComp && fromPin) {
+            const pinPos = getAbsolutePinCoords(fromComp, fromPin);
+            if (wire.fromComp === excludeCompId && wire.fromPin === excludePinId && Math.hypot(projX - pinPos.x, projY - pinPos.y) < 12) {
+              continue;
+            }
+          }
+        }
+
+        minDistance = dist;
+        const snappedX = Math.round(projX / 10) * 10;
+        const snappedY = Math.round(projY / 10) * 10;
+
+        closest = {
+          x: isHorizontal ? snappedX : p1.x,
+          y: isHorizontal ? p1.y : snappedY,
+          distance: dist,
+          wire: wire,
+          targetCompId: wire.fromComp,
+          targetPinId: wire.fromPin
+        };
+      }
+    }
+  }
+
+  return closest;
+}
+
 // Helper to compute SVG path string with 90° orthogonal pathing and jumper bridge arcs for crossing wires
 export function getWirePathSvg(x1, y1, x2, y2, waypoints = [], vSegments = [], currentWireId = null) {
   const rawPts = [{ x: x1, y: y1 }, ...(waypoints || []), { x: x2, y: y2 }];
@@ -938,6 +1028,9 @@ export default function CircuitBuilderProteus({
   // Context Menu State for Deleting Wire (Right Click on Wire)
   const [wireContextMenu, setWireContextMenu] = useState(null);
 
+  // Wire Hover/Snap Target for wire-to-wire T-junction connections
+  const [wireSnapTarget, setWireSnapTarget] = useState(null);
+
   const canvasRef = useRef(null);
 
   // Global mouseup listener so dragged components NEVER get stuck to the cursor
@@ -1027,10 +1120,10 @@ export default function CircuitBuilderProteus({
     if (!wiringStart) {
       setWiringStart({ compId, pinId, x: absX, y: absY });
       setWiringWaypoints([]);
+      setWireSnapTarget(null);
     } else {
       if (wiringStart.compId !== compId || wiringStart.pinId !== pinId) {
-        // High-contrast clean schematic green for wire connections
-        const color = '#22c55e'; // Green wire color
+        const color = '#16a34a';
 
         const lastPt = wiringWaypoints.length > 0 
           ? wiringWaypoints[wiringWaypoints.length - 1] 
@@ -1054,13 +1147,76 @@ export default function CircuitBuilderProteus({
           toComp: compId,
           toPin: pinId,
           color,
-          waypoints: finalWaypoints // Clean 90-degree orthogonal user waypoints
+          waypoints: finalWaypoints,
+          ...(wiringStart.startPoint ? { startPoint: wiringStart.startPoint } : {})
         };
         setWires((prev) => [...prev, newWire]);
       }
       setWiringStart(null);
       setWiringWaypoints([]);
+      setWireSnapTarget(null);
     }
+  };
+
+  // Wire Click Handler: Connects to existing wire (T-junction) if wiring, or starts branch if not wiring
+  const handleWireClick = (wire, e) => {
+    e.stopPropagation();
+    if (!canvasRef.current) return;
+    const rect = canvasRef.current.getBoundingClientRect();
+    const rawX = e.clientX - rect.left;
+    const rawY = e.clientY - rect.top;
+
+    const snap = findWireSnapPoint(rawX, rawY, [wire], placedComponents, null, null, 30);
+    const snapX = snap ? snap.x : Math.round(rawX / 10) * 10;
+    const snapY = snap ? snap.y : Math.round(rawY / 10) * 10;
+
+    if (wiringStart) {
+      // Connect to this wire's net!
+      const lastPt = wiringWaypoints.length > 0 
+        ? wiringWaypoints[wiringWaypoints.length - 1] 
+        : { x: wiringStart.x, y: wiringStart.y };
+
+      const corner = wiringCornerStyle === 'HV'
+        ? { x: snapX, y: lastPt.y }
+        : { x: lastPt.x, y: snapY };
+
+      const finalWaypoints = [...wiringWaypoints];
+      if (corner.x !== lastPt.x || corner.y !== lastPt.y) {
+        if (corner.x !== snapX || corner.y !== snapY) {
+          finalWaypoints.push(corner);
+        }
+      }
+
+      const newWire = {
+        id: `wire_${Date.now()}`,
+        fromComp: wiringStart.compId,
+        fromPin: wiringStart.pinId,
+        toComp: wire.fromComp,
+        toPin: wire.fromPin,
+        color: '#16a34a',
+        waypoints: finalWaypoints,
+        junction: { x: snapX, y: snapY, wireId: wire.id },
+        ...(wiringStart.startPoint ? { startPoint: wiringStart.startPoint } : {})
+      };
+
+      setWires((prev) => [...prev, newWire]);
+      setWiringStart(null);
+      setWiringWaypoints([]);
+      setWireSnapTarget(null);
+      return;
+    }
+
+    // Start branch wire from this wire junction
+    setWiringStart({
+      compId: wire.fromComp,
+      pinId: wire.fromPin,
+      x: snapX,
+      y: snapY,
+      startPoint: { x: snapX, y: snapY },
+      fromWireId: wire.id
+    });
+    setWiringWaypoints([]);
+    setWireSnapTarget(null);
   };
 
   const handleCanvasMouseMove = (e) => {
@@ -1069,6 +1225,13 @@ export default function CircuitBuilderProteus({
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
     setMousePos({ x, y });
+
+    if (wiringStart) {
+      const snap = findWireSnapPoint(x, y, wires, placedComponents, wiringStart.compId, wiringStart.pinId, 16);
+      setWireSnapTarget(snap);
+    } else {
+      if (wireSnapTarget) setWireSnapTarget(null);
+    }
 
     if (draggedComp && !wiringStart) {
       setPlacedComponents((prev) =>
@@ -1288,6 +1451,7 @@ export default function CircuitBuilderProteus({
             className="flex-1 min-h-0"
             activeCategory={activeCategory}
             onSelectCategory={setActiveCategory}
+            is3D={false}
           />
 
           {/* Quick Tips Box */}
@@ -1311,6 +1475,44 @@ export default function CircuitBuilderProteus({
               const rect = canvasRef.current.getBoundingClientRect();
               const rawX = e.clientX - rect.left;
               const rawY = e.clientY - rect.top;
+
+              // Check if clicked close to an existing wire to connect to it!
+              const wireSnap = findWireSnapPoint(rawX, rawY, wires, placedComponents, wiringStart.compId, wiringStart.pinId, 16);
+              if (wireSnap) {
+                const lastPt = wiringWaypoints.length > 0 
+                  ? wiringWaypoints[wiringWaypoints.length - 1] 
+                  : { x: wiringStart.x, y: wiringStart.y };
+
+                const corner = wiringCornerStyle === 'HV'
+                  ? { x: wireSnap.x, y: lastPt.y }
+                  : { x: lastPt.x, y: wireSnap.y };
+
+                const finalWaypoints = [...wiringWaypoints];
+                if (corner.x !== lastPt.x || corner.y !== lastPt.y) {
+                  if (corner.x !== wireSnap.x || corner.y !== wireSnap.y) {
+                    finalWaypoints.push(corner);
+                  }
+                }
+
+                const newWire = {
+                  id: `wire_${Date.now()}`,
+                  fromComp: wiringStart.compId,
+                  fromPin: wiringStart.pinId,
+                  toComp: wireSnap.wire.fromComp,
+                  toPin: wireSnap.wire.fromPin,
+                  color: '#16a34a',
+                  waypoints: finalWaypoints,
+                  junction: { x: wireSnap.x, y: wireSnap.y, wireId: wireSnap.wire.id },
+                  ...(wiringStart.startPoint ? { startPoint: wiringStart.startPoint } : {})
+                };
+
+                setWires((prev) => [...prev, newWire]);
+                setWiringStart(null);
+                setWiringWaypoints([]);
+                setWireSnapTarget(null);
+                return;
+              }
+
               const snappedX = Math.round(rawX / 10) * 10;
               const snappedY = Math.round(rawY / 10) * 10;
 
@@ -1343,6 +1545,7 @@ export default function CircuitBuilderProteus({
               e.preventDefault();
               setWiringStart(null);
               setWiringWaypoints([]);
+              setWireSnapTarget(null);
             }
           }}
           className="flex-1 min-w-0 relative overflow-hidden bg-[#ffffff] cursor-crosshair"
@@ -1363,9 +1566,9 @@ export default function CircuitBuilderProteus({
           {/* In-Progress Manual Pathing Helper Banner */}
           {wiringStart && (
             <div className="absolute top-3 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 border border-white/40 text-white px-4 py-2 rounded-full shadow-2xl flex items-center gap-3 text-xs font-mono backdrop-blur-md pointer-events-none select-none">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
               <span>
-                <b>Manual Wiring:</b> Click canvas to add 90° corner • <kbd className="px-1.5 py-0.5 bg-slate-800 text-white rounded border border-white/30 text-[10px]">Space</kbd> flip {wiringCornerStyle === 'HV' ? 'Horizontal First' : 'Vertical First'} • <kbd className="px-1.5 py-0.5 bg-slate-800 text-white rounded border border-white/30 text-[10px]">Backspace</kbd> undo corner • Click destination pin to finish • <kbd className="px-1.5 py-0.5 bg-slate-800 text-white rounded border border-white/30 text-[10px]">Esc</kbd> cancel
+                <b>Wiring:</b> Click canvas for 90° corner • <b>Click destination pin or wire to connect</b> • <kbd className="px-1.5 py-0.5 bg-slate-800 text-white rounded border border-white/30 text-[10px]">Space</kbd> flip corner • <kbd className="px-1.5 py-0.5 bg-slate-800 text-white rounded border border-white/30 text-[10px]">Backspace</kbd> undo • <kbd className="px-1.5 py-0.5 bg-slate-800 text-white rounded border border-white/30 text-[10px]">Esc</kbd> cancel
               </span>
             </div>
           )}
@@ -1525,7 +1728,7 @@ export default function CircuitBuilderProteus({
                       <div 
                         className={`w-3 h-3 rounded-full border border-slate-900 hover:scale-150 transition-transform cursor-pointer shadow-sm ${
                           isPinWiringStart 
-                            ? 'bg-emerald-400 ring-2 ring-emerald-300 animate-ping' 
+                            ? 'bg-emerald-400 ring-2 ring-emerald-300' 
                             : 'bg-rose-500 hover:bg-emerald-500'
                         }`} 
                       />
@@ -1550,8 +1753,8 @@ export default function CircuitBuilderProteus({
               const toPin = toComp.pins.find((p) => p.id === wire.toPin);
               if (!fromPin || !toPin) return null;
 
-              const p1 = getAbsolutePinCoords(fromComp, fromPin);
-              const p2 = getAbsolutePinCoords(toComp, toPin);
+              const p1 = wire.startPoint || getAbsolutePinCoords(fromComp, fromPin);
+              const p2 = wire.junction || getAbsolutePinCoords(toComp, toPin);
 
               const x1 = p1.x;
               const y1 = p1.y;
@@ -1576,24 +1779,15 @@ export default function CircuitBuilderProteus({
                       toName: `${toComp.label} (${toPin.name})`
                     });
                   }}
-                  title="Right-click wire to delete"
+                  title={wiringStart ? "Click to connect wire junction" : "Click to wire branch • Right-click to delete"}
                 >
                   {/* Thick Invisible Hover Hit Area */}
                   <path
                     d={pathD}
                     fill="none"
                     stroke="transparent"
-                    strokeWidth="14"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setWireContextMenu({
-                        wireId: wire.id,
-                        x: e.clientX,
-                        y: e.clientY,
-                        fromName: `${fromComp.label} (${fromPin.name})`,
-                        toName: `${toComp.label} (${toPin.name})`
-                      });
-                    }}
+                    strokeWidth="16"
+                    onClick={(e) => handleWireClick(wire, e)}
                   />
                   {/* Outer Glow */}
                   <path
@@ -1602,7 +1796,7 @@ export default function CircuitBuilderProteus({
                     stroke={wireColor}
                     strokeWidth="4"
                     strokeOpacity="0.2"
-                    className="group-hover:stroke-opacity-60 transition"
+                    className="group-hover:stroke-opacity-60 transition-opacity"
                   />
                   {/* Conductor Line */}
                   <path
@@ -1612,15 +1806,23 @@ export default function CircuitBuilderProteus({
                     strokeWidth="2.5"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    className="group-hover:stroke-emerald-400 transition"
+                    className="group-hover:stroke-emerald-500 transition-colors"
                   />
                   {/* Manual Waypoint Dots for this wire */}
                   {wire.waypoints?.map((wp, wIdx) => (
                     <circle key={wIdx} cx={wp.x} cy={wp.y} r="2.5" fill={wireColor} opacity="0.8" />
                   ))}
-                  {/* Solder Terminals */}
-                  <circle cx={x1} cy={y1} r="3.5" fill={wireColor} stroke="#0f172a" strokeWidth="1.2" />
-                  <circle cx={x2} cy={y2} r="3.5" fill={wireColor} stroke="#0f172a" strokeWidth="1.2" />
+                  {/* Solder Terminals or Junction Dots */}
+                  {wire.startPoint ? (
+                    <circle cx={wire.startPoint.x} cy={wire.startPoint.y} r="5" fill={wireColor} stroke="#ffffff" strokeWidth="1.5" />
+                  ) : (
+                    <circle cx={x1} cy={y1} r="3.5" fill={wireColor} stroke="#0f172a" strokeWidth="1.2" />
+                  )}
+                  {wire.junction ? (
+                    <circle cx={wire.junction.x} cy={wire.junction.y} r="5" fill={wireColor} stroke="#ffffff" strokeWidth="1.5" />
+                  ) : (
+                    <circle cx={x2} cy={y2} r="3.5" fill={wireColor} stroke="#0f172a" strokeWidth="1.2" />
+                  )}
                 </g>
               );
             })}
@@ -1631,8 +1833,10 @@ export default function CircuitBuilderProteus({
                 {(() => {
                   const x1 = wiringStart.x;
                   const y1 = wiringStart.y;
-                  const snappedX = Math.round(mousePos.x / 10) * 10;
-                  const snappedY = Math.round(mousePos.y / 10) * 10;
+                  const targetX = wireSnapTarget ? wireSnapTarget.x : mousePos.x;
+                  const targetY = wireSnapTarget ? wireSnapTarget.y : mousePos.y;
+                  const snappedX = Math.round(targetX / 10) * 10;
+                  const snappedY = Math.round(targetY / 10) * 10;
 
                   const lastPt = wiringWaypoints.length > 0 
                     ? wiringWaypoints[wiringWaypoints.length - 1] 
@@ -1657,23 +1861,31 @@ export default function CircuitBuilderProteus({
                       <path
                         d={routePath}
                         fill="none"
-                        stroke="#0ea5e9"
+                        stroke={wireSnapTarget ? "#16a34a" : "#0ea5e9"}
                         strokeWidth="2.5"
                         strokeDasharray="5 3"
-                        className="animate-pulse"
                       />
                       {/* Waypoint corner nodes */}
                       {wiringWaypoints.map((wp, wIdx) => (
                         <g key={wIdx}>
-                          <circle cx={wp.x} cy={wp.y} r="4" fill="#0ea5e9" stroke="#ffffff" strokeWidth="1.5" />
-                          <circle cx={wp.x} cy={wp.y} r="7" fill="none" stroke="#0ea5e9" strokeWidth="1" strokeOpacity="0.5" />
+                          <circle cx={wp.x} cy={wp.y} r="3.5" fill="#0ea5e9" stroke="#ffffff" strokeWidth="1.5" />
                           <text x={wp.x + 6} y={wp.y - 6} fill="#0ea5e9" fontSize="9" fontFamily="monospace" fontWeight="bold">
                             C{wIdx + 1}
                           </text>
                         </g>
                       ))}
-                      {/* Target cursor circle */}
-                      <circle cx={snappedX} cy={snappedY} r="5" fill="#0ea5e9" stroke="#ffffff" strokeWidth="1.5" />
+                      {/* Target cursor circle or Wire Snap Ring */}
+                      {wireSnapTarget ? (
+                        <g>
+                          <circle cx={wireSnapTarget.x} cy={wireSnapTarget.y} r="8" fill="none" stroke="#16a34a" strokeWidth="2" strokeDasharray="3 3" />
+                          <circle cx={wireSnapTarget.x} cy={wireSnapTarget.y} r="5" fill="#16a34a" stroke="#ffffff" strokeWidth="1.5" />
+                          <text x={wireSnapTarget.x + 10} y={wireSnapTarget.y - 6} fill="#16a34a" fontSize="10" fontFamily="sans-serif" fontWeight="bold">
+                            Connect Wire (Junction)
+                          </text>
+                        </g>
+                      ) : (
+                        <circle cx={snappedX} cy={snappedY} r="4.5" fill="#0ea5e9" stroke="#ffffff" strokeWidth="1.5" />
+                      )}
                     </>
                   );
                 })()}
@@ -1804,6 +2016,7 @@ export default function CircuitBuilderProteus({
         onClose={() => setIsCircuitoModalOpen(false)}
         activeCategory={activeCategory}
         onSelectCategory={setActiveCategory}
+        is3D={false}
         onSelectComponent={(comp) => {
           handleAddComponent(comp);
           setIsCircuitoModalOpen(false);
