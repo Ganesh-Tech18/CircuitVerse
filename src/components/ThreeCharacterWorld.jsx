@@ -321,9 +321,10 @@ export default function ThreeCharacterWorld({
   // Volumetric Sun Rays Toggle
   const [sunRaysEnabled, setSunRaysEnabled] = useState(true);
   
-  // Interactive inspection modal
+  // Interactive inspection modal & Pointer Lock look state
   const [interactTarget, setInteractTarget] = useState(null);
   const [activeModal, setActiveModal] = useState(null);
+  const [isPointerLocked, setIsPointerLocked] = useState(false);
 
   // 3D In-World Wiring & Placement State (Drag-to-Wire & Custom Waypoint Path)
   const [is3DWiringMode, setIs3DWiringMode] = useState(false);
@@ -452,6 +453,8 @@ export default function ThreeCharacterWorld({
   const interactTargetRef = useRef(null);
   const pointerCoordRef = useRef({ x: 0, y: 0 });
   const dismissedInspectIdRef = useRef(null);
+  const activeModalRef = useRef(activeModal);
+  const lastHoverMouseRef = useRef(null);
 
   useEffect(() => { activeWeatherRef.current = activeWeather; }, [activeWeather]);
   useEffect(() => { isRunningRef.current = isRunning; }, [isRunning]);
@@ -460,6 +463,7 @@ export default function ThreeCharacterWorld({
   useEffect(() => { environmentModeRef.current = environmentMode; }, [environmentMode]);
   useEffect(() => { is3DWiringModeRef.current = is3DWiringMode; }, [is3DWiringMode]);
   useEffect(() => { wire3DStartRef.current = wire3DStart; }, [wire3DStart]);
+  useEffect(() => { activeModalRef.current = activeModal; }, [activeModal]);
 
   // Engine Instances
   const lightingRef = useRef(null);
@@ -500,7 +504,17 @@ export default function ThreeCharacterWorld({
   // Sync Camera Mode with Physics Engine
   useEffect(() => {
     physicsRef.current.cameraMode = cameraMode;
+    if (cameraMode === 'orbit' && document.pointerLockElement) {
+      document.exitPointerLock?.();
+    }
   }, [cameraMode]);
+
+  // Release pointer lock automatically when modals or interactive tools open
+  useEffect(() => {
+    if ((activeModal || is3DWiringMode || pendingPlacementPart || isRepositioningTable) && document.pointerLockElement) {
+      document.exitPointerLock?.();
+    }
+  }, [activeModal, is3DWiringMode, pendingPlacementPart, isRepositioningTable]);
 
   // Sync Graphics Quality with Lighting Engine
   useEffect(() => {
@@ -943,8 +957,53 @@ export default function ThreeCharacterWorld({
       }
     };
 
+    // Helper: extract aimed 3D component or breadboard from raycaster hits
+    const findComponentFromHits = (hits, maxDist = 5.0) => {
+      if (!hits || hits.length === 0) return null;
+      const firstHit = hits[0];
+      if (firstHit.distance >= maxDist) return null;
+      let curr = firstHit.object;
+      while (curr && !curr.userData?.compData && !curr.userData?.isBreadboard && curr.parent) {
+        curr = curr.parent;
+      }
+      if (curr?.userData?.isBreadboard) {
+        return {
+          id: 'breadboard_main',
+          type: 'breadboard',
+          name: '830-Point Solderless Breadboard',
+          label: '830-Point Solderless Breadboard',
+          category: 'Prototyping',
+          val: '830 Tie-Points',
+          isBreadboard: true
+        };
+      }
+      return curr?.userData?.compData || null;
+    };
+
+    const getRaycastNdc = (e) => {
+      if (document.pointerLockElement === renderer.domElement) {
+        return new THREE.Vector2(0, 0);
+      }
+      const rect = renderer.domElement.getBoundingClientRect();
+      return new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      );
+    };
+
     // Keyboard controls
     const onKeyDown = (e) => {
+      // Do not capture hotkeys when user is typing in search/inputs
+      if (
+        e.target &&
+        (e.target.tagName === 'INPUT' ||
+          e.target.tagName === 'TEXTAREA' ||
+          e.target.tagName === 'SELECT' ||
+          e.target.isContentEditable)
+      ) {
+        return;
+      }
+
       const k = e.key.toLowerCase();
       if (k === 'w' || e.code === 'ArrowUp') keys.current.w = true;
       if (k === 'a' || e.code === 'ArrowLeft') keys.current.a = true;
@@ -957,8 +1016,30 @@ export default function ThreeCharacterWorld({
         physicsRef.current.player.isCrouching = keys.current.c;
       }
       if (k === 'e') {
-        const target = interactTargetRef.current;
-        if (target) setActiveModal(target);
+        if (activeModalRef.current) {
+          setActiveModal(null);
+          return;
+        }
+        let target = interactTargetRef.current;
+        // Fallback immediate raycast in case user moved pointer directly onto component before next frame
+        if (!target && camera && componentsGroupRef.current?.children.length > 0) {
+          const ray = new THREE.Raycaster();
+          const ndc = (document.pointerLockElement === renderer.domElement || physicsRef.current?.cameraMode === 'fpp')
+            ? new THREE.Vector2(0, 0)
+            : new THREE.Vector2(pointerCoordRef.current.x, pointerCoordRef.current.y);
+          ray.setFromCamera(ndc, camera);
+          target = findComponentFromHits(ray.intersectObjects(componentsGroupRef.current.children, true), 5.0);
+          if (!target && document.pointerLockElement !== renderer.domElement) {
+            ray.setFromCamera(new THREE.Vector2(pointerCoordRef.current.x, pointerCoordRef.current.y), camera);
+            target = findComponentFromHits(ray.intersectObjects(componentsGroupRef.current.children, true), 5.0);
+          }
+        }
+        if (target) {
+          if (document.pointerLockElement === renderer.domElement) {
+            document.exitPointerLock?.();
+          }
+          setActiveModal(target);
+        }
       }
       if (k === 'r') {
         if (pendingPlacementPartRef.current) {
@@ -980,6 +1061,10 @@ export default function ThreeCharacterWorld({
         }
       }
       if (e.key === 'Escape') {
+        if (activeModalRef.current) {
+          setActiveModal(null);
+          return;
+        }
         if (dragWireRef.current.active) {
           dragWireRef.current = { active: false, startPin: null, waypoints: [], currentHit: null, snapPin: null, isDragStarted: false };
           setWire3DStart(null);
@@ -1010,16 +1095,14 @@ export default function ThreeCharacterWorld({
 
     let mouseDownPos = { x: 0, y: 0 };
     const onMouseDown = (e) => {
+      if (e.button !== 0) return;
       isMouseDown.current = true;
       mousePos.current = { x: e.clientX, y: e.clientY };
       mouseDownPos = { x: e.clientX, y: e.clientY };
 
       if (camera && renderer && !pendingPlacementPartRef.current && !isRepositioningTableRef.current) {
-        const rect = renderer.domElement.getBoundingClientRect();
-        const rx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        const ry = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         const raycaster = new THREE.Raycaster();
-        raycaster.setFromCamera(new THREE.Vector2(rx, ry), camera);
+        raycaster.setFromCamera(getRaycastNdc(e), camera);
 
         // 1. PIN INTERACTION (Instant Drag-to-Wire or Pin Connect)
         if (interactive3DPinsGroupRef.current && interactive3DPinsGroupRef.current.children.length > 0) {
@@ -1098,16 +1181,14 @@ export default function ThreeCharacterWorld({
     };
 
     const onMouseUp = (e) => {
+      if (e.button !== 0) return;
       isMouseDown.current = false;
       const distMoved = Math.hypot(e.clientX - mouseDownPos.x, e.clientY - mouseDownPos.y);
 
       // Handle placement of new component from library
       if (pendingPlacementPartRef.current && camera && renderer) {
-        const rect = renderer.domElement.getBoundingClientRect();
-        const rx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        const ry = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         const raycaster = new THREE.Raycaster();
-        raycaster.setFromCamera(new THREE.Vector2(rx, ry), camera);
+        raycaster.setFromCamera(getRaycastNdc(e), camera);
         const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.89);
         const hitPoint = new THREE.Vector3();
         raycaster.ray.intersectPlane(plane, hitPoint);
@@ -1164,12 +1245,8 @@ export default function ThreeCharacterWorld({
 
       // Stationary click -> 3D Raycasting
       if (distMoved < 6 && camera && renderer) {
-        const rect = renderer.domElement.getBoundingClientRect();
-        const rx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        const ry = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-
         const raycaster = new THREE.Raycaster();
-        raycaster.setFromCamera(new THREE.Vector2(rx, ry), camera);
+        raycaster.setFromCamera(getRaycastNdc(e), camera);
 
         // 0. Click ground while in Reposition Workbench mode
         if (isRepositioningTableRef.current) {
@@ -1226,10 +1303,34 @@ export default function ThreeCharacterWorld({
             }
           }
         }
+
+        // 3. Left-click empty canvas in FPP mode -> optionally engage Pointer Lock for 360° continuous look
+        if (
+          e.target === renderer.domElement &&
+          physicsRef.current.cameraMode !== 'orbit' &&
+          !is3DWiringModeRef.current &&
+          !activeModalRef.current &&
+          document.pointerLockElement !== renderer.domElement
+        ) {
+          renderer.domElement.requestPointerLock?.();
+        }
       }
     };
 
     const onMouseMove = (e) => {
+      // If pointer lock is active in 3D world, rotate continuously using movementX/Y
+      if (renderer && document.pointerLockElement === renderer.domElement) {
+        pointerCoordRef.current = { x: 0, y: 0 };
+        if (physicsRef.current.cameraMode !== 'orbit' && !activeModalRef.current) {
+          const dx = e.movementX || 0;
+          const dy = e.movementY || 0;
+          const rot = cameraRotation.current;
+          rot.y -= dx * 0.0028;
+          rot.x = Math.max(-Math.PI / 2.3, Math.min(Math.PI / 2.3, rot.x - dy * 0.0028));
+        }
+        return;
+      }
+
       if (renderer) {
         const rect = renderer.domElement.getBoundingClientRect();
         pointerCoordRef.current = {
@@ -1292,13 +1393,8 @@ export default function ThreeCharacterWorld({
         return; // Don't orbit camera while dragging wire
       }
 
-      if (!isMouseDown.current) return;
-      const dx = e.clientX - mousePos.current.x;
-      const dy = e.clientY - mousePos.current.y;
-      mousePos.current = { x: e.clientX, y: e.clientY };
-
-      // Real-time Dragging of selected component on Tabletop surface
-      if (is3DDraggingRef.current && selected3DCompRef.current && camera && renderer) {
+      // Real-time Dragging of selected component on Tabletop surface (when left mouse held)
+      if (isMouseDown.current && is3DDraggingRef.current && selected3DCompRef.current && camera && renderer) {
         const rect = renderer.domElement.getBoundingClientRect();
         const rx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         const ry = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1327,16 +1423,50 @@ export default function ThreeCharacterWorld({
             );
           }
         }
-        return; // Don't orbit/pan camera while dragging component!
+        return; // Don't rotate camera while dragging component!
       }
 
       if (physicsRef.current.cameraMode === 'orbit') {
+        if (!isMouseDown.current) {
+          lastHoverMouseRef.current = null;
+          return;
+        }
+        const dx = e.clientX - mousePos.current.x;
+        const dy = e.clientY - mousePos.current.y;
+        mousePos.current = { x: e.clientX, y: e.clientY };
         physicsRef.current.orbitTheta -= dx * 0.008;
         physicsRef.current.orbitPhi = Math.max(0.1, Math.min(Math.PI / 2 - 0.05, physicsRef.current.orbitPhi - dy * 0.008));
       } else {
+        // Free mouse-look: always rotates camera smoothly as mouse moves over 3D viewport (no left-button hold required)
+        const canFreeLook =
+          renderer &&
+          (e.target === renderer.domElement || isMouseDown.current) &&
+          !activeModalRef.current &&
+          !is3DWiringModeRef.current &&
+          !pendingPlacementPartRef.current &&
+          !isRepositioningTableRef.current &&
+          !is3DDraggingRef.current &&
+          !dragWireRef.current.active;
+
+        if (!canFreeLook) {
+          lastHoverMouseRef.current = null;
+          return;
+        }
+
+        if (!lastHoverMouseRef.current) {
+          lastHoverMouseRef.current = { x: e.clientX, y: e.clientY };
+          mousePos.current = { x: e.clientX, y: e.clientY };
+          return;
+        }
+
+        const dx = e.clientX - lastHoverMouseRef.current.x;
+        const dy = e.clientY - lastHoverMouseRef.current.y;
+        lastHoverMouseRef.current = { x: e.clientX, y: e.clientY };
+        mousePos.current = { x: e.clientX, y: e.clientY };
+
         const rot = cameraRotation.current;
-        rot.y -= dx * 0.0035;
-        rot.x = Math.max(-Math.PI / 2.3, Math.min(Math.PI / 2.3, rot.x - dy * 0.0035));
+        rot.y -= dx * 0.0038;
+        rot.x = Math.max(-Math.PI / 2.3, Math.min(Math.PI / 2.3, rot.x - dy * 0.0038));
       }
     };
 
@@ -1348,6 +1478,14 @@ export default function ThreeCharacterWorld({
     };
 
     const dom = renderer.domElement;
+    const onPointerLockChange = () => {
+      setIsPointerLocked(document.pointerLockElement === dom);
+      lastHoverMouseRef.current = null;
+    };
+    const onMouseLeaveCanvas = () => {
+      lastHoverMouseRef.current = null;
+    };
+
     const onContextMenu = (e) => {
       e.preventDefault();
       if (dragWireRef.current.active) {
@@ -1370,8 +1508,10 @@ export default function ThreeCharacterWorld({
     dom.addEventListener('mousedown', onMouseDown);
     window.addEventListener('mouseup', onMouseUp);
     window.addEventListener('mousemove', onMouseMove);
+    dom.addEventListener('mouseleave', onMouseLeaveCanvas);
     dom.addEventListener('wheel', onWheel, { passive: false });
     dom.addEventListener('contextmenu', onContextMenu);
+    document.addEventListener('pointerlockchange', onPointerLockChange);
 
     // 11. Physics & Animation Render Loop
     let animId;
@@ -1404,27 +1544,26 @@ export default function ThreeCharacterWorld({
       // Check Direct Pointer/Crosshair Aiming at 3D Tabletop Components
       if (camera && componentsGroupRef.current && componentsGroupRef.current.children.length > 0) {
         const raycaster = new THREE.Raycaster();
-        // In FPP mode, look direction is dead center (0, 0). In Orbit mode, mouse pointer position.
-        const pointerPos = (physicsRef.current?.cameraMode === 'fpp')
+        const isLocked = document.pointerLockElement === renderer.domElement;
+        const isFpp = physicsRef.current?.cameraMode === 'fpp';
+
+        // In FPP mode (or pointer-locked), check center crosshair (0,0) first; if not locked, fallback to cursor pointer
+        const primaryPos = (isFpp || isLocked)
           ? new THREE.Vector2(0, 0)
           : new THREE.Vector2(pointerCoordRef.current.x, pointerCoordRef.current.y);
 
-        raycaster.setFromCamera(pointerPos, camera);
-        const hits = raycaster.intersectObjects(componentsGroupRef.current.children, true);
+        raycaster.setFromCamera(primaryPos, camera);
+        let targetedComp = findComponentFromHits(
+          raycaster.intersectObjects(componentsGroupRef.current.children, true),
+          5.0
+        );
 
-        let targetedComp = null;
-        if (hits.length > 0) {
-          const firstHit = hits[0];
-          // Interactive target distance limit: 4.2m
-          if (firstHit.distance < 4.2) {
-            let curr = firstHit.object;
-            while (curr && !curr.userData?.compData && curr.parent) {
-              curr = curr.parent;
-            }
-            if (curr?.userData?.compData) {
-              targetedComp = curr.userData.compData;
-            }
-          }
+        if (!targetedComp && isFpp && !isLocked) {
+          raycaster.setFromCamera(new THREE.Vector2(pointerCoordRef.current.x, pointerCoordRef.current.y), camera);
+          targetedComp = findComponentFromHits(
+            raycaster.intersectObjects(componentsGroupRef.current.children, true),
+            5.0
+          );
         }
 
         if (targetedComp) {
@@ -1594,8 +1733,13 @@ export default function ThreeCharacterWorld({
       dom.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mouseup', onMouseUp);
       window.removeEventListener('mousemove', onMouseMove);
+      dom.removeEventListener('mouseleave', onMouseLeaveCanvas);
       dom.removeEventListener('wheel', onWheel);
       dom.removeEventListener('contextmenu', onContextMenu);
+      document.removeEventListener('pointerlockchange', onPointerLockChange);
+      if (document.pointerLockElement === dom) {
+        document.exitPointerLock?.();
+      }
       window.removeEventListener('resize', updateCanvasDimensions);
       resizeObserver.disconnect();
       window.__capture3DTabletopSnapshot = null;
@@ -2303,6 +2447,28 @@ export default function ThreeCharacterWorld({
         </div>
       )}
 
+      {/* ── Center Crosshair & Look Mode Hint (1st Person Mode) ── */}
+      {cameraMode === 'fpp' && !is3DWiringMode && !activeModal && (
+        <>
+          <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 flex items-center justify-center">
+            <div
+              className={`w-2.5 h-2.5 rounded-full border ${
+                interactTarget
+                  ? 'bg-green-500 border-green-900'
+                  : 'bg-white/80 border-slate-700'
+              }`}
+            />
+          </div>
+          <div className="pointer-events-none absolute bottom-14 left-3 z-20 bg-white/95 border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg text-[10px] font-sans shadow-sm">
+            {isPointerLocked ? (
+              <span><b className="text-green-800">360° Look Locked</b> • Move mouse to look • <b>WASD</b> Walk • <b>[E]</b> Inspect • <b>[Esc]</b> Free cursor</span>
+            ) : (
+              <span>Move mouse to look • <b>Click</b> view for 360° lock • <b>WASD</b> Walk • Aim &amp; press <b>[E]</b> to interact</span>
+            )}
+          </div>
+        </>
+      )}
+
       {/* ── Compact Direct Pointer Inspection Chip with Close Option ── */}
       {interactTarget && !is3DWiringMode && !is3DDragging && (
         <div 
@@ -2342,7 +2508,16 @@ export default function ThreeCharacterWorld({
             <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
               <div className="flex items-center gap-2">
                 <Cpu className="w-5 h-5 text-green-700" />
-                <h3 className="font-bold text-sm text-slate-900">{activeModal.name} Physical Telemetry</h3>
+                <div>
+                  <h3 className="font-bold text-sm text-slate-900">
+                    {activeModal.name || activeModal.label || activeModal.type} Physical Telemetry
+                  </h3>
+                  {(activeModal.category || activeModal.val) && (
+                    <p className="text-[11px] text-slate-500 font-mono">
+                      {[activeModal.category, activeModal.val].filter(Boolean).join(' • ')}
+                    </p>
+                  )}
+                </div>
               </div>
               <button 
                 onClick={() => setActiveModal(null)}
@@ -2375,14 +2550,43 @@ export default function ThreeCharacterWorld({
                   <div className="text-slate-900 font-bold text-sm mt-0.5">{temperature} °C</div>
                 </div>
               </div>
+
+              {Array.isArray(activeModal.pins) && activeModal.pins.length > 0 && (
+                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                  <div className="text-slate-500 text-[10px] font-semibold mb-1.5">Component Pins ({activeModal.pins.length})</div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeModal.pins.map((p) => (
+                      <span
+                        key={p.id || p.name}
+                        className="px-2 py-0.5 rounded bg-white border border-slate-300 text-[10px] font-mono text-slate-800"
+                      >
+                        {p.name || p.id}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
-            <div className="mt-4 pt-3 border-t border-slate-200 flex justify-end">
+            <div className="mt-4 pt-3 border-t border-slate-200 flex justify-between items-center gap-2">
+              {!activeModal.isBreadboard && activeModal.id ? (
+                <button
+                  onClick={() => {
+                    setSelected3DComp(activeModal);
+                    setActiveModal(null);
+                  }}
+                  className="px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold cursor-pointer"
+                >
+                  Select to Move / Rotate
+                </button>
+              ) : (
+                <span />
+              )}
               <button
                 onClick={() => setActiveModal(null)}
                 className="px-4 py-1.5 bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 rounded-lg text-xs font-bold cursor-pointer"
               >
-                Close Inspection
+                Close [E / Esc]
               </button>
             </div>
           </div>
