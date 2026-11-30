@@ -24,6 +24,7 @@ import IndianCostEstimatorModal from './components/IndianCostEstimatorModal';
 import SolveForIndiaModal from './components/SolveForIndiaModal';
 import AICircuitAssistant from './components/AICircuitAssistant';
 import { analyzeCircuitFailures } from './engine/CircuitFailureEngine';
+import { getActiveSessionUser } from './utils/authStorage';
 
 // Default pre-wired cyber-physical benchtop lab circuit (Solar + MPPT + LED + Multimeter)
 const DEFAULT_PLACED_COMPONENTS = [
@@ -167,14 +168,7 @@ export default function App() {
   const [isHILModalOpen, setIsHILModalOpen] = useState(false);
 
   // User Authentication & Saved Circuits State
-  const [user, setUser] = useState(() => {
-    try {
-      const stored = localStorage.getItem('pivot_user') || localStorage.getItem('circuitverse_user');
-      return stored ? JSON.parse(stored) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState(() => getActiveSessionUser());
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
@@ -395,16 +389,16 @@ export default function App() {
   const CurrentSceneIcon = currentSceneObj.icon;
 
   return (
-    <div className="w-full h-full min-h-screen max-w-[100vw] overflow-x-hidden overflow-y-hidden print:overflow-visible print:h-auto print:min-h-0 print:block print:bg-white print:text-black bg-[#070b14] text-slate-100 flex flex-col font-sans select-none">
+    <div className="w-full h-full min-h-screen max-w-[100vw] overflow-x-hidden overflow-y-hidden print:overflow-visible print:h-auto print:min-h-0 print:block print:bg-white print:text-black bg-white text-slate-900 flex flex-col font-sans select-none">
       {/* ── Top Navbar (Hidden in Print, Fits 100% on Screen without overflowing) ── */}
-      <header className="h-12 w-full max-w-[100vw] shrink-0 bg-[#0b101d] border-b border-[#1a253c] px-3 flex items-center justify-between text-xs overflow-visible relative z-40 print:hidden gap-2">
+      <header className="h-12 w-full max-w-[100vw] shrink-0 bg-white border-b border-slate-200 px-3 flex items-center justify-between text-xs overflow-visible relative z-40 print:hidden gap-2">
         {/* Brand */}
         <div className="flex items-center gap-2 shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 border border-cyan-400/40 flex items-center justify-center text-white font-black text-sm shadow-[0_0_12px_rgba(6,182,212,0.4)]">
+          <div className="w-7 h-7 rounded-lg bg-green-100 border border-green-300 flex items-center justify-center text-green-800 font-black text-sm">
             ⚡
           </div>
-          <span className="font-extrabold text-xs sm:text-sm text-white tracking-tight whitespace-nowrap">
-            <span className="font-black text-cyan-400 tracking-wider">PIVOT</span> <span className="text-white/80">Electronics Lab</span>
+          <span className="font-bold text-xs sm:text-sm text-slate-900 tracking-tight whitespace-nowrap">
+            <span className="font-extrabold text-slate-900 tracking-wide">PIVOT</span> <span className="text-slate-600 font-medium">Electronics Lab</span>
           </span>
         </div>
 
@@ -417,19 +411,19 @@ export default function App() {
                 setIsEnvDropdownOpen(!isEnvDropdownOpen);
                 setIsMoreFeaturesOpen(false);
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#070b14] hover:bg-[#131c31] border border-white/20 hover:border-white/40 text-slate-200 text-xs font-semibold transition active:scale-95 shadow-sm"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold cursor-pointer"
               title="Select Simulation Environment"
             >
-              <CurrentSceneIcon className="w-3.5 h-3.5 text-white" />
+              <CurrentSceneIcon className="w-3.5 h-3.5 text-slate-600" />
               <span>{currentSceneObj.label}</span>
-              <ChevronDown className="w-3 h-3 text-slate-400" />
+              <ChevronDown className="w-3 h-3 text-slate-500" />
             </button>
 
             {isEnvDropdownOpen && (
               <div 
-                className="absolute left-0 top-full mt-1.5 w-52 bg-[#0b101d] border border-white/25 rounded-xl shadow-[0_12px_30px_rgba(0,0,0,0.85)] py-1.5 z-50 text-left font-sans backdrop-blur-md animate-fade-in"
+                className="absolute left-0 top-full mt-1.5 w-52 bg-white border border-slate-200 rounded-xl shadow-md py-1.5 z-50 text-left font-sans"
               >
-                <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-[#1a253c]">
+                <div className="px-3 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100">
                   Select Environment
                 </div>
                 {SCENE_OPTIONS.map((loc) => {
@@ -443,18 +437,18 @@ export default function App() {
                         setActiveMode('world3d');
                         setIsEnvDropdownOpen(false);
                       }}
-                      className={`w-full px-3 py-2 flex items-center justify-between text-left transition ${
-                        isCur ? 'bg-white/10 text-white font-bold' : 'text-slate-300 hover:bg-[#131c31] hover:text-white'
+                      className={`w-full px-3 py-2 flex items-center justify-between text-left cursor-pointer ${
+                        isCur ? 'bg-green-100 text-green-900 font-semibold' : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                       }`}
                     >
                       <div className="flex items-center gap-2">
-                        <Icon className={`w-3.5 h-3.5 ${isCur ? 'text-white' : 'text-slate-400'}`} />
+                        <Icon className={`w-3.5 h-3.5 ${isCur ? 'text-green-700' : 'text-slate-500'}`} />
                         <div>
                           <div className="text-xs">{loc.label}</div>
-                          <div className="text-[9px] text-slate-500 font-normal">{loc.desc}</div>
+                          <div className={`text-[9px] font-normal ${isCur ? 'text-green-700' : 'text-slate-500'}`}>{loc.desc}</div>
                         </div>
                       </div>
-                      {isCur && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
+                      {isCur && <span className="w-1.5 h-1.5 rounded-full bg-green-600" />}
                     </button>
                   );
                 })}
@@ -462,14 +456,14 @@ export default function App() {
             )}
           </div>
 
-          {/* Mode Switcher Tabs (2D Circuit Schematic / Virtual World 3D) - Pure White Theme */}
-          <div className="flex items-center bg-[#070b14] p-0.5 rounded-lg border border-white/20 text-xs font-semibold gap-0.5 shrink-0">
+          {/* Mode Switcher Tabs (2D Circuit Schematic / Virtual World 3D) */}
+          <div className="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-semibold gap-0.5 shrink-0">
             <button
               onClick={() => { setActiveMode('proteus'); setActiveTool('select'); }}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded transition ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md cursor-pointer border ${
                 activeMode === 'proteus'
-                  ? 'bg-white text-slate-950 font-bold shadow-[0_0_12px_rgba(255,255,255,0.4)]'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-green-100 text-green-900 border-green-400 font-semibold'
+                  : 'bg-transparent text-slate-600 border-transparent hover:text-slate-900'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -477,10 +471,10 @@ export default function App() {
             </button>
             <button
               onClick={() => { setActiveMode('world3d'); setActiveTool('environment'); }}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded transition ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md cursor-pointer border ${
                 activeMode === 'world3d'
-                  ? 'bg-emerald-500 text-slate-950 font-bold shadow-[0_0_12px_rgba(16,185,129,0.4)]'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-green-100 text-green-900 border-green-400 font-semibold'
+                  : 'bg-transparent text-slate-600 border-transparent hover:text-slate-900'
               }`}
             >
               <Box className="w-3.5 h-3.5" />
@@ -491,10 +485,10 @@ export default function App() {
           {/* Physical Environment Lighting Mode: Workbench Focus (Clean) vs Outdoor Weather Simulation */}
           <button
             onClick={() => setEnvironmentMode(prev => prev === 'clean' ? 'outdoor' : 'clean')}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition active:scale-95 shadow-sm ${
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
               environmentMode === 'clean'
-                ? 'bg-amber-400/15 border-amber-400/40 text-amber-300 hover:bg-amber-400/25'
-                : 'bg-sky-500/15 border-sky-400/40 text-sky-300 hover:bg-sky-500/25'
+                ? 'bg-green-100 border-green-400 text-green-900'
+                : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
             }`}
             title={
               environmentMode === 'clean'
@@ -504,12 +498,12 @@ export default function App() {
           >
             {environmentMode === 'clean' ? (
               <>
-                <Lightbulb className="w-3.5 h-3.5 text-amber-400" />
+                <Lightbulb className="w-3.5 h-3.5 text-green-700" />
                 <span className="hidden xl:inline">Workbench Focus</span>
               </>
             ) : (
               <>
-                <Cloud className="w-3.5 h-3.5 text-sky-400" />
+                <Cloud className="w-3.5 h-3.5 text-slate-600" />
                 <span className="hidden xl:inline">Outdoor Weather</span>
               </>
             )}
@@ -522,20 +516,20 @@ export default function App() {
                 setIsMoreFeaturesOpen(!isMoreFeaturesOpen);
                 setIsEnvDropdownOpen(false);
               }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#070b14] hover:bg-[#131c31] border border-white/20 hover:border-white/40 text-slate-200 text-xs font-semibold transition active:scale-95 shadow-sm"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold cursor-pointer"
               title="More Engineering Features"
             >
-              <Sparkles className="w-3.5 h-3.5 text-white" />
+              <Sparkles className="w-3.5 h-3.5 text-slate-600" />
               <span>More Features</span>
-              <ChevronDown className="w-3 h-3 text-slate-400" />
+              <ChevronDown className="w-3 h-3 text-slate-500" />
             </button>
 
             {isMoreFeaturesOpen && (
               <div 
-                className="absolute left-0 top-full mt-1.5 w-64 bg-[#0b101d] border border-white/25 rounded-xl shadow-[0_12px_30px_rgba(0,0,0,0.85)] py-1.5 z-50 text-left font-sans backdrop-blur-md animate-fade-in"
+                className="absolute left-0 top-full mt-1.5 w-64 bg-white border border-slate-200 rounded-xl shadow-md py-1.5 z-50 text-left font-sans"
               >
-                <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-[#1a253c]">
-                  Engineering & Innovation Tools
+                <div className="px-3 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100">
+                  Engineering &amp; Innovation Tools
                 </div>
                 
                 {/* Hardware In The Loop (HIL) Feature */}
@@ -544,17 +538,17 @@ export default function App() {
                     setIsMoreFeaturesOpen(false);
                     setIsHILModalOpen(true);
                   }}
-                  className="w-full px-3 py-2.5 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition group cursor-pointer bg-cyan-950/30 border-b border-[#1a253c]"
+                  className="w-full px-3 py-2.5 hover:bg-green-50 text-left flex items-center gap-2.5 text-slate-800 cursor-pointer border-b border-slate-100"
                 >
-                  <div className="w-6 h-6 rounded-lg bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300 shadow-[0_0_10px_rgba(6,182,212,0.3)] shrink-0">
+                  <div className="w-6 h-6 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-700 shrink-0">
                     <Usb className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                    <div className="text-xs font-semibold text-slate-900 flex items-center gap-1.5">
                       <span>Hardware In The Loop (HIL)</span>
-                      <span className="px-1.5 py-0.2 bg-cyan-500/20 text-cyan-300 text-[9px] rounded font-mono font-bold">USB</span>
+                      <span className="px-1.5 py-0.2 bg-slate-100 text-slate-700 border border-slate-200 text-[9px] rounded font-mono font-bold">USB</span>
                     </div>
-                    <div className="text-[10px] text-cyan-300/80">Connect physical Arduino / ESP32 via USB cable</div>
+                    <div className="text-[10px] text-slate-500">Connect physical Arduino / ESP32 via USB cable</div>
                   </div>
                 </button>
 
@@ -564,12 +558,12 @@ export default function App() {
                     setIsMoreFeaturesOpen(false);
                     setIsCostEstimatorOpen(true);
                   }}
-                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition"
+                  className="w-full px-3 py-2 hover:bg-green-50 text-left flex items-center gap-2.5 text-slate-800 cursor-pointer"
                 >
-                  <span className="text-emerald-400 font-bold font-mono text-sm shrink-0">₹</span>
+                  <span className="text-slate-600 font-bold font-mono text-sm shrink-0 w-4 text-center">₹</span>
                   <div>
-                    <div className="text-xs font-semibold">Hardware Cost Estimator</div>
-                    <div className="text-[10px] text-slate-400">Bill of Materials & Indian component rates</div>
+                    <div className="text-xs font-semibold text-slate-900">Hardware Cost Estimator</div>
+                    <div className="text-[10px] text-slate-500">Bill of Materials &amp; Indian component rates</div>
                   </div>
                 </button>
 
@@ -579,12 +573,12 @@ export default function App() {
                     setIsMoreFeaturesOpen(false);
                     setIsIndiaKitsOpen(true);
                   }}
-                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c]"
+                  className="w-full px-3 py-2 hover:bg-green-50 text-left flex items-center gap-2.5 text-slate-800 border-t border-slate-100 cursor-pointer"
                 >
-                  <span className="text-base shrink-0">🇮🇳</span>
+                  <span className="text-sm shrink-0 w-4 text-center">🇮🇳</span>
                   <div>
-                    <div className="text-xs font-semibold">Solve for India Kits</div>
-                    <div className="text-[10px] text-slate-400">Solar pumps, EV telemetry & smart village IoT</div>
+                    <div className="text-xs font-semibold text-slate-900">Solve for India Kits</div>
+                    <div className="text-[10px] text-slate-500">Solar pumps, EV telemetry &amp; smart village IoT</div>
                   </div>
                 </button>
 
@@ -594,12 +588,12 @@ export default function App() {
                     setIsMoreFeaturesOpen(false);
                     setIsCollabModalOpen(true);
                   }}
-                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c]"
+                  className="w-full px-3 py-2 hover:bg-green-50 text-left flex items-center gap-2.5 text-slate-800 border-t border-slate-100 cursor-pointer"
                 >
-                  <Users className="w-4 h-4 text-sky-400 shrink-0" />
+                  <Users className="w-4 h-4 text-slate-600 shrink-0" />
                   <div>
-                    <div className="text-xs font-semibold">Team Collaboration</div>
-                    <div className="text-[10px] text-slate-400">
+                    <div className="text-xs font-semibold text-slate-900">Team Collaboration</div>
+                    <div className="text-[10px] text-slate-500">
                       {isCollabActive ? `Active Room: ${roomCode}` : 'Invite peers with room link'}
                     </div>
                   </div>
@@ -611,12 +605,12 @@ export default function App() {
                     setIsMoreFeaturesOpen(false);
                     handleOpenSaveModal();
                   }}
-                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c] cursor-pointer"
+                  className="w-full px-3 py-2 hover:bg-green-50 text-left flex items-center gap-2.5 text-slate-800 border-t border-slate-100 cursor-pointer"
                 >
-                  <Save className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <Save className="w-4 h-4 text-slate-600 shrink-0" />
                   <div>
-                    <div className="text-xs font-semibold">Save & Load Circuits</div>
-                    <div className="text-[10px] text-slate-400">Save designs, import JSON & manage versions</div>
+                    <div className="text-xs font-semibold text-slate-900">Save &amp; Load Circuits</div>
+                    <div className="text-[10px] text-slate-500">Save designs, import JSON &amp; manage versions</div>
                   </div>
                 </button>
 
@@ -630,12 +624,12 @@ export default function App() {
                       setIsAuthModalOpen(true);
                     }
                   }}
-                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c] cursor-pointer"
+                  className="w-full px-3 py-2 hover:bg-green-50 text-left flex items-center gap-2.5 text-slate-800 border-t border-slate-100 cursor-pointer"
                 >
-                  <ShieldCheck className="w-4 h-4 text-amber-400 shrink-0" />
+                  <ShieldCheck className="w-4 h-4 text-slate-600 shrink-0" />
                   <div>
-                    <div className="text-xs font-semibold">Account & Profile Settings</div>
-                    <div className="text-[10px] text-slate-400">Edit username, avatar & account security</div>
+                    <div className="text-xs font-semibold text-slate-900">Account &amp; Profile Settings</div>
+                    <div className="text-[10px] text-slate-500">Edit username, avatar &amp; account security</div>
                   </div>
                 </button>
 
@@ -646,12 +640,12 @@ export default function App() {
                     setPrintModalMode('2d');
                     setIsPrintModalOpen(true);
                   }}
-                  className="w-full px-3 py-2 hover:bg-[#131c31] text-left flex items-center gap-2.5 text-slate-200 hover:text-white transition border-t border-[#1a253c] cursor-pointer"
+                  className="w-full px-3 py-2 hover:bg-green-50 text-left flex items-center gap-2.5 text-slate-800 border-t border-slate-100 cursor-pointer"
                 >
-                  <Printer className="w-4 h-4 text-white shrink-0" />
+                  <Printer className="w-4 h-4 text-slate-600 shrink-0" />
                   <div>
-                    <div className="text-xs font-semibold">Print & Blueprint Manual</div>
-                    <div className="text-[10px] text-slate-400">CAD schematic, parts list & viva guide</div>
+                    <div className="text-xs font-semibold text-slate-900">Print &amp; Blueprint Manual</div>
+                    <div className="text-[10px] text-slate-500">CAD schematic, parts list &amp; viva guide</div>
                   </div>
                 </button>
               </div>
@@ -664,12 +658,12 @@ export default function App() {
           {/* Waveform Monitor Button */}
           <button
             onClick={() => setIsWaveformOpen(true)}
-            className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/30 font-bold text-xs transition shadow-[0_0_15px_rgba(255,255,255,0.15)] group active:scale-95 cursor-pointer"
+            className="flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs cursor-pointer"
             title="Open Detailed Real-Time Waveform & Oscilloscope Analysis"
           >
-            <Activity className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
+            <Activity className="w-3.5 h-3.5 text-green-700" />
             <span className="font-semibold text-xs tracking-wide hidden sm:inline">Waveform Monitor</span>
-            <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] sm:text-[11px] border border-emerald-500/30">
+            <span className="px-1.5 py-0.2 rounded bg-green-100 text-green-900 font-mono text-[10px] sm:text-[11px] border border-green-300">
               {voltage.toFixed(2)} V
             </span>
           </button>
@@ -677,10 +671,10 @@ export default function App() {
           {/* Quick Save Circuit Button (Requires Sign In) */}
           <button
             onClick={handleOpenSaveModal}
-            className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/30 font-bold text-xs transition shadow-sm active:scale-95 cursor-pointer"
+            className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs cursor-pointer"
             title="Save Circuit & Access Stored Projects"
           >
-            <Save className="w-3.5 h-3.5 text-white" />
+            <Save className="w-3.5 h-3.5 text-slate-600" />
             <span className="hidden md:inline">Save</span>
           </button>
 
@@ -689,27 +683,30 @@ export default function App() {
             <div className="relative">
               <button
                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                className="flex items-center gap-1.5 p-1 pr-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 text-white text-xs transition cursor-pointer"
+                className="flex items-center gap-1.5 p-1 pr-2 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs cursor-pointer"
                 title={user.name}
               >
                 {user.avatar ? (
-                  <img src={user.avatar} alt={user.name} className="w-6 h-6 rounded-lg object-cover border border-white/40" />
+                  <img src={user.avatar} alt={user.name} className="w-6 h-6 rounded-md object-cover border border-slate-300" />
                 ) : (
-                  <div className="w-6 h-6 rounded-lg bg-slate-800 border border-white/30 flex items-center justify-center text-white font-bold text-[10px]">
-                    {user.name ? user.name[0].toUpperCase() : <User className="w-3.5 h-3.5 text-slate-300" />}
+                  <div className="w-6 h-6 rounded-md bg-green-100 border border-green-300 flex items-center justify-center text-green-900 font-bold text-[10px]">
+                    {user.name ? user.name[0].toUpperCase() : <User className="w-3.5 h-3.5 text-green-800" />}
                   </div>
                 )}
-                <span className="font-bold text-xs max-w-[80px] truncate hidden lg:inline">{user.name.split(' ')[0]}</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                <span className="font-semibold text-xs max-w-[80px] truncate hidden lg:inline">{user.name.split(' ')[0]}</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-green-600" />
               </button>
 
               {isUserMenuOpen && (
-                <div className="absolute right-0 top-full mt-1.5 w-56 bg-[#0b101d] border border-white/25 rounded-2xl shadow-[0_12px_30px_rgba(0,0,0,0.85)] p-2 z-50 text-left backdrop-blur-md animate-fade-in font-sans">
-                  <div className="px-3 py-2 border-b border-white/10">
-                    <div className="text-xs font-bold text-white truncate">{user.name}</div>
-                    <div className="text-[10px] text-emerald-400 font-mono flex items-center gap-1 mt-0.5">
-                      <ShieldCheck className="w-3 h-3" />
-                      <span>{user.method || 'Verified Account'}</span>
+                <div className="absolute right-0 top-full mt-1.5 w-56 bg-white border border-slate-200 rounded-xl shadow-md p-2 z-50 text-left font-sans">
+                  <div className="px-3 py-2 border-b border-slate-100">
+                    <div className="text-xs font-bold text-slate-900 truncate">{user.name}</div>
+                    {(user.email || user.phone) && (
+                      <div className="text-[11px] text-slate-500 font-mono truncate">{user.email || user.phone}</div>
+                    )}
+                    <div className={`text-[10px] font-mono flex items-center gap-1 mt-0.5 ${user.isVerified ? 'text-green-700' : 'text-slate-500'}`}>
+                      {user.isVerified && <ShieldCheck className="w-3 h-3" />}
+                      <span>{user.method || (user.isVerified ? 'Verified Account' : 'Local Profile')}</span>
                     </div>
                   </div>
 
@@ -718,10 +715,10 @@ export default function App() {
                       setIsUserMenuOpen(false);
                       setIsAccountModalOpen(true);
                     }}
-                    className="w-full px-3 py-2 hover:bg-[#131c31] rounded-xl text-left flex items-center gap-2 text-xs text-slate-200 hover:text-white transition mt-1 cursor-pointer"
+                    className="w-full px-3 py-2 hover:bg-green-50 rounded-lg text-left flex items-center gap-2 text-xs text-slate-700 hover:text-slate-900 mt-1 cursor-pointer"
                   >
-                    <User className="w-3.5 h-3.5 text-white" />
-                    <span>Account & Avatar Settings</span>
+                    <User className="w-3.5 h-3.5 text-slate-600" />
+                    <span>Account &amp; Avatar Settings</span>
                   </button>
 
                   <button
@@ -729,15 +726,15 @@ export default function App() {
                       setIsUserMenuOpen(false);
                       handleOpenSaveModal();
                     }}
-                    className="w-full px-3 py-2 hover:bg-[#131c31] rounded-xl text-left flex items-center gap-2 text-xs text-slate-200 hover:text-white transition mt-0.5 cursor-pointer"
+                    className="w-full px-3 py-2 hover:bg-green-50 rounded-lg text-left flex items-center gap-2 text-xs text-slate-700 hover:text-slate-900 mt-0.5 cursor-pointer"
                   >
-                    <FolderOpen className="w-3.5 h-3.5 text-white" />
+                    <FolderOpen className="w-3.5 h-3.5 text-slate-600" />
                     <span>My Saved Circuits</span>
                   </button>
 
                   <button
                     onClick={handleSignOut}
-                    className="w-full px-3 py-2 hover:bg-rose-950/40 rounded-xl text-left flex items-center gap-2 text-xs text-rose-300 hover:text-rose-200 transition border-t border-white/10 mt-1 cursor-pointer"
+                    className="w-full px-3 py-2 hover:bg-red-50 rounded-lg text-left flex items-center gap-2 text-xs text-red-700 border-t border-slate-100 mt-1 cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Log Out</span>
@@ -748,10 +745,10 @@ export default function App() {
           ) : (
             <button
               onClick={() => setIsAuthModalOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-950 font-black text-xs transition shadow-[0_0_15px_rgba(255,255,255,0.35)] active:scale-95 cursor-pointer"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 font-semibold text-xs cursor-pointer"
               title="Sign in with Mobile OTP, Google, or Email"
             >
-              <User className="w-3.5 h-3.5 text-slate-950" />
+              <User className="w-3.5 h-3.5 text-green-800" />
               <span>Sign In</span>
             </button>
           )}
@@ -759,7 +756,7 @@ export default function App() {
           {/* Welcome / About Lab Info Button */}
           <button
             onClick={() => setIsWelcomeModalOpen(true)}
-            className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition cursor-pointer"
+            className="p-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 hover:text-slate-900 cursor-pointer"
             title="About Open-World Lab & Tour"
           >
             <HelpCircle className="w-3.5 h-3.5" />
@@ -769,19 +766,19 @@ export default function App() {
 
       {/* Real-time Component Damage & Short Circuit Alert Banner */}
       {failureReport && failureReport.failureAlerts && failureReport.failureAlerts.length > 0 && (
-        <div className="bg-rose-950/95 border-b border-rose-500/60 text-white px-4 py-2 flex items-center justify-between shadow-[0_4px_20px_rgba(239,68,68,0.4)] z-40 backdrop-blur-md animate-fade-in font-sans shrink-0">
+        <div className="bg-red-50 border-b border-red-200 text-red-900 px-4 py-2 flex items-center justify-between z-40 font-sans shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-6 h-6 rounded-lg bg-rose-600/30 border border-rose-500 flex items-center justify-center text-rose-400 shrink-0 animate-pulse">
+            <div className="w-6 h-6 rounded-lg bg-red-100 border border-red-300 flex items-center justify-center text-red-700 shrink-0">
               <Flame className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-rose-200 flex items-center gap-2">
+              <div className="text-xs font-bold text-red-900 flex items-center gap-2">
                 <span>HARDWARE DAMAGE DETECTED ({failureReport.failureAlerts.length} FAULT{failureReport.failureAlerts.length > 1 ? 'S' : ''})</span>
-                <span className="px-1.5 py-0.5 rounded bg-rose-500/30 text-[10px] text-rose-300 font-mono">
+                <span className="px-1.5 py-0.5 rounded bg-red-100 border border-red-200 text-[10px] text-red-800 font-mono">
                   {failureReport.failureAlerts[0].title}
                 </span>
               </div>
-              <div className="text-[11px] text-rose-300/90 truncate">
+              <div className="text-[11px] text-red-700 truncate">
                 {failureReport.failureAlerts[0].cause}
               </div>
             </div>
@@ -789,7 +786,7 @@ export default function App() {
           <div className="flex items-center gap-2 shrink-0 ml-3">
             <button
               onClick={handleRepairComponents}
-              className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition shadow-md active:scale-95 cursor-pointer flex items-center gap-1.5"
+              className="px-3 py-1 rounded-lg bg-white hover:bg-red-100 text-red-800 border border-red-300 font-bold text-xs cursor-pointer flex items-center gap-1.5"
             >
               <span>Repair Circuit</span>
             </button>
@@ -800,7 +797,7 @@ export default function App() {
       {/* ── Main Body: Left Vertical Icon Toolbar + Center Workspace (Hidden in Print) ── */}
       <div className="flex-1 flex overflow-hidden min-h-0 w-full max-w-full print:hidden">
         {/* Left Toolbar (Automatically hidden when in full-screen Virtual World) */}
-        <aside className={`w-14 shrink-0 bg-[#0b101d] border-r border-[#1a253c] flex flex-col items-center py-2 gap-1.5 z-30 select-none ${activeMode === 'world3d' ? 'hidden' : 'flex'}`}>
+        <aside className={`w-14 shrink-0 bg-white border-r border-slate-200 flex flex-col items-center py-2 gap-1.5 z-30 select-none ${activeMode === 'world3d' ? 'hidden' : 'flex'}`}>
           {leftTools.map((tool) => {
             const Icon = tool.icon;
             const isToolActive = activeTool === tool.id;
@@ -810,10 +807,10 @@ export default function App() {
                 key={tool.id}
                 onClick={tool.action}
                 title={tool.label}
-                className={`w-11 h-11 rounded-xl flex flex-col items-center justify-center gap-0.5 transition ${
+                className={`w-11 h-11 rounded-lg flex flex-col items-center justify-center gap-0.5 border cursor-pointer ${
                   isToolActive
-                    ? 'bg-white/20 text-white border border-white/50 shadow-[0_0_12px_rgba(255,255,255,0.25)]'
-                    : 'text-slate-400 hover:text-white hover:bg-[#131c31]'
+                    ? 'bg-green-100 text-green-900 border-green-400 font-semibold'
+                    : 'bg-white text-slate-600 border-transparent hover:text-slate-900 hover:bg-slate-100'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -974,21 +971,23 @@ export default function App() {
       />
 
       {/* User Authentication Modal (Google, Mobile OTP, Email) */}
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => {
-          setIsAuthModalOpen(false);
-          setAuthNotice('');
-        }}
-        onLoginSuccess={(userData) => {
-          setUser(userData);
-          if (authNotice) {
-            setIsSaveModalOpen(true);
-          }
-          setAuthNotice('');
-        }}
-        initialNotice={authNotice}
-      />
+      {isAuthModalOpen && (
+        <AuthModal
+          isOpen={isAuthModalOpen}
+          onClose={() => {
+            setIsAuthModalOpen(false);
+            setAuthNotice('');
+          }}
+          onLoginSuccess={(userData) => {
+            setUser(userData);
+            if (authNotice) {
+              setIsSaveModalOpen(true);
+            }
+            setAuthNotice('');
+          }}
+          initialNotice={authNotice}
+        />
+      )}
 
       {/* Save & Load Circuit Projects Modal (Scoped to Account) */}
       <SaveCircuitModal
@@ -1005,12 +1004,14 @@ export default function App() {
       />
 
       {/* Account Profile & Avatar Settings Modal */}
-      <AccountSettingsModal
-        isOpen={isAccountModalOpen}
-        onClose={() => setIsAccountModalOpen(false)}
-        user={user}
-        onUpdateUser={(updated) => setUser(updated)}
-      />
+      {isAccountModalOpen && user && (
+        <AccountSettingsModal
+          isOpen={isAccountModalOpen}
+          onClose={() => setIsAccountModalOpen(false)}
+          user={user}
+          onUpdateUser={(updated) => setUser(updated)}
+        />
+      )}
 
       {/* Startup Welcome Intro Modal */}
       <WelcomeModal

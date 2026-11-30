@@ -1335,16 +1335,16 @@ export default function CircuitBuilderProteus({
   const selectedComp = placedComponents.find(c => c.id === selectedCompId);
 
   return (
-    <div className="w-full h-full flex flex-col bg-[#070b14] text-slate-100 select-none overflow-hidden font-sans">
+    <div className="w-full h-full flex flex-col bg-white text-slate-900 select-none overflow-hidden font-sans">
       {/* ── Top Action Bar (Overflow visible for Print dropdown) ── */}
-      <div className="h-11 shrink-0 bg-[#0b101d] border-b border-[#1a253c] px-3 flex items-center justify-between text-xs overflow-visible relative z-30">
+      <div className="h-11 shrink-0 bg-white border-b border-slate-200 px-3 flex items-center justify-between text-xs overflow-visible relative z-30">
         <div className="flex items-center gap-2 shrink-0">
-          <span className="w-2.5 h-2.5 rounded-sm bg-white shadow-[0_0_10px_rgba(255,255,255,0.8)] shrink-0" />
-          <span className="font-extrabold text-white shrink-0 text-xs tracking-wide">CIRCUIT SCHEMATIC WORKBENCH</span>
-          <div className="hidden sm:flex items-center gap-1.5 text-[10px] text-slate-300 bg-[#070b14] px-2 py-0.5 rounded border border-[#1a253c]">
-            <span>Netlist: <b className="text-emerald-400 font-mono">{wires.length}</b></span>
+          <span className="w-2.5 h-2.5 rounded-sm bg-green-600 shrink-0" />
+          <span className="font-bold text-slate-900 shrink-0 text-xs tracking-wide">CIRCUIT SCHEMATIC WORKBENCH</span>
+          <div className="hidden sm:flex items-center gap-1.5 text-[10px] text-slate-600 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
+            <span>Netlist: <b className="text-green-800 font-mono">{wires.length}</b></span>
             <span>|</span>
-            <span>Parts: <b className="text-white font-mono">{placedComponents.length}</b></span>
+            <span>Parts: <b className="text-slate-900 font-mono">{placedComponents.length}</b></span>
           </div>
         </div>
 
@@ -1353,16 +1353,16 @@ export default function CircuitBuilderProteus({
           <button
             onClick={handleRotate}
             disabled={!selectedCompId}
-            className="flex items-center gap-1 px-2.5 py-1 bg-[#131c31] hover:bg-[#1a253c] disabled:opacity-30 disabled:hover:bg-[#131c31] text-slate-200 rounded-lg border border-[#22314e] text-[11px] transition"
+            className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-50 disabled:opacity-40 disabled:hover:bg-white text-slate-700 rounded-lg border border-slate-300 text-[11px] cursor-pointer"
             title="Rotate Component"
           >
-            <RotateCw className="w-3 h-3 text-slate-200" />
+            <RotateCw className="w-3 h-3 text-slate-600" />
             <span>Rotate</span>
           </button>
           <button
             onClick={handleDelete}
             disabled={!selectedCompId}
-            className="flex items-center gap-1 px-2.5 py-1 bg-rose-950/60 hover:bg-rose-900/80 disabled:opacity-30 disabled:hover:bg-rose-950/60 text-rose-300 rounded-lg border border-rose-800/80 text-[11px] transition"
+            className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-red-50 disabled:opacity-40 disabled:hover:bg-white text-slate-700 hover:text-red-700 rounded-lg border border-slate-300 text-[11px] cursor-pointer"
             title="Delete Selected Component"
           >
             <Trash2 className="w-3 h-3" />
@@ -1370,13 +1370,13 @@ export default function CircuitBuilderProteus({
           </button>
           <button
             onClick={handleClear}
-            className="px-2.5 py-1 bg-[#131c31] hover:bg-[#1a253c] text-slate-300 rounded-lg border border-[#22314e] text-[11px] transition"
+            className="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 rounded-lg border border-slate-300 text-[11px] cursor-pointer"
           >
             Clear
           </button>
           <button
             onClick={handleLoadSolarSample}
-            className="px-2.5 py-1 bg-[#131c31] hover:bg-[#1a253c] text-white rounded-lg border border-white/30 text-[11px] font-semibold transition"
+            className="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-800 rounded-lg border border-slate-300 text-[11px] font-semibold cursor-pointer"
           >
             Sample
           </button>
@@ -1385,19 +1385,19 @@ export default function CircuitBuilderProteus({
           <div className="relative">
             <button
               onClick={() => setIsPrintMenuOpen(!isPrintMenuOpen)}
-              className="flex items-center gap-1 px-3 py-1 bg-white/10 hover:bg-white/20 text-white rounded-lg border border-white/30 text-[11px] font-bold shadow transition active:scale-95"
+              className="flex items-center gap-1 px-3 py-1 bg-white hover:bg-slate-50 text-slate-800 rounded-lg border border-slate-300 text-[11px] font-semibold cursor-pointer"
               title="Print Manual / Photo Export"
             >
-              <Printer className="w-3 h-3 text-white" />
+              <Printer className="w-3 h-3 text-slate-600" />
               <span>Print</span>
-              <ChevronDown className="w-3 h-3 text-slate-300" />
+              <ChevronDown className="w-3 h-3 text-slate-500" />
             </button>
 
             {isPrintMenuOpen && (
               <div 
-                className="absolute right-0 top-full mt-2 w-72 bg-[#0b101d] border border-white/30 rounded-xl shadow-[0_10px_25px_rgba(0,0,0,0.8)] py-1.5 z-50 text-left font-sans"
+                className="absolute right-0 top-full mt-2 w-72 bg-white border border-slate-200 rounded-xl shadow-md py-1.5 z-50 text-left font-sans"
               >
-                <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-[#1a253c]">
+                <div className="px-3 py-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100">
                   Select Export Document
                 </div>
                 <button
@@ -1405,12 +1405,12 @@ export default function CircuitBuilderProteus({
                     setIsPrintMenuOpen(false);
                     onOpenPrintModal('2d');
                   }}
-                  className="w-full px-3 py-2.5 hover:bg-[#131c31] text-left flex items-start gap-2.5 transition"
+                  className="w-full px-3 py-2.5 hover:bg-green-50 text-left flex items-start gap-2.5 cursor-pointer"
                 >
-                  <FileText className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
+                  <FileText className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-xs font-bold text-white">2D Schematic & Hardware Guide</div>
-                    <div className="text-[10px] text-slate-400">CAD blueprint, 2D parts list & pinout manual</div>
+                    <div className="text-xs font-semibold text-slate-900">2D Schematic &amp; Hardware Guide</div>
+                    <div className="text-[10px] text-slate-500">CAD blueprint, 2D parts list &amp; pinout manual</div>
                   </div>
                 </button>
                 <button
@@ -1418,22 +1418,22 @@ export default function CircuitBuilderProteus({
                     setIsPrintMenuOpen(false);
                     onOpenPrintModal('3d');
                   }}
-                  className="w-full px-3 py-2.5 hover:bg-[#131c31] text-left flex items-start gap-2.5 transition border-t border-[#1a253c]"
+                  className="w-full px-3 py-2.5 hover:bg-green-50 text-left flex items-start gap-2.5 border-t border-slate-100 cursor-pointer"
                 >
-                  <Camera className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <Camera className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
                   <div>
-                    <div className="text-xs font-bold text-white">3D Tabletop Photo & Report</div>
-                    <div className="text-[10px] text-slate-400">Bench camera snapshot & telemetry report</div>
+                    <div className="text-xs font-semibold text-slate-900">3D Tabletop Photo &amp; Report</div>
+                    <div className="text-[10px] text-slate-500">Bench camera snapshot &amp; telemetry report</div>
                   </div>
                 </button>
               </div>
             )}
           </div>
 
-          {/* Prominent Execute Button - Pure White Theme */}
+          {/* Execute Button */}
           <button
             onClick={onExecuteIn3D}
-            className="flex items-center gap-1.5 px-3.5 py-1 bg-white hover:bg-slate-100 text-slate-950 font-black text-xs rounded-lg shadow-[0_0_20px_rgba(255,255,255,0.45)] transition active:scale-95 ml-1 border border-white/80"
+            className="flex items-center gap-1.5 px-3.5 py-1 bg-green-100 hover:bg-green-200 text-green-900 font-bold text-xs rounded-lg ml-1 border border-green-400 cursor-pointer"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>EXECUTE IN 3D →</span>
@@ -1444,7 +1444,7 @@ export default function CircuitBuilderProteus({
       {/* ── Main Split: Left Component Library with Graphics | Right Workbench Canvas ── */}
       <div className="flex-1 flex overflow-hidden min-h-0">
         {/* Left Component Library Drawer */}
-        <div className="w-80 shrink-0 bg-[#0b101d] border-r border-[#1a253c] flex flex-col overflow-hidden">
+        <div className="w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col overflow-hidden">
           <CircuitoComponentPicker
             onSelectComponent={handleAddComponent}
             onExpand={() => setIsCircuitoModalOpen(true)}
@@ -1454,13 +1454,9 @@ export default function CircuitBuilderProteus({
             is3D={false}
           />
 
-          {/* Quick Tips Box */}
-          <div className="p-2 bg-[#070b14] border-t border-[#1a253c] text-[10px] text-slate-400 font-sans shrink-0 space-y-0.5">
-            <div className="text-white font-bold">💡 Quick Shortcuts:</div>
-            <div>• <b>Click pin</b> to start wiring</div>
-            <div>• <b>Right click wire</b> to delete wire</div>
-            <div>• <b>Right click component</b> to change value</div>
-            <div>• <b>R key</b> to rotate | <b>Del key</b> to delete</div>
+          {/* Compact Quick Shortcuts */}
+          <div className="px-2 py-1.5 bg-slate-50 border-t border-slate-200 text-[9.5px] text-slate-600 font-sans shrink-0 leading-snug">
+            <span className="font-bold text-slate-800">Keys:</span> Click pin to wire • Right-click edit/del • <b>R</b> rotate • <b>Del</b> remove
           </div>
         </div>
 
@@ -1548,12 +1544,12 @@ export default function CircuitBuilderProteus({
               setWireSnapTarget(null);
             }
           }}
-          className="flex-1 min-w-0 relative overflow-hidden bg-[#ffffff] cursor-crosshair"
+          className="flex-1 min-w-0 relative overflow-hidden bg-white cursor-crosshair"
           style={{
             backgroundImage: `
-              radial-gradient(circle, #94a3b8 1px, transparent 1px),
-              linear-gradient(to right, rgba(203, 213, 225, 0.5) 1px, transparent 1px),
-              linear-gradient(to bottom, rgba(203, 213, 225, 0.5) 1px, transparent 1px)
+              radial-gradient(circle, #cbd5e1 1px, transparent 1px),
+              linear-gradient(to right, rgba(226, 232, 240, 0.7) 1px, transparent 1px),
+              linear-gradient(to bottom, rgba(226, 232, 240, 0.7) 1px, transparent 1px)
             `,
             backgroundSize: '20px 20px, 100px 100px, 100px 100px'
           }}
@@ -1565,10 +1561,10 @@ export default function CircuitBuilderProteus({
 
           {/* In-Progress Manual Pathing Helper Banner */}
           {wiringStart && (
-            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 border border-white/40 text-white px-4 py-2 rounded-full shadow-2xl flex items-center gap-3 text-xs font-mono backdrop-blur-md pointer-events-none select-none">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
+            <div className="absolute top-3 left-1/2 -translate-x-1/2 z-40 bg-white border border-green-400 text-slate-800 px-4 py-1.5 rounded-full shadow-sm flex items-center gap-2.5 text-xs font-mono pointer-events-none select-none">
+              <span className="w-2 h-2 rounded-full bg-green-600 shrink-0" />
               <span>
-                <b>Wiring:</b> Click canvas for 90° corner • <b>Click destination pin or wire to connect</b> • <kbd className="px-1.5 py-0.5 bg-slate-800 text-white rounded border border-white/30 text-[10px]">Space</kbd> flip corner • <kbd className="px-1.5 py-0.5 bg-slate-800 text-white rounded border border-white/30 text-[10px]">Backspace</kbd> undo • <kbd className="px-1.5 py-0.5 bg-slate-800 text-white rounded border border-white/30 text-[10px]">Esc</kbd> cancel
+                <b>Wiring:</b> Click canvas for 90° corner • <b>Click destination pin or wire to connect</b> • <kbd className="px-1.5 py-0.5 bg-slate-100 text-slate-800 rounded border border-slate-300 text-[10px]">Space</kbd> flip corner • <kbd className="px-1.5 py-0.5 bg-slate-100 text-slate-800 rounded border border-slate-300 text-[10px]">Backspace</kbd> undo • <kbd className="px-1.5 py-0.5 bg-slate-100 text-slate-800 rounded border border-slate-300 text-[10px]">Esc</kbd> cancel
               </span>
             </div>
           )}
@@ -1576,7 +1572,7 @@ export default function CircuitBuilderProteus({
           {/* Floating Action Badge above Selected Component */}
           {selectedComp && (
             <div
-              className="absolute z-40 flex items-center gap-1 bg-slate-900 border border-white/40 rounded-lg p-1 shadow-2xl animate-fade-in pointer-events-auto"
+              className="absolute z-40 flex items-center gap-1 bg-white border border-slate-300 rounded-lg p-1 shadow-sm pointer-events-auto"
               style={{
                 left: `${selectedComp.x}px`,
                 top: `${Math.max(10, selectedComp.y - 36)}px`
@@ -1585,23 +1581,23 @@ export default function CircuitBuilderProteus({
             >
               <button
                 onClick={handleRotate}
-                className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-white rounded text-[10px] font-bold flex items-center gap-1 transition"
+                className="px-2 py-0.5 bg-white hover:bg-green-50 text-slate-700 hover:text-green-900 rounded text-[10px] font-semibold flex items-center gap-1 border border-slate-200 cursor-pointer"
                 title="Rotate 90 degrees (R)"
               >
-                <RotateCw className="w-3 h-3 text-white" />
+                <RotateCw className="w-3 h-3" />
                 <span>Rotate</span>
               </button>
               <button
                 onClick={(e) => handleOpenContextMenu(selectedComp, e)}
-                className="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded text-[10px] font-bold flex items-center gap-1 transition"
+                className="px-2 py-0.5 bg-white hover:bg-green-50 text-slate-700 hover:text-green-900 rounded text-[10px] font-semibold flex items-center gap-1 border border-slate-200 cursor-pointer"
                 title="Change Component Value"
               >
-                <Edit3 className="w-3 h-3 text-amber-400" />
+                <Edit3 className="w-3 h-3" />
                 <span>Value</span>
               </button>
               <button
                 onClick={handleDelete}
-                className="px-2 py-0.5 bg-rose-950/80 hover:bg-rose-900 text-rose-300 rounded text-[10px] font-bold flex items-center gap-1 transition"
+                className="px-2 py-0.5 bg-white hover:bg-red-50 text-red-700 rounded text-[10px] font-semibold flex items-center gap-1 border border-red-200 cursor-pointer"
                 title="Delete Component (Del)"
               >
                 <Trash2 className="w-3 h-3" />
@@ -1630,10 +1626,10 @@ export default function CircuitBuilderProteus({
                 onContextMenu={(e) => handleOpenContextMenu(comp, e)}
                 className={`absolute rounded-xl select-none ${
                   damage
-                    ? 'ring-2 ring-red-500 shadow-[0_0_25px_rgba(239,68,68,0.55)] z-20 animate-pulse-subtle'
+                    ? 'z-20'
                     : isSelected 
-                    ? 'ring-2 ring-slate-900 shadow-[0_4px_25px_rgba(0,0,0,0.35)] z-20' 
-                    : 'shadow-md hover:border-slate-800 z-10'
+                    ? 'z-20' 
+                    : 'hover:border-slate-500 z-10'
                 }`}
                 style={{
                   left: `${comp.x}px`,
@@ -1641,16 +1637,16 @@ export default function CircuitBuilderProteus({
                   width: `${w}px`,
                   height: `${h}px`,
                   transform: `rotate(${comp.rotation}deg)`,
-                  backgroundColor: damage ? '#1c1917' : '#ffffff',
+                  backgroundColor: damage ? '#fef2f2' : '#ffffff',
                   border: damage 
-                    ? '2.5px solid #dc2626' 
-                    : (isSelected ? '2.5px solid #0f172a' : '1.5px solid #64748b')
+                    ? '2px solid #dc2626' 
+                    : (isSelected ? '2px solid #16a34a' : '1.5px solid #94a3b8')
                 }}
               >
                 {/* Visual Burn Damage Badge */}
                 {damage && (
-                  <div className="absolute -top-3.5 right-1 px-1.5 py-0.2 rounded-full bg-rose-600 text-white font-black text-[8px] flex items-center gap-1 shadow-lg animate-pulse z-30 pointer-events-none">
-                    <span>🔥 DAMAGED</span>
+                  <div className="absolute -top-3.5 right-1 px-1.5 py-0.2 rounded-full bg-red-600 text-white font-bold text-[8px] flex items-center gap-1 z-30 pointer-events-none">
+                    <span>DAMAGED</span>
                   </div>
                 )}
 
@@ -1667,18 +1663,22 @@ export default function CircuitBuilderProteus({
                       y: e.clientY - rect.top - comp.y
                     });
                   }}
-                  className={`px-2 py-0.5 border-b text-[9px] font-bold text-white truncate flex justify-between items-center rounded-t-xl cursor-grab active:cursor-grabbing ${
-                    damage ? 'bg-gradient-to-r from-red-950 to-stone-900 border-red-800' : 'bg-gradient-to-r from-slate-900 to-slate-800 border-slate-700'
+                  className={`px-2 py-0.5 border-b text-[9px] font-bold truncate flex justify-between items-center rounded-t-[10px] cursor-grab active:cursor-grabbing ${
+                    damage
+                      ? 'bg-red-100 text-red-900 border-red-200'
+                      : isSelected
+                      ? 'bg-green-100 text-green-900 border-green-300'
+                      : 'bg-slate-100 text-slate-800 border-slate-200'
                   }`}
                   title={damage ? `BURNED OUT: ${damage.reason}` : "Drag header to move component"}
                 >
                   <div className="flex items-center gap-1.5 truncate">
-                    <span className="text-slate-300 text-[10px] select-none font-mono">⋮⋮</span>
-                    <span className={`truncate ${damage ? 'text-red-200 line-through' : ''}`}>{comp.label}</span>
+                    <span className="text-slate-400 text-[10px] select-none font-mono">⋮⋮</span>
+                    <span className={`truncate ${damage ? 'text-red-800 line-through' : ''}`}>{comp.label}</span>
                   </div>
                   {comp.val && (
                     <span className={`font-mono text-[8px] px-1 rounded border shrink-0 ${
-                      damage ? 'bg-red-950/80 text-red-300 border-red-700' : 'text-white bg-white/15 border-white/20'
+                      damage ? 'bg-white text-red-700 border-red-300' : 'text-slate-700 bg-white border-slate-300'
                     }`}>
                       {comp.val}
                     </span>
@@ -1686,29 +1686,29 @@ export default function CircuitBuilderProteus({
                 </div>
 
                 {/* Body Component Graphic */}
-                <div className={`flex-1 h-[calc(100%-18px)] flex items-center justify-center p-1 pointer-events-none rounded-b-xl relative overflow-hidden ${
-                  damage ? 'bg-[#18181b]' : 'bg-slate-50/80'
+                <div className={`flex-1 h-[calc(100%-18px)] flex items-center justify-center p-1 pointer-events-none rounded-b-[10px] relative overflow-hidden ${
+                  damage ? 'bg-red-50' : 'bg-white'
                 }`}>
                   <ComponentGraphic type={comp.type} val={comp.val} width={w - 24} height={h - 22} />
                   
                   {/* Charred Crack Lines & Soot Overlay */}
                   {damage && (
                     <svg className="absolute inset-0 w-full h-full pointer-events-none z-10 opacity-75">
-                      <path d="M 8 8 L 28 22 L 52 14 L 80 30 M 15 35 L 42 24 L 68 38" stroke="#ea580c" strokeWidth="1.6" strokeDasharray="3 2" fill="none" />
-                      <circle cx="28" cy="22" r="4.5" fill="#ef4444" opacity="0.7" />
-                      <circle cx="52" cy="14" r="3.5" fill="#b91c1c" opacity="0.6" />
+                      <path d="M 8 8 L 28 22 L 52 14 L 80 30 M 15 35 L 42 24 L 68 38" stroke="#dc2626" strokeWidth="1.6" strokeDasharray="3 2" fill="none" />
+                      <circle cx="28" cy="22" r="4" fill="#ef4444" opacity="0.7" />
+                      <circle cx="52" cy="14" r="3" fill="#b91c1c" opacity="0.6" />
                     </svg>
                   )}
                 </div>
 
                 {/* Failure Tooltip Banner when Selected */}
                 {damage && isSelected && (
-                  <div className="absolute top-full left-0 right-0 mt-1 bg-red-950/95 border border-red-500 rounded-lg p-1.5 text-[9px] text-red-200 z-40 shadow-2xl backdrop-blur-md pointer-events-auto leading-tight animate-fade-in">
-                    <div className="font-bold text-white flex items-center gap-1">
-                      <span>💥 {damage.title}</span>
+                  <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-red-300 rounded-lg p-1.5 text-[9px] text-slate-800 z-40 shadow-md pointer-events-auto leading-tight">
+                    <div className="font-bold text-red-700 flex items-center gap-1">
+                      <span>{damage.title}</span>
                     </div>
-                    <div className="mt-0.5 text-red-300"><b>Cause:</b> {damage.reason}</div>
-                    <div className="mt-0.5 text-emerald-300"><b>Fix:</b> {damage.fixGuide}</div>
+                    <div className="mt-0.5 text-red-700"><b>Cause:</b> {damage.reason}</div>
+                    <div className="mt-0.5 text-green-800"><b>Fix:</b> {damage.fixGuide}</div>
                   </div>
                 )}
 
@@ -1726,13 +1726,13 @@ export default function CircuitBuilderProteus({
                       title={`Pin: ${pin.name} (Click to wire)`}
                     >
                       <div 
-                        className={`w-3 h-3 rounded-full border border-slate-900 hover:scale-150 transition-transform cursor-pointer shadow-sm ${
+                        className={`w-3 h-3 rounded-full border border-slate-700 cursor-pointer ${
                           isPinWiringStart 
-                            ? 'bg-emerald-400 ring-2 ring-emerald-300' 
-                            : 'bg-rose-500 hover:bg-emerald-500'
+                            ? 'bg-green-500 ring-2 ring-green-300' 
+                            : 'bg-slate-700 hover:bg-green-600'
                         }`} 
                       />
-                      <span className="absolute -top-4 left-3 text-[8px] bg-slate-900 px-1.5 py-0.5 rounded text-white opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-40 border border-slate-700 shadow-lg">
+                      <span className="absolute -top-4 left-3 text-[8px] bg-white px-1.5 py-0.5 rounded text-slate-900 opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-40 border border-slate-300 shadow-sm">
                         {pin.name}
                       </span>
                     </div>
@@ -1896,21 +1896,21 @@ export default function CircuitBuilderProteus({
           {/* Right Click Context Menu to Change Variable Values */}
           {contextMenu && (
             <div
-              className="fixed z-50 bg-[#0b101d] border border-white/30 rounded-2xl shadow-[0_12px_30px_rgba(0,0,0,0.85)] p-3 w-64 text-slate-100 font-sans"
+              className="fixed z-50 bg-white border border-slate-200 rounded-xl shadow-md p-3 w-64 text-slate-900 font-sans"
               style={{
                 left: `${Math.min(window.innerWidth - 270, contextMenu.x)}px`,
                 top: `${Math.min(window.innerHeight - 260, contextMenu.y)}px`
               }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between border-b border-[#1a253c] pb-2 mb-2.5">
-                <div className="flex items-center gap-1.5 font-bold text-xs text-white">
-                  <Sliders className="w-3.5 h-3.5 text-slate-300" />
+              <div className="flex items-center justify-between border-b border-slate-100 pb-2 mb-2.5">
+                <div className="flex items-center gap-1.5 font-bold text-xs text-slate-900">
+                  <Sliders className="w-3.5 h-3.5 text-slate-600" />
                   <span>Configure {contextMenu.label}</span>
                 </div>
                 <button
                   onClick={() => setContextMenu(null)}
-                  className="p-1 rounded hover:bg-[#131c31] text-slate-400 hover:text-white"
+                  className="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-900 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -1918,18 +1918,18 @@ export default function CircuitBuilderProteus({
 
               {/* Custom Value Input */}
               <div className="mb-2.5">
-                <label className="text-[10px] text-slate-400 block mb-1 font-mono">Component Value / Spec:</label>
+                <label className="text-[10px] text-slate-500 block mb-1 font-mono">Component Value / Spec:</label>
                 <div className="flex gap-1.5">
                   <input
                     type="text"
                     value={editValueText}
                     onChange={(e) => setEditValueText(e.target.value)}
                     placeholder="e.g. 10kΩ, 10µF, 5V"
-                    className="flex-1 px-2.5 py-1.5 bg-[#070b14] border border-[#243556] rounded-lg text-xs font-mono text-white focus:outline-none focus:border-white"
+                    className="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono text-slate-900 focus:outline-none focus:border-green-500"
                   />
                   <button
                     onClick={() => handleSaveValue()}
-                    className="px-2.5 py-1 bg-white hover:bg-slate-200 text-slate-950 rounded-lg text-xs font-bold transition flex items-center gap-1"
+                    className="px-2.5 py-1 bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer"
                   >
                     <Check className="w-3 h-3" />
                   </button>
@@ -1939,13 +1939,17 @@ export default function CircuitBuilderProteus({
               {/* Quick Presets for this component */}
               {COMPONENT_VALUE_PRESETS[contextMenu.type] && (
                 <div>
-                  <div className="text-[10px] text-slate-400 mb-1.5 font-mono">Quick Presets:</div>
+                  <div className="text-[10px] text-slate-500 mb-1.5 font-mono">Quick Presets:</div>
                   <div className="flex flex-wrap gap-1">
                     {COMPONENT_VALUE_PRESETS[contextMenu.type].map((preset) => (
                       <button
                         key={preset}
                         onClick={() => handleSaveValue(preset)}
-                        className="px-2 py-0.5 rounded-md bg-[#131c31] hover:bg-white/20 hover:text-white border border-[#22314e] text-[10px] font-mono text-slate-300 transition"
+                        className={`px-2 py-0.5 rounded-md border text-[10px] font-mono cursor-pointer ${
+                          contextMenu.val === preset
+                            ? 'bg-green-100 text-green-900 border-green-400 font-semibold'
+                            : 'bg-slate-50 hover:bg-green-50 hover:text-green-900 border-slate-200 hover:border-green-300 text-slate-700'
+                        }`}
                       >
                         {preset}
                       </button>
@@ -1959,29 +1963,29 @@ export default function CircuitBuilderProteus({
           {/* Right Click Context Menu to Delete Wire */}
           {wireContextMenu && (
             <div
-              className="fixed z-50 bg-[#0b101d] border border-white/30 rounded-xl shadow-[0_12px_30px_rgba(0,0,0,0.85)] p-2.5 w-56 text-slate-100 font-sans animate-fade-in backdrop-blur-md"
+              className="fixed z-50 bg-white border border-slate-200 rounded-xl shadow-md p-2.5 w-56 text-slate-900 font-sans"
               style={{
                 left: `${Math.min(window.innerWidth - 240, wireContextMenu.x)}px`,
                 top: `${Math.min(window.innerHeight - 150, wireContextMenu.y)}px`
               }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between border-b border-[#1a253c] pb-1.5 mb-2">
-                <div className="flex items-center gap-1.5 font-bold text-xs text-white">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981]" />
+              <div className="flex items-center justify-between border-b border-slate-100 pb-1.5 mb-2">
+                <div className="flex items-center gap-1.5 font-bold text-xs text-slate-900">
+                  <span className="w-2 h-2 rounded-full bg-green-600" />
                   <span>Wire Connection</span>
                 </div>
                 <button
                   onClick={() => setWireContextMenu(null)}
-                  className="p-1 rounded hover:bg-[#131c31] text-slate-400 hover:text-white transition"
+                  className="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-900 cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <div className="text-[10px] text-slate-300 font-mono mb-2.5 px-1 space-y-0.5 bg-[#070b14] p-1.5 rounded-lg border border-[#1a253c]">
-                <div className="truncate text-slate-400">From: <span className="text-white">{wireContextMenu.fromName}</span></div>
-                <div className="truncate text-slate-400">To: <span className="text-white">{wireContextMenu.toName}</span></div>
+              <div className="text-[10px] text-slate-600 font-mono mb-2.5 space-y-0.5 bg-slate-50 p-1.5 rounded-lg border border-slate-200">
+                <div className="truncate text-slate-500">From: <span className="text-slate-900 font-semibold">{wireContextMenu.fromName}</span></div>
+                <div className="truncate text-slate-500">To: <span className="text-slate-900 font-semibold">{wireContextMenu.toName}</span></div>
               </div>
 
               <button
@@ -1989,9 +1993,9 @@ export default function CircuitBuilderProteus({
                   handleDeleteWire(wireContextMenu.wireId, e);
                   setWireContextMenu(null);
                 }}
-                className="w-full px-3 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 text-rose-300 hover:text-white text-xs font-bold flex items-center justify-center gap-2 transition border border-rose-800/40 shadow cursor-pointer"
+                className="w-full px-3 py-1.5 rounded-lg bg-white hover:bg-red-50 text-red-700 text-xs font-bold flex items-center justify-center gap-2 border border-red-200 cursor-pointer"
               >
-                <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                <Trash2 className="w-3.5 h-3.5 text-red-600" />
                 <span>Delete Wire</span>
               </button>
             </div>

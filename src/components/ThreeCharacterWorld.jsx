@@ -2031,9 +2031,9 @@ export default function ThreeCharacterWorld({
   }, [placedComponents, wires, voltage, isRunning, failureReport, wire3DStart, is3DWiringMode, breadboardOffset]);
 
   return (
-    <div className="w-full h-full flex overflow-hidden select-none">
+    <div className="w-full h-full flex overflow-hidden select-none bg-white text-slate-900">
       {/* ── Left Side Component Library Drawer (Exact Same as 2D) ── */}
-      <div className="w-80 shrink-0 bg-[#0b101d] border-r border-[#1a253c] flex flex-col overflow-hidden z-30">
+      <div className="w-64 shrink-0 bg-white border-r border-slate-200 flex flex-col overflow-hidden z-30">
         <CircuitoComponentPicker
           onSelectComponent={handleAddPart3D}
           className="flex-1 min-h-0"
@@ -2042,33 +2042,29 @@ export default function ThreeCharacterWorld({
           is3D={true}
         />
 
-        {/* Quick Tips Box */}
-        <div className="p-2.5 bg-[#070b14] border-t border-[#1a253c] text-[10px] text-slate-400 font-sans shrink-0 space-y-0.5">
-          <div className="text-white font-bold">💡 3D Workbench Tips:</div>
-          <div>• <b>Drag pin</b> to route wire with live catenary preview</div>
-          <div>• <b>Click table while wiring</b> to drop custom route bends</div>
-          <div>• <b>Backspace / Right-click</b> undoes last bend</div>
-          <div>• <b>Click part on table</b> to move, rotate, or delete</div>
+        {/* Compact Tips */}
+        <div className="px-2 py-1.5 bg-slate-50 border-t border-slate-200 text-[9.5px] text-slate-600 font-sans shrink-0 leading-snug">
+          <span className="font-bold text-slate-800">3D Tips:</span> Drag pin to wire • Click table to bend • Click part to move/rotate
         </div>
       </div>
 
       {/* ── Right: 3D Interactive Cyber-Physical Viewport ── */}
-      <div ref={mountRef} className="flex-1 min-w-0 h-full relative bg-slate-950 overflow-hidden cursor-crosshair">
+      <div ref={mountRef} className="flex-1 min-w-0 h-full relative bg-slate-100 overflow-hidden cursor-crosshair">
         {/* ── Top Left: Camera, Lighting Mode & 3D Interactive Workbench Controls ── */}
-        <div className="absolute top-3 left-3 z-30 flex flex-wrap items-center gap-2 bg-slate-950/85 backdrop-blur-md px-3 py-2 rounded-xl border border-slate-800 shadow-xl text-xs font-sans">
+        <div className="absolute top-3 left-3 z-30 flex flex-wrap items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm text-xs font-sans">
 
           {/* Camera Mode Toggles */}
-          <div className="flex items-center gap-1 bg-slate-900 p-0.5 rounded-lg border border-slate-700/60 font-semibold text-[11px]">
+          <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200 font-semibold text-[11px]">
             <button
               onClick={() => setCameraMode('fpp')}
-              className={`px-2 py-1 rounded transition cursor-pointer ${cameraMode === 'fpp' ? 'bg-orange-500 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-200'}`}
+              className={`px-2 py-1 rounded border cursor-pointer ${cameraMode === 'fpp' ? 'bg-green-100 text-green-900 border-green-400 font-semibold' : 'bg-transparent text-slate-600 border-transparent hover:text-slate-900'}`}
               title="First-Person View"
             >
               1st Person
             </button>
             <button
               onClick={() => setCameraMode('orbit')}
-              className={`px-2 py-1 rounded transition cursor-pointer ${cameraMode === 'orbit' ? 'bg-orange-500 text-white font-bold shadow' : 'text-slate-400 hover:text-slate-200'}`}
+              className={`px-2 py-1 rounded border cursor-pointer ${cameraMode === 'orbit' ? 'bg-green-100 text-green-900 border-green-400 font-semibold' : 'bg-transparent text-slate-600 border-transparent hover:text-slate-900'}`}
               title="Orbit Workbench Inspection"
             >
               Inspect Orbit
@@ -2084,10 +2080,10 @@ export default function ThreeCharacterWorld({
                 setEnvironmentMode('clean');
               }
             }}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition border cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
               is3DWiringMode
-                ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.5)]'
-                : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white'
+                ? 'bg-green-100 text-green-900 border-green-400'
+                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
             }`}
             title="Toggle interactive 3D jumper wiring on table"
           >
@@ -2105,10 +2101,10 @@ export default function ThreeCharacterWorld({
                 setWiringMessage('');
               }
             }}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition border cursor-pointer ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
               isRepositioningTable
-                ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.5)] animate-pulse'
-                : 'bg-slate-900 text-slate-300 border-slate-700 hover:text-white'
+                ? 'bg-green-100 text-green-900 border-green-400'
+                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
             }`}
             title="Relocate workbench anywhere in the open diorama environment"
           >
@@ -2120,29 +2116,33 @@ export default function ThreeCharacterWorld({
           <div className="relative">
             <button
               onClick={() => setShowSampleMenu(!showSampleMenu)}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition border border-cyan-500/50 bg-cyan-500/20 text-cyan-200 hover:bg-cyan-500/30 cursor-pointer shadow"
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                showSampleMenu
+                  ? 'bg-green-100 text-green-900 border-green-400'
+                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+              }`}
               title="Load pre-built working robotics, solar, or breadboard sample circuits"
             >
-              <FolderOpen className="w-3.5 h-3.5 text-cyan-400" />
+              <FolderOpen className="w-3.5 h-3.5 text-slate-600" />
               <span>Sample Circuits ▾</span>
             </button>
 
             {showSampleMenu && (
-              <div className="absolute top-full left-0 mt-1.5 w-72 bg-slate-900 border border-cyan-500/60 rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 backdrop-blur-md">
-                <div className="text-[10px] font-bold text-slate-400 px-2 py-1 uppercase tracking-wider">
+              <div className="absolute top-full left-0 mt-1.5 w-72 bg-white border border-slate-200 rounded-xl shadow-md p-1.5 z-50 flex flex-col gap-1">
+                <div className="text-[10px] font-bold text-slate-500 px-2 py-1 uppercase tracking-wider border-b border-slate-100">
                   Select Pre-Engineered Circuit:
                 </div>
                 {SAMPLE_CIRCUITS.map((sc) => (
                   <button
                     key={sc.id}
                     onClick={() => handleLoadSampleCircuit(sc)}
-                    className="flex flex-col text-left p-2 rounded-lg hover:bg-slate-800 transition cursor-pointer border border-transparent hover:border-slate-700"
+                    className="flex flex-col text-left p-2 rounded-lg hover:bg-green-50 cursor-pointer border border-transparent hover:border-green-300"
                   >
-                    <span className="font-bold text-xs text-white flex items-center gap-1.5">
-                      <Play className="w-3 h-3 text-emerald-400 shrink-0" />
+                    <span className="font-semibold text-xs text-slate-900 flex items-center gap-1.5">
+                      <Play className="w-3 h-3 text-green-700 shrink-0" />
                       {sc.name}
                     </span>
-                    <span className="text-[10px] text-slate-400 mt-0.5 leading-tight">
+                    <span className="text-[10px] text-slate-500 mt-0.5 leading-tight">
                       {sc.desc}
                     </span>
                   </button>
@@ -2155,14 +2155,14 @@ export default function ThreeCharacterWorld({
 
       {/* ── Active Live Component Placement Banner ── */}
       {pendingPlacementPart && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-slate-950/95 border-2 border-emerald-400 text-white px-5 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-sans backdrop-blur-md select-none">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-white border border-green-400 text-slate-900 px-4 py-2 rounded-xl shadow-sm flex items-center gap-3 text-xs font-sans select-none">
+          <span className="w-2 h-2 rounded-full bg-green-600 shrink-0" />
           <div className="flex flex-col">
-            <span className="font-bold text-emerald-300 text-sm">
+            <span className="font-bold text-green-900 text-xs">
               Placing "{pendingPlacementPart.label}"
             </span>
-            <span className="text-slate-300">
-              Move cursor over workbench or breadboard & <b>CLICK to place</b> • Press <kbd className="px-1.5 py-0.5 bg-slate-800 rounded border border-white/30 text-[10px]">[R]</kbd> to Rotate 90°
+            <span className="text-slate-600 text-[11px]">
+              Move cursor over workbench or breadboard &amp; <b>CLICK to place</b> • Press <kbd className="px-1.5 py-0.5 bg-slate-100 rounded border border-slate-300 text-[10px]">[R]</kbd> to Rotate 90°
             </span>
           </div>
           <button
@@ -2170,7 +2170,7 @@ export default function ThreeCharacterWorld({
               setPendingPlacementPart(null);
               if (placementGhostRef.current) placementGhostRef.current.visible = false;
             }}
-            className="ml-3 px-2 py-1 bg-slate-800 hover:bg-slate-700 text-white rounded text-[11px] font-bold cursor-pointer"
+            className="ml-2 px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded text-[11px] font-semibold cursor-pointer"
           >
             Cancel
           </button>
@@ -2179,15 +2179,15 @@ export default function ThreeCharacterWorld({
 
       {/* ── Active Move Workbench Banner ── */}
       {isRepositioningTable && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-slate-950/95 border-2 border-amber-500 text-white px-5 py-2.5 rounded-2xl shadow-2xl flex items-center gap-3 text-xs font-sans backdrop-blur-md select-none">
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0" />
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-white border border-green-400 text-slate-900 px-4 py-2 rounded-xl shadow-sm flex items-center gap-3 text-xs font-sans select-none">
+          <span className="w-2 h-2 rounded-full bg-green-600 shrink-0" />
           <div className="flex flex-col">
-            <span className="font-bold text-amber-300 text-sm">Relocating Workbench Anywhere</span>
-            <span className="text-slate-300">Click anywhere on the open terrain or floor to position your workbench & all mounted circuits!</span>
+            <span className="font-bold text-green-900 text-xs">Relocating Workbench Anywhere</span>
+            <span className="text-slate-600 text-[11px]">Click anywhere on the open terrain or floor to position your workbench &amp; all mounted circuits!</span>
           </div>
           <button
             onClick={() => setIsRepositioningTable(false)}
-            className="ml-3 px-2 py-1 bg-slate-800 hover:bg-slate-700 text-white rounded text-[11px] font-bold cursor-pointer"
+            className="ml-2 px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded text-[11px] font-semibold cursor-pointer"
           >
             Cancel
           </button>
@@ -2196,18 +2196,18 @@ export default function ThreeCharacterWorld({
 
       {/* ── Active 3D Drag-to-Wire & Custom Path Toast Banner ── */}
       {wire3DStart && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-slate-950/95 border-2 border-emerald-500 text-white px-4 py-2 rounded-2xl shadow-[0_10px_35px_rgba(16,185,129,0.45)] flex items-center gap-3 text-xs font-sans backdrop-blur-md select-none">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" />
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-white border border-green-400 text-slate-900 px-4 py-2 rounded-xl shadow-sm flex items-center gap-3 text-xs font-sans select-none">
+          <span className="w-2 h-2 rounded-full bg-green-600 shrink-0" />
           <div className="flex items-center gap-2">
-            <span className="font-bold text-emerald-400">Wiring from:</span>
-            <span className="font-mono bg-emerald-950/90 border border-emerald-500/50 text-emerald-200 px-2 py-0.5 rounded text-[11px] font-bold">
+            <span className="font-bold text-green-900">Wiring from:</span>
+            <span className="font-mono bg-green-100 border border-green-300 text-green-900 px-2 py-0.5 rounded text-[11px] font-bold">
               {wire3DStart.compName} [{wire3DStart.pinName}]
             </span>
-            <span className="text-slate-300">
-              ➜ <b>Drag & release on target pin</b> • Click table to drop bends
+            <span className="text-slate-600">
+              → <b>Drag &amp; release on target pin</b> • Click table to drop bends
             </span>
             {dragWireRef.current.waypoints.length > 0 && (
-              <span className="px-2 py-0.5 bg-amber-500/20 border border-amber-500/40 text-amber-300 rounded font-mono text-[10px] font-bold">
+              <span className="px-2 py-0.5 bg-slate-100 border border-slate-300 text-slate-800 rounded font-mono text-[10px] font-bold">
                 {dragWireRef.current.waypoints.length} bend{dragWireRef.current.waypoints.length > 1 ? 's' : ''} (Backspace: undo)
               </span>
             )}
@@ -2220,7 +2220,7 @@ export default function ThreeCharacterWorld({
               if (snapHaloMeshRef.current) snapHaloMeshRef.current.visible = false;
               setWiringMessage('Wiring cancelled.');
             }}
-            className="ml-2 px-2.5 py-1 bg-rose-900/80 hover:bg-rose-700 text-rose-200 hover:text-white rounded-lg text-[11px] font-bold border border-rose-700 transition cursor-pointer"
+            className="ml-2 px-2.5 py-1 bg-white hover:bg-red-50 text-red-700 rounded-lg text-[11px] font-semibold border border-red-200 cursor-pointer"
           >
             Cancel [Esc]
           </button>
@@ -2229,10 +2229,10 @@ export default function ThreeCharacterWorld({
 
       {/* ── Floating In-World Selected Component HUD Toolbar ── */}
       {selected3DComp && !is3DWiringMode && (
-        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-slate-950/95 border border-cyan-500/70 text-white px-3.5 py-1.5 rounded-2xl shadow-[0_10px_35px_rgba(6,182,212,0.35)] flex items-center gap-2 text-xs font-sans backdrop-blur-md select-none animate-fade-in">
-          <div className="flex items-center gap-1.5 pr-2 border-r border-slate-700/80">
-            <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse" />
-            <span className="font-extrabold text-cyan-300 max-w-[140px] truncate">
+        <div className="absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-white border border-slate-300 text-slate-900 px-3.5 py-1.5 rounded-xl shadow-sm flex items-center gap-2 text-xs font-sans select-none">
+          <div className="flex items-center gap-1.5 pr-2 border-r border-slate-200">
+            <span className="w-2 h-2 rounded-full bg-green-600" />
+            <span className="font-bold text-slate-900 max-w-[140px] truncate">
               {selected3DComp.label || selected3DComp.type}
             </span>
           </div>
@@ -2244,10 +2244,10 @@ export default function ThreeCharacterWorld({
               setWiringMessage(!is3DDragging ? `Drag mode active: Click & drag on workbench to position "${selected3DComp.label}"` : 'Drag mode OFF');
               setTimeout(() => setWiringMessage(''), 2500);
             }}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
               is3DDragging
-                ? 'bg-cyan-500 text-slate-950 shadow-[0_0_12px_rgba(6,182,212,0.5)]'
-                : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                ? 'bg-green-100 text-green-900 border-green-400'
+                : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
             }`}
             title="Move component across the 3D table surface"
           >
@@ -2258,7 +2258,7 @@ export default function ThreeCharacterWorld({
           {/* Rotate 90° */}
           <button
             onClick={handleRotateSelected3D}
-            className="flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-lg text-[11px] font-bold transition cursor-pointer"
+            className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] font-semibold cursor-pointer"
             title="Rotate 90 degrees"
           >
             <RotateCw className="w-3.5 h-3.5" />
@@ -2268,7 +2268,7 @@ export default function ThreeCharacterWorld({
           {/* Specs / Inspection Modal */}
           <button
             onClick={() => setActiveModal({ name: selected3DComp.label || selected3DComp.type })}
-            className="flex items-center gap-1 px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-[11px] font-bold transition cursor-pointer"
+            className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] font-semibold cursor-pointer"
             title="View telemetry & specifications"
           >
             <Info className="w-3.5 h-3.5" />
@@ -2278,7 +2278,7 @@ export default function ThreeCharacterWorld({
           {/* Delete Component */}
           <button
             onClick={handleDeleteSelected3D}
-            className="flex items-center gap-1 px-2.5 py-1 bg-rose-600/80 hover:bg-rose-600 text-white rounded-lg text-[11px] font-bold transition cursor-pointer"
+            className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-red-50 text-red-700 border border-red-200 rounded-lg text-[11px] font-semibold cursor-pointer"
             title="Delete component and detach connected wires"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -2288,7 +2288,7 @@ export default function ThreeCharacterWorld({
           {/* Deselect 'X' */}
           <button
             onClick={() => { setSelected3DComp(null); setIs3DDragging(false); }}
-            className="p-1 text-slate-400 hover:text-white rounded hover:bg-slate-800 ml-0.5 cursor-pointer"
+            className="p-1 text-slate-400 hover:text-slate-800 rounded hover:bg-slate-100 ml-0.5 cursor-pointer"
             title="Deselect"
           >
             <X className="w-3.5 h-3.5" />
@@ -2298,40 +2298,36 @@ export default function ThreeCharacterWorld({
 
       {/* Status Feedback Toast */}
       {wiringMessage && (
-        <div className="absolute top-28 left-1/2 -translate-x-1/2 z-40 bg-emerald-950/90 border border-emerald-500/80 text-emerald-200 px-4 py-1.5 rounded-xl shadow-xl text-xs font-mono backdrop-blur-md animate-fade-in">
+        <div className="absolute top-28 left-1/2 -translate-x-1/2 z-40 bg-white border border-green-400 text-green-900 px-4 py-1.5 rounded-lg shadow-sm text-xs font-mono">
           {wiringMessage}
         </div>
       )}
 
-
-
-
-
       {/* ── Compact Direct Pointer Inspection Chip with Close Option ── */}
       {interactTarget && !is3DWiringMode && !is3DDragging && (
         <div 
-          className="absolute top-[54%] left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-slate-950/90 backdrop-blur-md px-2.5 py-1 rounded-full border border-emerald-500/80 shadow-xl select-none transition-all duration-150 animate-fade-in"
+          className="absolute top-[54%] left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-full border border-green-400 shadow-sm select-none"
         >
           <button
             onClick={() => setActiveModal(interactTarget)}
             className="flex items-center gap-1.5 text-left cursor-pointer group"
             title="Click or press [E] to inspect physical telemetry"
           >
-            <span className="w-4 h-4 rounded bg-emerald-500/25 text-emerald-400 font-mono font-bold text-[10px] flex items-center justify-center border border-emerald-500/50 group-hover:bg-emerald-500 group-hover:text-black transition">
+            <span className="w-4 h-4 rounded bg-green-100 text-green-900 font-mono font-bold text-[10px] flex items-center justify-center border border-green-300">
               E
             </span>
-            <span className="text-[11px] font-semibold text-slate-200 group-hover:text-emerald-300 transition truncate max-w-[170px]">
+            <span className="text-[11px] font-semibold text-slate-800 group-hover:text-green-900 truncate max-w-[170px]">
               Inspect {interactTarget.name || interactTarget.label || interactTarget.type}
             </span>
           </button>
-          <div className="w-[1px] h-3 bg-slate-700/80 mx-0.5" />
+          <div className="w-[1px] h-3 bg-slate-200 mx-0.5" />
           <button
             onClick={(e) => {
               e.stopPropagation();
               dismissedInspectIdRef.current = interactTarget.id;
               setInteractTarget(null);
             }}
-            className="p-0.5 rounded-full hover:bg-slate-800 text-slate-400 hover:text-slate-200 transition cursor-pointer"
+            className="p-0.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-800 cursor-pointer"
             title="Dismiss prompt"
           >
             <X className="w-3 h-3" />
@@ -2341,50 +2337,50 @@ export default function ThreeCharacterWorld({
 
       {/* ── Detailed Physical Telemetry Modal ── */}
       {activeModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl text-slate-100 font-sans">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-xl max-w-lg w-full p-5 shadow-lg text-slate-900 font-sans">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-4">
               <div className="flex items-center gap-2">
-                <Cpu className="w-5 h-5 text-orange-400" />
-                <h3 className="font-extrabold text-sm text-white">{activeModal.name} Physical Telemetry</h3>
+                <Cpu className="w-5 h-5 text-green-700" />
+                <h3 className="font-bold text-sm text-slate-900">{activeModal.name} Physical Telemetry</h3>
               </div>
               <button 
                 onClick={() => setActiveModal(null)}
-                className="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
+                className="p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-800 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="space-y-3 text-xs">
-              <p className="text-slate-300">
+              <p className="text-slate-600">
                 Operating under real-time cyber-physical conditions in the <b>{activeScene.toUpperCase()}</b> environment.
               </p>
 
               <div className="grid grid-cols-2 gap-2 mt-3 font-mono">
-                <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800">
-                  <div className="text-slate-400 text-[10px]">Bus Voltage:</div>
-                  <div className="text-amber-400 font-bold text-sm mt-0.5">{voltage.toFixed(2)} V</div>
+                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                  <div className="text-slate-500 text-[10px]">Bus Voltage:</div>
+                  <div className="text-green-800 font-bold text-sm mt-0.5">{voltage.toFixed(2)} V</div>
                 </div>
-                <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800">
-                  <div className="text-slate-400 text-[10px]">Measured Current:</div>
-                  <div className="text-cyan-400 font-bold text-sm mt-0.5">{current.toFixed(2)} A</div>
+                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                  <div className="text-slate-500 text-[10px]">Measured Current:</div>
+                  <div className="text-slate-900 font-bold text-sm mt-0.5">{current.toFixed(2)} A</div>
                 </div>
-                <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800">
-                  <div className="text-slate-400 text-[10px]">Insolation (Sunlight):</div>
-                  <div className="text-amber-400 font-bold text-sm mt-0.5">{sunlight} W/m²</div>
+                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                  <div className="text-slate-500 text-[10px]">Insolation (Sunlight):</div>
+                  <div className="text-slate-900 font-bold text-sm mt-0.5">{sunlight} W/m²</div>
                 </div>
-                <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800">
-                  <div className="text-slate-400 text-[10px]">Ambient Temperature:</div>
-                  <div className="text-rose-400 font-bold text-sm mt-0.5">{temperature} °C</div>
+                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                  <div className="text-slate-500 text-[10px]">Ambient Temperature:</div>
+                  <div className="text-slate-900 font-bold text-sm mt-0.5">{temperature} °C</div>
                 </div>
               </div>
             </div>
 
-            <div className="mt-4 pt-3 border-t border-slate-800 flex justify-end">
+            <div className="mt-4 pt-3 border-t border-slate-200 flex justify-end">
               <button
                 onClick={() => setActiveModal(null)}
-                className="px-4 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-bold transition cursor-pointer"
+                className="px-4 py-1.5 bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 rounded-lg text-xs font-bold cursor-pointer"
               >
                 Close Inspection
               </button>

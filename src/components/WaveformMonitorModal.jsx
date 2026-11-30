@@ -53,12 +53,12 @@ export default function WaveformMonitorModal({
       const h = canvas.height;
       const cy = h / 2;
 
-      // 1. Dark Graticule Background
-      ctx.fillStyle = '#060a12';
+      // 1. Light Graticule Background
+      ctx.fillStyle = '#f8fafc';
       ctx.fillRect(0, 0, w, h);
 
       // 2. Oscilloscope Grid (10 horizontal divs, 8 vertical divs)
-      ctx.strokeStyle = '#152238';
+      ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 1;
       const xDiv = w / 10;
       const yDiv = h / 8;
@@ -78,7 +78,7 @@ export default function WaveformMonitorModal({
       }
 
       // Center crosshair axis
-      ctx.strokeStyle = '#22385c';
+      ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(0, cy);
@@ -88,7 +88,7 @@ export default function WaveformMonitorModal({
       ctx.stroke();
 
       // Tick marks on center axes
-      ctx.fillStyle = '#47658f';
+      ctx.fillStyle = '#94a3b8';
       for (let x = 0; x <= w; x += xDiv / 5) {
         ctx.fillRect(x - 0.5, cy - 3, 1, 6);
       }
@@ -118,12 +118,10 @@ export default function WaveformMonitorModal({
         return 0;
       };
 
-      // Channel 1: Voltage V(t) (Glow Amber/Yellow)
+      // Channel 1: Voltage V(t) (Green)
       ctx.beginPath();
-      ctx.strokeStyle = '#fbbf24';
+      ctx.strokeStyle = '#16a34a';
       ctx.lineWidth = 2.5;
-      ctx.shadowColor = 'rgba(251, 191, 36, 0.8)';
-      ctx.shadowBlur = 8;
 
       for (let x = 0; x < w; x++) {
         const timeFactor = (x / w) * (10 / (timeDiv / 5));
@@ -133,16 +131,13 @@ export default function WaveformMonitorModal({
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
-      ctx.shadowBlur = 0; // reset shadow
 
-      // Channel 2: Current I(t) (Cyan)
+      // Channel 2: Current I(t) (Dark Slate)
       if (showCurrentTrace) {
         const iScale = (yDiv / (voltsDiv * 0.2));
         ctx.beginPath();
-        ctx.strokeStyle = '#38bdf8';
+        ctx.strokeStyle = '#334155';
         ctx.lineWidth = 2;
-        ctx.shadowColor = 'rgba(56, 189, 248, 0.8)';
-        ctx.shadowBlur = 6;
 
         for (let x = 0; x < w; x++) {
           const timeFactor = (x / w) * (10 / (timeDiv / 5));
@@ -153,14 +148,13 @@ export default function WaveformMonitorModal({
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
-        ctx.shadowBlur = 0;
       }
 
-      // Channel 3: Instantaneous Power P(t) (Purple / Magenta)
+      // Channel 3: Instantaneous Power P(t) (Muted Gray Dashed)
       if (showPowerTrace) {
         const pScale = (yDiv / (voltsDiv * 1.5));
         ctx.beginPath();
-        ctx.strokeStyle = '#c084fc';
+        ctx.strokeStyle = '#64748b';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([4, 2]);
 
@@ -217,24 +211,28 @@ export default function WaveformMonitorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-[#0b101d] border border-white/30 rounded-2xl w-full max-w-5xl h-[88vh] flex flex-col shadow-[0_0_50px_rgba(0,0,0,0.9)] overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-900/35 font-sans">
+      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-5xl h-[88vh] flex flex-col shadow-lg overflow-hidden text-slate-900">
         
         {/* Header */}
-        <div className="bg-[#0f172a] border-b border-slate-800 px-5 py-3.5 flex items-center justify-between shrink-0">
+        <div className="bg-slate-50 border-b border-slate-200 px-5 py-3.5 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-white text-slate-950 flex items-center justify-center font-bold text-sm shadow-[0_0_12px_rgba(255,255,255,0.4)]">
+            <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 text-slate-700 flex items-center justify-center font-bold text-sm">
               <Activity className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                Detailed Real-Time Oscilloscope & Waveform Analyzer
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+                Detailed Real-Time Oscilloscope &amp; Waveform Analyzer
+                <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${
+                  isRunning
+                    ? 'bg-green-100 text-green-900 border-green-300'
+                    : 'bg-slate-100 text-slate-600 border-slate-200'
+                }`}>
                   {isRunning ? 'LIVE 50Hz' : 'STANDBY'}
                 </span>
               </h2>
-              <p className="text-[11px] text-slate-400">
-                Calibrated Signal Analysis • Dual-Channel Voltage & Current Telemetry
+              <p className="text-[11px] text-slate-500">
+                Calibrated Signal Analysis • Dual-Channel Voltage &amp; Current Telemetry
               </p>
             </div>
           </div>
@@ -242,10 +240,10 @@ export default function WaveformMonitorModal({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsFrozen(!isFrozen)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 border cursor-pointer ${
                 isFrozen 
-                  ? 'bg-amber-500 text-slate-950' 
-                  : 'bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700'
+                  ? 'bg-green-100 text-green-900 border-green-400' 
+                  : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-300'
               }`}
             >
               {isFrozen ? <Play className="w-3 h-3 fill-current" /> : <Pause className="w-3 h-3 fill-current" />}
@@ -254,7 +252,7 @@ export default function WaveformMonitorModal({
 
             <button
               onClick={handleExportCSV}
-              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-950 hover:bg-slate-200 flex items-center gap-1.5 transition shadow"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 flex items-center gap-1.5 cursor-pointer"
               title="Download Waveform Telemetry Data (CSV)"
             >
               <Download className="w-3.5 h-3.5" />
@@ -263,7 +261,7 @@ export default function WaveformMonitorModal({
 
             <button
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+              className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-200 cursor-pointer"
               title="Close Scope"
             >
               <X className="w-5 h-5" />
@@ -275,42 +273,42 @@ export default function WaveformMonitorModal({
         <div className="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0">
           
           {/* Main Scope Screen */}
-          <div className="flex-1 relative bg-[#060a12] p-2 flex flex-col min-h-0 overflow-hidden">
+          <div className="flex-1 relative bg-slate-50 p-2 flex flex-col min-h-0 overflow-hidden">
             {/* Legend Overlay at Top Left of Screen */}
             <div className="absolute top-4 left-4 z-20 flex flex-wrap items-center gap-2 text-[10px] font-mono font-bold select-none pointer-events-auto">
-              <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-black/60 backdrop-blur border border-amber-400/40 text-amber-300">
-                <span className="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b]" />
+              <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-green-100 border border-green-300 text-green-900">
+                <span className="w-2 h-2 rounded-full bg-green-600" />
                 CH1: V(t) [{voltsDiv}V/div]
               </span>
               <button 
                 onClick={() => setShowCurrentTrace(!showCurrentTrace)}
-                className={`flex items-center gap-1 px-2 py-0.5 rounded backdrop-blur border transition ${
+                className={`flex items-center gap-1 px-2 py-0.5 rounded border cursor-pointer ${
                   showCurrentTrace 
-                    ? 'bg-black/60 border-sky-400/40 text-sky-300' 
-                    : 'bg-black/30 border-slate-800 text-slate-500'
+                    ? 'bg-white border-slate-400 text-slate-900' 
+                    : 'bg-white/70 border-slate-200 text-slate-400'
                 }`}
               >
-                <span className={`w-2 h-2 rounded-full ${showCurrentTrace ? 'bg-sky-400 shadow-[0_0_8px_#38bdf8]' : 'bg-slate-600'}`} />
+                <span className={`w-2 h-2 rounded-full ${showCurrentTrace ? 'bg-slate-700' : 'bg-slate-300'}`} />
                 CH2: I(t)
               </button>
               <button 
                 onClick={() => setShowPowerTrace(!showPowerTrace)}
-                className={`flex items-center gap-1 px-2 py-0.5 rounded backdrop-blur border transition ${
+                className={`flex items-center gap-1 px-2 py-0.5 rounded border cursor-pointer ${
                   showPowerTrace 
-                    ? 'bg-black/60 border-purple-400/40 text-purple-300' 
-                    : 'bg-black/30 border-slate-800 text-slate-500'
+                    ? 'bg-white border-slate-400 text-slate-900' 
+                    : 'bg-white/70 border-slate-200 text-slate-400'
                 }`}
               >
-                <span className={`w-2 h-2 rounded-full ${showPowerTrace ? 'bg-purple-400' : 'bg-slate-600'}`} />
+                <span className={`w-2 h-2 rounded-full ${showPowerTrace ? 'bg-slate-500' : 'bg-slate-300'}`} />
                 P(t) Instant Power
               </button>
-              <span className="px-2 py-0.5 rounded bg-black/60 backdrop-blur border border-slate-700 text-slate-300">
+              <span className="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700">
                 TB: {timeDiv}ms/div
               </span>
             </div>
 
             {/* Canvas */}
-            <div className="flex-1 w-full h-full relative rounded-xl overflow-hidden border border-slate-800">
+            <div className="flex-1 w-full h-full relative rounded-xl overflow-hidden border border-slate-300 bg-slate-50">
               <canvas
                 ref={canvasRef}
                 width={850}
@@ -321,44 +319,44 @@ export default function WaveformMonitorModal({
           </div>
 
           {/* Right Control & Telemetry Panel */}
-          <div className="w-full lg:w-84 bg-[#0b101d] border-t lg:border-t-0 lg:border-l border-slate-800 p-4 space-y-4 overflow-y-auto shrink-0">
+          <div className="w-full lg:w-84 bg-white border-t lg:border-t-0 lg:border-l border-slate-200 p-4 space-y-4 overflow-y-auto shrink-0">
             
             {/* Live Measurements Grid */}
             <div className="space-y-2">
-              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
                 Precise Signal Telemetry
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs font-mono">
-                <div className="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800">
-                  <div className="text-[10px] text-slate-400">V(Peak)</div>
-                  <div className="text-base font-bold text-amber-400 mt-0.5">{vPeak.toFixed(2)} V</div>
+                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                  <div className="text-[10px] text-slate-500">V(Peak)</div>
+                  <div className="text-base font-bold text-green-800 mt-0.5">{vPeak.toFixed(2)} V</div>
                 </div>
-                <div className="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800">
-                  <div className="text-[10px] text-slate-400">V(RMS)</div>
-                  <div className="text-base font-bold text-amber-300 mt-0.5">{vRms.toFixed(2)} V</div>
+                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                  <div className="text-[10px] text-slate-500">V(RMS)</div>
+                  <div className="text-base font-bold text-slate-900 mt-0.5">{vRms.toFixed(2)} V</div>
                 </div>
-                <div className="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800">
-                  <div className="text-[10px] text-slate-400">I(RMS) Current</div>
-                  <div className="text-base font-bold text-sky-400 mt-0.5">{iRms.toFixed(2)} A</div>
+                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                  <div className="text-[10px] text-slate-500">I(RMS) Current</div>
+                  <div className="text-base font-bold text-slate-900 mt-0.5">{iRms.toFixed(2)} A</div>
                 </div>
-                <div className="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800">
-                  <div className="text-[10px] text-slate-400">Power Dissipation</div>
-                  <div className="text-base font-bold text-purple-400 mt-0.5">{power.toFixed(2)} W</div>
+                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                  <div className="text-[10px] text-slate-500">Power Dissipation</div>
+                  <div className="text-base font-bold text-slate-900 mt-0.5">{power.toFixed(2)} W</div>
                 </div>
-                <div className="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800">
-                  <div className="text-[10px] text-slate-400">Loop Resistance</div>
-                  <div className="text-sm font-bold text-emerald-400 mt-0.5">{resistance} Ω</div>
+                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                  <div className="text-[10px] text-slate-500">Loop Resistance</div>
+                  <div className="text-sm font-bold text-slate-900 mt-0.5">{resistance} Ω</div>
                 </div>
-                <div className="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800">
-                  <div className="text-[10px] text-slate-400">Period (T)</div>
-                  <div className="text-sm font-bold text-slate-200 mt-0.5">{periodMs} ms</div>
+                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                  <div className="text-[10px] text-slate-500">Period (T)</div>
+                  <div className="text-sm font-bold text-slate-900 mt-0.5">{periodMs} ms</div>
                 </div>
               </div>
             </div>
 
             {/* Signal Waveform Generator Mode */}
             <div className="space-y-2">
-              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
+              <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider font-mono">
                 Signal Waveform Mode
               </div>
               <div className="grid grid-cols-2 gap-1.5">
@@ -371,10 +369,10 @@ export default function WaveformMonitorModal({
                   <button
                     key={s.id}
                     onClick={() => setSignalType(s.id)}
-                    className={`py-2 px-2.5 rounded-xl text-xs font-semibold text-center transition border ${
+                    className={`py-2 px-2.5 rounded-lg text-xs font-semibold text-center border cursor-pointer ${
                       signalType === s.id
-                        ? 'bg-white text-slate-950 font-bold border-white shadow-sm'
-                        : 'bg-slate-900/80 text-slate-400 border-slate-800 hover:text-white hover:bg-slate-800'
+                        ? 'bg-green-100 text-green-900 font-bold border-green-400'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50 hover:text-slate-900'
                     }`}
                   >
                     {s.label}
@@ -384,20 +382,20 @@ export default function WaveformMonitorModal({
             </div>
 
             {/* Scale Adjustments */}
-            <div className="space-y-3 bg-slate-950/60 p-3 rounded-xl border border-slate-800 text-xs">
+            <div className="space-y-3 bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs">
               <div className="flex items-center justify-between">
-                <span className="text-slate-400 font-medium">Volts / Division</span>
-                <span className="font-mono text-amber-400 font-bold">{voltsDiv} V/div</span>
+                <span className="text-slate-600 font-medium">Volts / Division</span>
+                <span className="font-mono text-slate-900 font-bold">{voltsDiv} V/div</span>
               </div>
               <div className="flex gap-1">
                 {[1, 2, 5, 10].map(v => (
                   <button
                     key={v}
                     onClick={() => setVoltsDiv(v)}
-                    className={`flex-1 py-1 rounded text-[11px] font-mono font-bold transition border ${
+                    className={`flex-1 py-1 rounded text-[11px] font-mono font-bold border cursor-pointer ${
                       voltsDiv === v 
-                        ? 'bg-amber-500 text-slate-950 border-amber-400' 
-                        : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                        ? 'bg-green-100 text-green-900 border-green-400' 
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
                     }`}
                   >
                     {v}V
@@ -405,19 +403,19 @@ export default function WaveformMonitorModal({
                 ))}
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
-                <span className="text-slate-400 font-medium">Timebase (Sweep)</span>
-                <span className="font-mono text-sky-400 font-bold">{timeDiv} ms/div</span>
+              <div className="flex items-center justify-between pt-2 border-t border-slate-200">
+                <span className="text-slate-600 font-medium">Timebase (Sweep)</span>
+                <span className="font-mono text-slate-900 font-bold">{timeDiv} ms/div</span>
               </div>
               <div className="flex gap-1">
                 {[2, 5, 10, 20].map(t => (
                   <button
                     key={t}
                     onClick={() => setTimeDiv(t)}
-                    className={`flex-1 py-1 rounded text-[11px] font-mono font-bold transition border ${
+                    className={`flex-1 py-1 rounded text-[11px] font-mono font-bold border cursor-pointer ${
                       timeDiv === t 
-                        ? 'bg-sky-500 text-slate-950 border-sky-400' 
-                        : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                        ? 'bg-green-100 text-green-900 border-green-400' 
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
                     }`}
                   >
                     {t}ms
@@ -426,10 +424,10 @@ export default function WaveformMonitorModal({
               </div>
 
               {signalType === 'pwm' && (
-                <div className="space-y-1 pt-2 border-t border-slate-800/80">
+                <div className="space-y-1 pt-2 border-t border-slate-200">
                   <div className="flex justify-between text-[11px]">
-                    <span className="text-slate-400">PWM Duty Cycle</span>
-                    <span className="font-mono text-amber-300 font-bold">{pwmDuty}%</span>
+                    <span className="text-slate-600">PWM Duty Cycle</span>
+                    <span className="font-mono text-slate-900 font-bold">{pwmDuty}%</span>
                   </div>
                   <input
                     type="range"
@@ -438,7 +436,7 @@ export default function WaveformMonitorModal({
                     step="5"
                     value={pwmDuty}
                     onChange={(e) => setPwmDuty(Number(e.target.value))}
-                    className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-white"
+                    className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-green-600"
                   />
                 </div>
               )}

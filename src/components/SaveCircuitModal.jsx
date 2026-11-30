@@ -40,6 +40,9 @@ export default function SaveCircuitModal({
             : 'circuitverse_saved_circuits_guest';
           stored = localStorage.getItem(legacyUserKey);
         }
+        if (!stored && user?.email) {
+          stored = localStorage.getItem(`pivot_saved_circuits_${user.email}`) || localStorage.getItem(`circuitverse_saved_circuits_${user.email}`);
+        }
         if (stored) {
           setSavedCircuits(JSON.parse(stored));
         } else {
@@ -151,25 +154,25 @@ export default function SaveCircuitModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in font-sans">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35 font-sans">
       <div 
-        className="w-full max-w-xl bg-[#0b101d] border border-white/30 rounded-3xl shadow-[0_20px_50px_rgba(0,0,0,0.95)] overflow-hidden text-slate-100 flex flex-col relative max-h-[90vh]"
+        className="w-full max-w-xl bg-white border border-slate-200 rounded-2xl shadow-lg overflow-hidden text-slate-900 flex flex-col relative max-h-[90vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-5 bg-gradient-to-r from-[#0d1627] to-[#131d33] border-b border-white/20 flex items-center justify-between">
+        <div className="p-5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/30 flex items-center justify-center text-white shadow-[0_0_15px_rgba(255,255,255,0.2)]">
-              <Save className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700">
+              <Save className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-white tracking-wide">Circuit Design Manager</h2>
-              <p className="text-[11px] text-slate-400">Save, restore, and export your circuits to your account</p>
+              <h2 className="text-base font-bold text-slate-900 tracking-wide">Circuit Design Manager</h2>
+              <p className="text-[11px] text-slate-500">Save, restore, and export your circuits to your account</p>
             </div>
           </div>
           <button 
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 hover:text-white transition cursor-pointer"
+            className="w-8 h-8 rounded-full bg-white hover:bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-900 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -177,15 +180,15 @@ export default function SaveCircuitModal({
 
         {/* User Account Scope Bar */}
         {user && (
-          <div className="px-5 py-2 bg-[#070b14] border-b border-white/10 flex items-center justify-between text-xs text-slate-400">
+          <div className="px-5 py-2 bg-white border-b border-slate-200 flex items-center justify-between text-xs text-slate-500">
             <div className="flex items-center gap-2">
-              <div className="w-5 h-5 rounded-md bg-white/10 border border-white/20 flex items-center justify-center text-white text-[10px] font-bold">
+              <div className="w-5 h-5 rounded-md bg-green-100 border border-green-300 flex items-center justify-center text-green-900 text-[10px] font-bold">
                 {user.name ? user.name[0].toUpperCase() : 'U'}
               </div>
-              <span className="text-white font-semibold">{user.name}</span>
-              <span className="text-[10px] text-slate-400 font-mono">({user.email || user.phone || `@${user.username}`})</span>
+              <span className="text-slate-900 font-semibold">{user.name}</span>
+              <span className="text-[10px] text-slate-500 font-mono">({user.email || user.phone || `@${user.username}`})</span>
             </div>
-            <div className="flex items-center gap-1 text-[10px] text-emerald-400 font-mono">
+            <div className="flex items-center gap-1 text-[10px] text-green-800 font-mono">
               <ShieldCheck className="w-3 h-3" />
               <span>Private Account Storage</span>
             </div>
@@ -193,13 +196,13 @@ export default function SaveCircuitModal({
         )}
 
         {/* Tab Switcher */}
-        <div className="flex bg-[#070b14] border-b border-white/15 px-3 pt-2 gap-2 text-xs font-semibold">
+        <div className="flex bg-slate-50 border-b border-slate-200 px-3 pt-2 gap-2 text-xs font-semibold">
           <button
             onClick={() => setActiveTab('save')}
-            className={`px-4 py-2 rounded-t-xl transition flex items-center gap-2 cursor-pointer ${
+            className={`px-4 py-2 rounded-t-lg border-t border-x flex items-center gap-2 cursor-pointer ${
               activeTab === 'save' 
-                ? 'bg-[#0b101d] text-white border-t border-x border-white/30 font-bold' 
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-green-100 text-green-900 border-green-300 font-bold' 
+                : 'bg-transparent text-slate-600 border-transparent hover:text-slate-900'
             }`}
           >
             <Save className="w-3.5 h-3.5" />
@@ -207,10 +210,10 @@ export default function SaveCircuitModal({
           </button>
           <button
             onClick={() => setActiveTab('load')}
-            className={`px-4 py-2 rounded-t-xl transition flex items-center gap-2 cursor-pointer ${
+            className={`px-4 py-2 rounded-t-lg border-t border-x flex items-center gap-2 cursor-pointer ${
               activeTab === 'load' 
-                ? 'bg-[#0b101d] text-white border-t border-x border-white/30 font-bold' 
-                : 'text-slate-400 hover:text-white'
+                ? 'bg-green-100 text-green-900 border-green-300 font-bold' 
+                : 'bg-transparent text-slate-600 border-transparent hover:text-slate-900'
             }`}
           >
             <FolderOpen className="w-3.5 h-3.5" />
@@ -220,8 +223,8 @@ export default function SaveCircuitModal({
 
         {/* Notifications */}
         {notification && (
-          <div className="px-5 py-2.5 bg-emerald-500/15 border-b border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2 font-mono">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+          <div className="px-5 py-2.5 bg-green-50 border-b border-green-200 text-green-900 text-xs flex items-center gap-2 font-mono">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-green-700" />
             <span>{notification}</span>
           </div>
         )}
@@ -232,41 +235,41 @@ export default function SaveCircuitModal({
           {activeTab === 'save' && (
             <form onSubmit={handleSaveCircuit} className="space-y-4">
               {/* Telemetry Snapshot Pill */}
-              <div className="p-3 rounded-2xl bg-[#070b14] border border-white/20 grid grid-cols-3 gap-2 text-center text-xs font-mono">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-3 gap-2 text-center text-xs font-mono">
                 <div>
-                  <div className="text-[10px] text-slate-400 uppercase">Components</div>
-                  <div className="text-base font-bold text-white mt-0.5">{placedComponents.length}</div>
+                  <div className="text-[10px] text-slate-500 uppercase">Components</div>
+                  <div className="text-base font-bold text-slate-900 mt-0.5">{placedComponents.length}</div>
                 </div>
-                <div className="border-x border-white/10">
-                  <div className="text-[10px] text-slate-400 uppercase">Netlist Wires</div>
-                  <div className="text-base font-bold text-emerald-400 mt-0.5">{wires.length}</div>
+                <div className="border-x border-slate-200">
+                  <div className="text-[10px] text-slate-500 uppercase">Netlist Wires</div>
+                  <div className="text-base font-bold text-green-800 mt-0.5">{wires.length}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-slate-400 uppercase">Environment</div>
-                  <div className="text-xs font-bold text-sky-400 mt-1 capitalize">{activeScene}</div>
+                  <div className="text-[10px] text-slate-500 uppercase">Environment</div>
+                  <div className="text-xs font-bold text-slate-800 mt-1 capitalize">{activeScene}</div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Circuit Title</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Circuit Title</label>
                 <input
                   type="text"
                   value={circuitName}
                   onChange={(e) => setCircuitName(e.target.value)}
                   placeholder="e.g. Solar MPPT Battery Charger"
-                  className="w-full px-3.5 py-2.5 bg-[#070b14] border border-[#22314e] focus:border-white rounded-xl text-sm font-semibold text-white outline-none"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 focus:border-green-500 rounded-lg text-sm font-semibold text-slate-900 outline-none"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Notes / Description (Optional)</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Notes / Description (Optional)</label>
                 <textarea
                   value={circuitDesc}
                   onChange={(e) => setCircuitDesc(e.target.value)}
                   placeholder="e.g. Lab exercise with 10W panel, MPPT charge controller, LED load, and multimeter telemetry."
                   rows={3}
-                  className="w-full px-3.5 py-2.5 bg-[#070b14] border border-[#22314e] focus:border-white rounded-xl text-xs text-white outline-none resize-none font-sans"
+                  className="w-full px-3.5 py-2.5 bg-white border border-slate-300 focus:border-green-500 rounded-lg text-xs text-slate-900 outline-none resize-none font-sans"
                 />
               </div>
 
@@ -274,7 +277,7 @@ export default function SaveCircuitModal({
                 <button
                   type="submit"
                   disabled={placedComponents.length === 0}
-                  className="flex-1 py-3 bg-white hover:bg-slate-100 disabled:opacity-40 text-slate-950 font-black rounded-xl text-xs transition shadow-[0_0_20px_rgba(255,255,255,0.4)] flex items-center justify-center gap-2 cursor-pointer active:scale-95"
+                  className="flex-1 py-3 bg-green-100 hover:bg-green-200 disabled:opacity-40 text-green-900 border border-green-400 font-bold rounded-lg text-xs flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Save className="w-4 h-4" />
                   <span>Save Circuit to My Account</span>
@@ -282,7 +285,7 @@ export default function SaveCircuitModal({
               </div>
 
               {placedComponents.length === 0 && (
-                <p className="text-[11px] text-amber-400 flex items-center gap-1.5">
+                <p className="text-[11px] text-slate-500 flex items-center gap-1.5">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                   <span>Add components to the 2D workbench before saving.</span>
                 </p>
@@ -294,8 +297,8 @@ export default function SaveCircuitModal({
           {activeTab === 'load' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-400">Stored in your account</span>
-                <label className="flex items-center gap-1.5 px-2.5 py-1 bg-white/10 hover:bg-white/20 border border-white/25 rounded-lg text-xs font-semibold text-white cursor-pointer transition">
+                <span className="text-xs text-slate-500">Stored in your account</span>
+                <label className="flex items-center gap-1.5 px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
                   <span>Import JSON File</span>
                   <input type="file" accept=".json" onChange={handleImportJson} className="hidden" />
@@ -303,9 +306,9 @@ export default function SaveCircuitModal({
               </div>
 
               {savedCircuits.length === 0 ? (
-                <div className="p-8 text-center border-2 border-dashed border-white/20 rounded-2xl">
-                  <FolderOpen className="w-10 h-10 text-slate-500 mx-auto mb-2 opacity-50" />
-                  <p className="text-sm font-semibold text-slate-300">No saved circuits found</p>
+                <div className="p-8 text-center border-2 border-dashed border-slate-200 rounded-xl">
+                  <FolderOpen className="w-10 h-10 text-slate-400 mx-auto mb-2 opacity-60" />
+                  <p className="text-sm font-semibold text-slate-700">No saved circuits found</p>
                   <p className="text-xs text-slate-500 mt-1">Switch to the "Save Current" tab to store your first circuit in this account.</p>
                 </div>
               ) : (
@@ -314,18 +317,18 @@ export default function SaveCircuitModal({
                     <div
                       key={c.id}
                       onClick={() => handleLoadCircuit(c)}
-                      className="p-3.5 rounded-2xl bg-[#070b14] border border-[#1e2a42] hover:border-white/50 cursor-pointer transition group flex items-start justify-between gap-3 shadow-sm hover:bg-[#0c1424]"
+                      className="p-3.5 rounded-xl bg-white border border-slate-200 hover:border-green-400 hover:bg-green-50/40 cursor-pointer group flex items-start justify-between gap-3"
                     >
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          <h4 className="text-xs font-bold text-white group-hover:text-emerald-400 transition truncate">
+                          <h4 className="text-xs font-bold text-slate-900 group-hover:text-green-900 truncate">
                             {c.name}
                           </h4>
-                          <span className="px-1.5 py-0.2 rounded bg-white/10 text-[9px] font-mono text-slate-300 uppercase">
+                          <span className="px-1.5 py-0.2 rounded bg-slate-100 border border-slate-200 text-[9px] font-mono text-slate-600 uppercase">
                             {c.scene || 'Classroom'}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-400 truncate mt-0.5">{c.description}</p>
+                        <p className="text-[11px] text-slate-500 truncate mt-0.5">{c.description}</p>
                         
                         <div className="flex items-center gap-3 mt-2 text-[10px] text-slate-500 font-mono">
                           <span>{c.components?.length || 0} Parts</span>
@@ -340,22 +343,22 @@ export default function SaveCircuitModal({
                       <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
                         <button
                           onClick={() => handleLoadCircuit(c)}
-                          className="px-2.5 py-1 bg-white hover:bg-slate-200 text-slate-950 font-bold rounded-lg text-xs transition shadow flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1 bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 font-bold rounded-lg text-xs flex items-center gap-1 cursor-pointer"
                           title="Load Circuit"
                         >
-                          <Zap className="w-3 h-3 text-emerald-600 fill-current" />
+                          <Zap className="w-3 h-3 text-green-700 fill-current" />
                           <span>Load</span>
                         </button>
                         <button
                           onClick={(e) => handleExportJson(c, e)}
-                          className="p-1.5 bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white rounded-lg transition"
+                          className="p-1.5 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-lg cursor-pointer"
                           title="Export JSON"
                         >
                           <Download className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={(e) => handleDeleteCircuit(c.id, e)}
-                          className="p-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-300 hover:text-white rounded-lg transition"
+                          className="p-1.5 bg-white hover:bg-red-50 text-red-700 border border-red-200 rounded-lg cursor-pointer"
                           title="Delete"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

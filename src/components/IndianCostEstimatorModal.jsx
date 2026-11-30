@@ -123,24 +123,24 @@ export default function IndianCostEstimatorModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-emerald-500/40 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/35">
+      <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-lg overflow-hidden text-slate-900">
         
         {/* Header */}
-        <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-950/40 p-5 border-b border-emerald-500/30 flex items-center justify-between">
+        <div className="bg-slate-50 p-5 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-xl">
+            <div className="w-10 h-10 rounded-xl bg-green-100 border border-green-300 flex items-center justify-center text-green-900 font-bold text-xl">
               ₹
             </div>
             <div>
-              <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
                 {getTranslation(currentLang, 'costEstimatorTitle')}
-                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-green-100 text-green-900 border border-green-300">
                   Made for India 🇮🇳
                 </span>
               </h2>
-              <p className="text-xs text-slate-400">
-                Real-time price benchmark across Robu.in, ElectronicsComp, & Amazon India
+              <p className="text-xs text-slate-500">
+                Real-time price benchmark across Robu.in, ElectronicsComp, &amp; Amazon India
               </p>
             </div>
           </div>
@@ -148,21 +148,21 @@ export default function IndianCostEstimatorModal({
           <div className="flex items-center gap-2">
             <button
               onClick={handleCopyBOM}
-              className="px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-700 transition flex items-center gap-1.5"
+              className="px-3 py-1.5 text-xs bg-white hover:bg-slate-100 text-slate-700 rounded-lg border border-slate-300 flex items-center gap-1.5 cursor-pointer"
             >
-              <Download className="w-3.5 h-3.5 text-emerald-400" />
+              <Download className="w-3.5 h-3.5 text-slate-600" />
               {copied ? 'Copied!' : 'Copy Quotation'}
             </button>
             <button
               onClick={handlePrint}
-              className="px-3 py-1.5 text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-medium rounded-lg shadow-sm transition flex items-center gap-1.5"
+              className="px-3 py-1.5 text-xs bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               {getTranslation(currentLang, 'printBOM')}
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+              className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-200 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
@@ -173,45 +173,45 @@ export default function IndianCostEstimatorModal({
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-3.5">
-              <span className="text-xs text-slate-400 block mb-1">Workbench Items</span>
-              <span className="text-2xl font-bold text-white">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+              <span className="text-xs text-slate-500 block mb-1">Workbench Items</span>
+              <span className="text-2xl font-bold text-slate-900">
                 {placedComponents.length > 0 ? placedComponents.length : `${bomData.length} Preset`}
               </span>
-              <span className="text-[10px] text-slate-400 block mt-0.5">
+              <span className="text-[10px] text-slate-500 block mt-0.5">
                 {placedComponents.length > 0 ? 'Live from 3D/2D' : 'Starter Sample'}
               </span>
             </div>
 
-            <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-3.5">
-              <span className="text-xs text-slate-400 block mb-1">Component Subtotal</span>
-              <span className="text-2xl font-bold text-cyan-400">₹{rawSubtotal}</span>
-              <span className="text-[10px] text-cyan-300/70 block mt-0.5">Excl. GST</span>
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+              <span className="text-xs text-slate-500 block mb-1">Component Subtotal</span>
+              <span className="text-2xl font-bold text-slate-900">₹{rawSubtotal}</span>
+              <span className="text-[10px] text-slate-500 block mt-0.5">Excl. GST</span>
             </div>
 
-            <div className="bg-slate-800/80 border border-slate-700/80 rounded-xl p-3.5">
-              <span className="text-xs text-slate-400 block mb-1">GST 18%</span>
-              <span className="text-2xl font-bold text-amber-400">₹{gstAmount}</span>
-              <span className="text-[10px] text-amber-300/70 block mt-0.5">
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+              <span className="text-xs text-slate-500 block mb-1">GST 18%</span>
+              <span className="text-2xl font-bold text-slate-900">₹{gstAmount}</span>
+              <span className="text-[10px] text-slate-500 block mt-0.5">
                 {includeGST ? 'Applied' : 'Exempted'}
               </span>
             </div>
 
-            <div className="bg-gradient-to-br from-emerald-950/60 to-slate-900 border border-emerald-500/50 rounded-xl p-3.5">
-              <span className="text-xs text-emerald-300 block mb-1">Total Estimated INR</span>
-              <span className="text-2xl font-black text-emerald-400">₹{grandTotal}</span>
-              <span className="text-[10px] text-emerald-300/70 block mt-0.5">Ready for College Purchase</span>
+            <div className="bg-green-100 border border-green-300 rounded-xl p-3.5">
+              <span className="text-xs text-green-900 block mb-1 font-semibold">Total Estimated INR</span>
+              <span className="text-2xl font-black text-green-950">₹{grandTotal}</span>
+              <span className="text-[10px] text-green-800 block mt-0.5">Ready for College Purchase</span>
             </div>
           </div>
 
           {/* Options Toggles */}
-          <div className="flex flex-wrap items-center gap-4 bg-slate-950/50 p-3 rounded-xl border border-slate-800 text-xs text-slate-300">
+          <div className="flex flex-wrap items-center gap-4 bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs text-slate-700">
             <label className="flex items-center gap-2 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={includeGST}
                 onChange={(e) => setIncludeGST(e.target.checked)}
-                className="w-4 h-4 rounded text-emerald-600 bg-slate-900 border-slate-700 focus:ring-emerald-500"
+                className="w-4 h-4 rounded accent-green-600 bg-white border-slate-300 cursor-pointer"
               />
               <span>Include 18% GST Standard Indian Electronic Hardware Tax</span>
             </label>
@@ -221,16 +221,16 @@ export default function IndianCostEstimatorModal({
                 type="checkbox"
                 checked={includeJumperBreadboard}
                 onChange={(e) => setIncludeJumperBreadboard(e.target.checked)}
-                className="w-4 h-4 rounded text-emerald-600 bg-slate-900 border-slate-700 focus:ring-emerald-500"
+                className="w-4 h-4 rounded accent-green-600 bg-white border-slate-300 cursor-pointer"
               />
-              <span>Include Solderless Breadboard & Male-to-Male Jumper Wires + ₹120</span>
+              <span>Include Solderless Breadboard &amp; Male-to-Male Jumper Wires + ₹120</span>
             </label>
           </div>
 
           {/* BOM Breakdown Table */}
-          <div className="border border-slate-800 rounded-xl overflow-hidden">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-950/80 text-slate-400 uppercase tracking-wider font-semibold border-b border-slate-800">
+          <div className="border border-slate-200 rounded-xl overflow-hidden">
+            <table className="w-full text-left text-xs text-slate-700">
+              <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider font-semibold border-b border-slate-200">
                 <tr>
                   <th className="py-3 px-4">Component Description</th>
                   <th className="py-3 px-3">SKU / Code</th>
@@ -240,20 +240,20 @@ export default function IndianCostEstimatorModal({
                   <th className="py-3 px-4 text-right">Recommended Vendor</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-slate-200">
                 {bomData.map((item, idx) => (
-                  <tr key={idx} className="hover:bg-slate-800/40 transition">
-                    <td className="py-3 px-4 font-medium text-white flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                  <tr key={idx} className="hover:bg-slate-50">
+                    <td className="py-3 px-4 font-medium text-slate-900 flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-green-600 shrink-0" />
                       {item.name}
                     </td>
-                    <td className="py-3 px-3 text-slate-400 font-mono text-[11px]">{item.sku}</td>
-                    <td className="py-3 px-3 text-center font-bold text-white">{item.qty}</td>
-                    <td className="py-3 px-3 text-right font-mono text-slate-300">₹{item.unitPrice}</td>
-                    <td className="py-3 px-3 text-right font-mono font-bold text-emerald-400">₹{item.totalPrice}</td>
+                    <td className="py-3 px-3 text-slate-500 font-mono text-[11px]">{item.sku}</td>
+                    <td className="py-3 px-3 text-center font-bold text-slate-900">{item.qty}</td>
+                    <td className="py-3 px-3 text-right font-mono text-slate-700">₹{item.unitPrice}</td>
+                    <td className="py-3 px-3 text-right font-mono font-bold text-green-800">₹{item.totalPrice}</td>
                     <td className="py-3 px-4 text-right">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 text-[11px] text-cyan-300 border border-slate-700">
-                        <ShoppingBag className="w-3 h-3 text-cyan-400" />
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-[11px] text-slate-700 border border-slate-200">
+                        <ShoppingBag className="w-3 h-3 text-slate-500" />
                         {item.store}
                       </span>
                     </td>
@@ -261,17 +261,17 @@ export default function IndianCostEstimatorModal({
                 ))}
 
                 {includeJumperBreadboard && (
-                  <tr className="bg-slate-950/40 hover:bg-slate-800/40 transition">
-                    <td className="py-3 px-4 font-medium text-white flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-cyan-400 shrink-0" />
+                  <tr className="bg-slate-50/50 hover:bg-slate-50">
+                    <td className="py-3 px-4 font-medium text-slate-900 flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-green-600 shrink-0" />
                       Breadboard 400 Tie-Points + 40-pin Jumper Wires
                     </td>
-                    <td className="py-3 px-3 text-slate-400 font-mono text-[11px]">KIT-BB-JUMP</td>
-                    <td className="py-3 px-3 text-center font-bold text-white">1</td>
-                    <td className="py-3 px-3 text-right font-mono text-slate-300">₹120</td>
-                    <td className="py-3 px-3 text-right font-mono font-bold text-emerald-400">₹120</td>
+                    <td className="py-3 px-3 text-slate-500 font-mono text-[11px]">KIT-BB-JUMP</td>
+                    <td className="py-3 px-3 text-center font-bold text-slate-900">1</td>
+                    <td className="py-3 px-3 text-right font-mono text-slate-700">₹120</td>
+                    <td className="py-3 px-3 text-right font-mono font-bold text-green-800">₹120</td>
                     <td className="py-3 px-4 text-right">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-800 text-[11px] text-cyan-300 border border-slate-700">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-[11px] text-slate-700 border border-slate-200">
                         ElectronicsComp
                       </span>
                     </td>
@@ -282,9 +282,9 @@ export default function IndianCostEstimatorModal({
           </div>
 
           {/* Quick Indian Vendor Links */}
-          <div className="bg-slate-950/40 p-4 rounded-xl border border-slate-800">
-            <h4 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2 flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4 text-emerald-400" />
+          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <h4 className="text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2 flex items-center gap-2">
+              <ShoppingBag className="w-4 h-4 text-green-700" />
               Direct Purchase Verified Indian Portals
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
@@ -292,65 +292,65 @@ export default function IndianCostEstimatorModal({
                 href="https://robu.in"
                 target="_blank"
                 rel="noreferrer"
-                className="p-2.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 flex items-center justify-between group transition"
+                className="p-2.5 rounded-lg bg-white hover:bg-green-50 border border-slate-200 hover:border-green-300 flex items-center justify-between group"
               >
                 <div>
-                  <div className="font-semibold text-white group-hover:text-emerald-400">Robu.in</div>
-                  <div className="text-[10px] text-slate-400">Fast Shipping in India</div>
+                  <div className="font-semibold text-slate-900 group-hover:text-green-900">Robu.in</div>
+                  <div className="text-[10px] text-slate-500">Fast Shipping in India</div>
                 </div>
-                <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-white" />
+                <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-green-800" />
               </a>
 
               <a
                 href="https://electronicscomp.com"
                 target="_blank"
                 rel="noreferrer"
-                className="p-2.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 flex items-center justify-between group transition"
+                className="p-2.5 rounded-lg bg-white hover:bg-green-50 border border-slate-200 hover:border-green-300 flex items-center justify-between group"
               >
                 <div>
-                  <div className="font-semibold text-white group-hover:text-emerald-400">ElectronicsComp</div>
-                  <div className="text-[10px] text-slate-400">Best Wholesale Rates</div>
+                  <div className="font-semibold text-slate-900 group-hover:text-green-900">ElectronicsComp</div>
+                  <div className="text-[10px] text-slate-500">Best Wholesale Rates</div>
                 </div>
-                <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-white" />
+                <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-green-800" />
               </a>
 
               <a
                 href="https://quartzcomponents.com"
                 target="_blank"
                 rel="noreferrer"
-                className="p-2.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 flex items-center justify-between group transition"
+                className="p-2.5 rounded-lg bg-white hover:bg-green-50 border border-slate-200 hover:border-green-300 flex items-center justify-between group"
               >
                 <div>
-                  <div className="font-semibold text-white group-hover:text-emerald-400">Quartz Components</div>
-                  <div className="text-[10px] text-slate-400">Sensors & Modules</div>
+                  <div className="font-semibold text-slate-900 group-hover:text-green-900">Quartz Components</div>
+                  <div className="text-[10px] text-slate-500">Sensors &amp; Modules</div>
                 </div>
-                <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-white" />
+                <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-green-800" />
               </a>
 
               <a
                 href="https://amazon.in"
                 target="_blank"
                 rel="noreferrer"
-                className="p-2.5 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 flex items-center justify-between group transition"
+                className="p-2.5 rounded-lg bg-white hover:bg-green-50 border border-slate-200 hover:border-green-300 flex items-center justify-between group"
               >
                 <div>
-                  <div className="font-semibold text-white group-hover:text-emerald-400">Amazon India</div>
-                  <div className="text-[10px] text-slate-400">Prime Next-Day Delivery</div>
+                  <div className="font-semibold text-slate-900 group-hover:text-green-900">Amazon India</div>
+                  <div className="text-[10px] text-slate-500">Prime Next-Day Delivery</div>
                 </div>
-                <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-white" />
+                <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-green-800" />
               </a>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="p-4 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+        <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
           <div>
-            Prices reflect Q3-Q4 2024 Indian market benchmark. Official quotation valid for academic grants & ATL budget proposals.
+            Prices reflect Q3-Q4 2024 Indian market benchmark. Official quotation valid for academic grants &amp; ATL budget proposals.
           </div>
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition"
+            className="px-4 py-2 bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 rounded-lg font-semibold cursor-pointer"
           >
             {getTranslation(currentLang, 'close')}
           </button>

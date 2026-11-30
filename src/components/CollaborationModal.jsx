@@ -152,57 +152,57 @@ export default function CollaborationModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 select-none">
-      <div className="w-[520px] max-w-full bg-[#0b101d] border border-orange-500/30 rounded-2xl shadow-[0_0_50px_rgba(234,88,12,0.25)] overflow-hidden flex flex-col font-sans">
+    <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-4 select-none">
+      <div className="w-[520px] max-w-full bg-white border border-slate-200 rounded-2xl shadow-lg overflow-hidden flex flex-col font-sans text-slate-900">
         
         {/* Header */}
-        <div className="px-5 py-4 bg-gradient-to-r from-[#0f172a] via-[#131c31] to-[#0f172a] border-b border-[#1a253c] flex items-center justify-between">
+        <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400 shadow-[0_0_15px_rgba(249,115,22,0.3)]">
+            <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700">
               <Users className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-sm font-extrabold text-white flex items-center gap-2">
+              <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 Multiplayer Circuit Studio
                 {isCollabActive && (
-                  <span className="flex items-center gap-1 text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-mono font-bold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                  <span className="flex items-center gap-1 text-[10px] bg-green-100 text-green-900 border border-green-300 px-2 py-0.5 rounded-full font-mono font-bold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-green-600" />
                     LIVE SYNC
                   </span>
                 )}
               </div>
-              <div className="text-xs text-slate-400">
-                Collaborate simultaneously on the same 2D schematic & 3D Virtual World
+              <div className="text-xs text-slate-500">
+                Collaborate simultaneously on the same 2D schematic &amp; 3D Virtual World
               </div>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition"
+            className="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 hover:text-slate-900 flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Tab Controls */}
-        <div className="flex border-b border-[#1a253c] bg-[#070b14] px-4 pt-2 gap-2 text-xs font-semibold">
+        <div className="flex border-b border-slate-200 bg-slate-50 px-4 pt-2 gap-2 text-xs font-semibold">
           <button
             onClick={() => setActiveTab('session')}
-            className={`pb-2 px-3 border-b-2 transition flex items-center gap-1.5 ${
+            className={`pb-2 px-3 rounded-t-lg border-t border-x flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'session'
-                ? 'border-orange-500 text-orange-400'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                ? 'bg-green-100 border-green-300 text-green-900'
+                : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
             <Radio className="w-3.5 h-3.5" />
-            <span>Room & Members ({members.length})</span>
+            <span>Room &amp; Members ({members.length})</span>
           </button>
           <button
             onClick={() => setActiveTab('chat')}
-            className={`pb-2 px-3 border-b-2 transition flex items-center gap-1.5 ${
+            className={`pb-2 px-3 rounded-t-lg border-t border-x flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'chat'
-                ? 'border-orange-500 text-orange-400'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                ? 'bg-green-100 border-green-300 text-green-900'
+                : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5" />
@@ -215,23 +215,23 @@ export default function CollaborationModal({
           {activeTab === 'session' && (
             <>
               {/* Room Code Card */}
-              <div className="p-4 rounded-xl bg-[#131c31] border border-[#1e293b] space-y-3">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                 <div className="flex items-center justify-between">
-                  <div className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                    <Wifi className="w-3.5 h-3.5 text-orange-400" />
+                  <div className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                    <Wifi className="w-3.5 h-3.5 text-green-700" />
                     <span>Active Room Code</span>
                   </div>
-                  <span className="text-[10px] text-slate-400 font-mono">Cross-Tab & Peer Sync</span>
+                  <span className="text-[10px] text-slate-500 font-mono">Cross-Tab &amp; Peer Sync</span>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <div className="flex-1 bg-[#0b101d] border border-slate-700 rounded-xl px-3 py-2 text-base font-mono font-extrabold text-orange-400 tracking-wider flex items-center justify-between">
+                  <div className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-base font-mono font-bold text-slate-900 tracking-wider flex items-center justify-between">
                     <span>{roomCode}</span>
                     <button
                       onClick={handleCopyCode}
-                      className="text-xs font-sans font-medium text-slate-400 hover:text-white px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 transition flex items-center gap-1"
+                      className="text-xs font-sans font-medium text-slate-700 hover:text-slate-900 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 border border-slate-200 flex items-center gap-1 cursor-pointer"
                     >
-                      {copiedCode ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                      {copiedCode ? <Check className="w-3 h-3 text-green-700" /> : <Copy className="w-3 h-3" />}
                       <span>{copiedCode ? 'Copied' : 'Copy'}</span>
                     </button>
                   </div>
@@ -239,17 +239,17 @@ export default function CollaborationModal({
 
                 {/* Invite Link */}
                 <div className="space-y-1.5">
-                  <div className="text-[11px] text-slate-400 font-medium">Direct Shareable Invite Link:</div>
+                  <div className="text-[11px] text-slate-600 font-medium">Direct Shareable Invite Link:</div>
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
                       readOnly
                       value={inviteLink}
-                      className="flex-1 bg-[#0b101d] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-300 font-mono truncate"
+                      className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-700 font-mono truncate"
                     />
                     <button
                       onClick={handleCopyLink}
-                      className="px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs flex items-center gap-1.5 shadow transition"
+                      className="px-3 py-1.5 rounded-lg bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                     >
                       {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
                       <span>{copiedLink ? 'Copied Link' : 'Copy Link'}</span>
@@ -259,17 +259,17 @@ export default function CollaborationModal({
               </div>
 
               {/* Join or Switch Room */}
-              <div className="p-3.5 rounded-xl bg-[#070b14] border border-[#1a253c] flex items-center gap-2">
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2">
                 <input
                   type="text"
                   value={inputRoom}
                   onChange={(e) => setInputRoom(e.target.value.toUpperCase())}
                   placeholder="Enter custom room code..."
-                  className="flex-1 bg-[#131c31] border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white uppercase font-mono"
+                  className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-xs text-slate-900 uppercase font-mono"
                 />
                 <button
                   onClick={handleJoinOrCreate}
-                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-orange-400 border border-orange-500/30 text-xs font-bold transition flex items-center gap-1"
+                  className="px-3 py-1.5 rounded-lg bg-white hover:bg-green-50 text-slate-800 border border-slate-300 hover:border-green-400 text-xs font-bold flex items-center gap-1 cursor-pointer"
                 >
                   <RefreshCw className="w-3 h-3" />
                   <span>Switch Room</span>
@@ -278,27 +278,27 @@ export default function CollaborationModal({
 
               {/* Connected Active Members */}
               <div className="space-y-2">
-                <div className="text-xs font-bold text-slate-300 flex items-center justify-between">
+                <div className="text-xs font-bold text-slate-800 flex items-center justify-between">
                   <span>Collaborators in Room ({members.length})</span>
-                  <span className="text-[10px] text-emerald-400 font-mono">Real-time Connected</span>
+                  <span className="text-[10px] text-green-800 font-mono">Real-time Connected</span>
                 </div>
                 <div className="space-y-1.5">
                   {members.map((m) => (
-                    <div key={m.id} className="p-2.5 rounded-xl bg-[#131c31] border border-slate-800 flex items-center justify-between text-xs">
+                    <div key={m.id} className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2.5">
-                        <div className={`w-7 h-7 rounded-lg ${m.avatarColor} flex items-center justify-center font-bold text-white text-xs`}>
+                        <div className="w-7 h-7 rounded-lg bg-green-100 border border-green-300 flex items-center justify-center font-bold text-green-900 text-xs">
                           {m.name.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <div className="font-bold text-white flex items-center gap-1.5">
+                          <div className="font-bold text-slate-900 flex items-center gap-1.5">
                             {m.name}
-                            {m.isSelf && <span className="text-[10px] text-orange-400 font-normal">(You)</span>}
+                            {m.isSelf && <span className="text-[10px] text-green-800 font-normal">(You)</span>}
                           </div>
-                          <div className="text-[10px] text-slate-400">{m.role}</div>
+                          <div className="text-[10px] text-slate-500">{m.role}</div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5 text-[10px] text-emerald-400 font-mono">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                      <div className="flex items-center gap-1.5 text-[10px] text-green-800 font-mono">
+                        <span className="w-2 h-2 rounded-full bg-green-600" />
                         Online
                       </div>
                     </div>
@@ -312,12 +312,12 @@ export default function CollaborationModal({
             <div className="flex flex-col h-[320px]">
               <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 text-xs">
                 {chatMessages.map((msg) => (
-                  <div key={msg.id} className="p-2.5 rounded-xl bg-[#131c31] border border-[#1e293b]">
-                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1">
-                      <span className="font-bold text-orange-400">{msg.sender}</span>
+                  <div key={msg.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 mb-1">
+                      <span className="font-bold text-slate-900">{msg.sender}</span>
                       <span>{msg.time}</span>
                     </div>
-                    <div className="text-slate-200 text-xs leading-relaxed">{msg.text}</div>
+                    <div className="text-slate-700 text-xs leading-relaxed">{msg.text}</div>
                   </div>
                 ))}
               </div>
@@ -328,11 +328,11 @@ export default function CollaborationModal({
                   onChange={(e) => setChatInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSendChat()}
                   placeholder="Type message to team members..."
-                  className="flex-1 bg-[#131c31] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
+                  className="flex-1 bg-white border border-slate-300 focus:border-green-500 rounded-lg px-3 py-2 text-xs text-slate-900 outline-none"
                 />
                 <button
                   onClick={handleSendChat}
-                  className="w-8 h-8 rounded-xl bg-orange-500 hover:bg-orange-600 text-white flex items-center justify-center transition shadow"
+                  className="w-8 h-8 rounded-lg bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 flex items-center justify-center cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
                 </button>
@@ -342,14 +342,14 @@ export default function CollaborationModal({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 bg-[#070b14] border-t border-[#1a253c] flex items-center justify-between text-xs">
-          <div className="text-slate-400 text-[11px] flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+        <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs">
+          <div className="text-slate-600 text-[11px] flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5 text-green-700" />
             <span>End-to-End Local Sync Active</span>
           </div>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-bold text-xs transition"
+            className="px-4 py-1.5 rounded-lg bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 font-bold text-xs cursor-pointer"
           >
             Done
           </button>

@@ -129,22 +129,22 @@ export default function CodeCompilerView() {
   };
 
   return (
-    <div className="w-full h-full flex flex-col bg-[#141923] text-slate-200 select-none overflow-hidden font-mono">
+    <div className="w-full h-full flex flex-col bg-white text-slate-900 select-none overflow-hidden font-mono">
       {/* Top Header */}
-      <div className="h-11 bg-[#1e2638] border-b border-[#2d3a54] px-4 flex items-center justify-between text-xs">
-        <div className="flex items-center gap-2 text-amber-400 font-bold">
-          <Code2 className="w-4 h-4" />
+      <div className="h-11 bg-white border-b border-slate-200 px-4 flex items-center justify-between text-xs">
+        <div className="flex items-center gap-2 text-slate-900 font-bold">
+          <Code2 className="w-4 h-4 text-slate-700" />
           <span>ARDUINO / ESP32 C++ FIRMWARE COMPILER</span>
         </div>
 
         <div className="flex items-center gap-2">
           {compilerStatus === 'success' && (
-            <span className="flex items-center gap-1 text-emerald-400 font-sans text-[11px] bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-600">
+            <span className="flex items-center gap-1 text-green-900 font-sans text-[11px] bg-green-100 px-2 py-0.5 rounded border border-green-300">
               <CheckCircle2 className="w-3.5 h-3.5" /> 0 Errors • Build Verified
             </span>
           )}
           {compilerStatus === 'error' && (
-            <span className="flex items-center gap-1 text-rose-400 font-sans text-[11px] bg-rose-950/80 px-2 py-0.5 rounded border border-rose-600">
+            <span className="flex items-center gap-1 text-red-700 font-sans text-[11px] bg-red-50 px-2 py-0.5 rounded border border-red-200">
               <AlertCircle className="w-3.5 h-3.5" /> {diagnostics.length} Errors Found
             </span>
           )}
@@ -152,15 +152,15 @@ export default function CodeCompilerView() {
           <button
             onClick={handleCompile}
             disabled={compilerStatus === 'compiling'}
-            className="flex items-center gap-1.5 px-3.5 py-1 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-700 text-white rounded font-sans font-bold text-xs shadow transition active:scale-95"
+            className="flex items-center gap-1.5 px-3.5 py-1 bg-green-100 hover:bg-green-200 disabled:bg-slate-100 disabled:text-slate-400 text-green-900 border border-green-400 rounded font-sans font-semibold text-xs cursor-pointer"
           >
             {compilerStatus === 'compiling' ? (
               <>
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" /> Verifying...
+                <RefreshCw className="w-3.5 h-3.5" /> Verifying...
               </>
             ) : (
               <>
-                <Play className="w-3.5 h-3.5 fill-current" /> Verify & Compile
+                <Play className="w-3.5 h-3.5 fill-current" /> Verify &amp; Compile
               </>
             )}
           </button>
@@ -170,15 +170,15 @@ export default function CodeCompilerView() {
       {/* Editor & Diagnostic Split */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
         {/* Code Writing Area */}
-        <div className="flex-1 flex flex-col border-r border-[#2d3a54] bg-[#10141f]">
-          <div className="p-2 border-b border-[#2d3a54] text-[11px] text-slate-400 flex justify-between">
+        <div className="flex-1 flex flex-col border-r border-slate-200 bg-white">
+          <div className="p-2 border-b border-slate-200 bg-slate-50 text-[11px] text-slate-600 flex justify-between">
             <span>firmware.ino</span>
             <span className="text-slate-500">Arduino C++ 11</span>
           </div>
 
           <div className="flex-1 relative overflow-hidden flex">
             {/* Line numbers */}
-            <div className="w-12 bg-[#0d111a] py-3 text-right pr-3 font-mono text-xs text-slate-600 select-none">
+            <div className="w-12 bg-slate-50 border-r border-slate-200 py-3 text-right pr-3 font-mono text-xs text-slate-400 select-none">
               {code.split('\n').map((_, idx) => (
                 <div key={idx} className="leading-6">
                   {idx + 1}
@@ -193,42 +193,42 @@ export default function CodeCompilerView() {
                 setCode(e.target.value);
                 if (compilerStatus !== 'idle') setCompilerStatus('idle');
               }}
-              className="flex-1 bg-transparent p-3 font-mono text-xs text-slate-200 outline-none resize-none leading-6 selection:bg-sky-500/30"
+              className="flex-1 bg-white p-3 font-mono text-xs text-slate-900 outline-none resize-none leading-6 selection:bg-green-100"
               spellCheck="false"
             />
           </div>
         </div>
 
         {/* Compiler Diagnostics & Terminal */}
-        <div className="w-full md:w-80 bg-[#161d2b] flex flex-col">
-          <div className="p-2.5 border-b border-[#2d3a54] text-xs font-bold text-slate-300 flex items-center gap-1.5">
-            <Terminal className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Diagnostics & Compiler Console</span>
+        <div className="w-full md:w-80 bg-slate-50 flex flex-col">
+          <div className="p-2.5 border-b border-slate-200 bg-white text-xs font-bold text-slate-800 flex items-center gap-1.5">
+            <Terminal className="w-3.5 h-3.5 text-slate-600" />
+            <span>Diagnostics &amp; Compiler Console</span>
           </div>
 
           {/* Issue Cards */}
           <div className="flex-1 overflow-y-auto p-2.5 space-y-2">
             {diagnostics.length === 0 ? (
-              <div className="p-3 bg-[#10141f] rounded border border-[#2d3a54] text-center text-slate-500 text-xs font-sans">
+              <div className="p-3 bg-white rounded border border-slate-200 text-center text-slate-500 text-xs font-sans">
                 {compilerStatus === 'success' ? (
-                  <div className="text-emerald-400 font-bold flex flex-col items-center gap-1">
+                  <div className="text-green-800 font-bold flex flex-col items-center gap-1">
                     <CheckCircle2 className="w-6 h-6" />
                     <span>No Syntax Errors Detected!</span>
                   </div>
                 ) : (
-                  <span>Click "Verify & Compile" to run static code analysis.</span>
+                  <span>Click "Verify &amp; Compile" to run static code analysis.</span>
                 )}
               </div>
             ) : (
               diagnostics.map((err, idx) => (
-                <div key={idx} className="p-2.5 bg-rose-950/50 border border-rose-800/80 rounded text-xs">
-                  <div className="flex items-center gap-1.5 text-rose-400 font-bold mb-1">
+                <div key={idx} className="p-2.5 bg-white border border-red-200 rounded text-xs">
+                  <div className="flex items-center gap-1.5 text-red-700 font-bold mb-1">
                     <AlertCircle className="w-3.5 h-3.5" />
                     <span>Line {err.line} Error</span>
                   </div>
-                  <div className="text-[11px] text-slate-300 font-mono">{err.msg}</div>
-                  <div className="text-[10px] text-slate-400 mt-1 font-sans">
-                    💡 Tip: Check punctuation or missing semicolon at the end of statement.
+                  <div className="text-[11px] text-slate-800 font-mono">{err.msg}</div>
+                  <div className="text-[10px] text-slate-500 mt-1 font-sans">
+                    Tip: Check punctuation or missing semicolon at the end of statement.
                   </div>
                 </div>
               ))
@@ -236,17 +236,17 @@ export default function CodeCompilerView() {
           </div>
 
           {/* Terminal Output Log */}
-          <div className="h-44 bg-black/90 p-2.5 border-t border-[#2d3a54] overflow-y-auto font-mono text-[10px] space-y-1">
+          <div className="h-44 bg-white p-2.5 border-t border-slate-200 overflow-y-auto font-mono text-[10px] space-y-1">
             {terminalLogs.map((log, i) => (
               <div
                 key={i}
                 className={
                   log.includes('[ERROR]')
-                    ? 'text-rose-400'
+                    ? 'text-red-700'
                     : log.includes('[SUCCESS]')
-                    ? 'text-emerald-400'
+                    ? 'text-green-800 font-semibold'
                     : log.includes('[BUILD]')
-                    ? 'text-cyan-400'
+                    ? 'text-slate-900 font-semibold'
                     : 'text-slate-500'
                 }
               >

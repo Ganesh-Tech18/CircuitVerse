@@ -51,12 +51,12 @@ export default function Oscilloscope2DWidget({
       const w = canvas.width;
       const h = canvas.height;
 
-      // Dark CRT / Phosphor background
-      ctx.fillStyle = '#05101a';
+      // Light laboratory oscilloscope background
+      ctx.fillStyle = '#f8fafc';
       ctx.fillRect(0, 0, w, h);
 
-      // Phosphor Graticule Grid
-      ctx.strokeStyle = '#0e3a43';
+      // Subtle Graticule Grid
+      ctx.strokeStyle = '#e2e8f0';
       ctx.lineWidth = 1;
       const numCols = 10;
       const numRows = 8;
@@ -77,7 +77,7 @@ export default function Oscilloscope2DWidget({
       }
 
       // Center reference axes
-      ctx.strokeStyle = '#1b6370';
+      ctx.strokeStyle = '#cbd5e1';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(0, h / 2);
@@ -89,13 +89,11 @@ export default function Oscilloscope2DWidget({
       const centerY = h / 2;
       const pixelsPerVolt = (rowH) / voltsPerDiv;
 
-      // ── TRACE 1: 2D Theoretical Ideal Waveform (Bright Green Phosphor #22c55e) ──
+      // ── TRACE 1: 2D Theoretical Ideal Waveform (Clean Green #16a34a) ──
       if (mode === 'compare' || mode === 'ch1') {
         ctx.beginPath();
-        ctx.strokeStyle = '#22c55e';
+        ctx.strokeStyle = '#16a34a';
         ctx.lineWidth = 2;
-        ctx.shadowColor = '#22c55e';
-        ctx.shadowBlur = 6;
 
         for (let x = 0; x < w; x++) {
           const sampleT = t + (x / w) * (timebaseMs / 2);
@@ -116,16 +114,13 @@ export default function Oscilloscope2DWidget({
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
-        ctx.shadowBlur = 0;
       }
 
-      // ── TRACE 2: 3D Real-World Cyber-Physical Telemetry (Cyan / Amber Phosphor #38bdf8) ──
+      // ── TRACE 2: 3D Real-World Cyber-Physical Telemetry (Dark Slate #334155) ──
       if (mode === 'compare' || mode === 'ch2') {
         ctx.beginPath();
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2.2;
-        ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = 8;
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
 
         for (let x = 0; x < w; x++) {
           const sampleT = t + (x / w) * (timebaseMs / 2);
@@ -151,7 +146,6 @@ export default function Oscilloscope2DWidget({
           else ctx.lineTo(x, y);
         }
         ctx.stroke();
-        ctx.shadowBlur = 0;
       }
 
       if (running) {
@@ -171,30 +165,30 @@ export default function Oscilloscope2DWidget({
 
   return (
     <div 
-      className="absolute bottom-3 right-3 z-40 bg-[#09111e]/95 border border-white/30 rounded-2xl shadow-[0_12px_35px_rgba(0,0,0,0.85)] backdrop-blur-md overflow-hidden font-sans select-none animate-fade-in"
+      className="absolute bottom-3 right-3 z-40 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden font-sans select-none"
       style={{ width: isMinimized ? 'auto' : '340px' }}
     >
       {/* Instrument Header */}
-      <div className="px-3 py-2 bg-[#0d1829] border-b border-white/20 flex items-center justify-between">
+      <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981] animate-pulse" />
-          <span className="font-extrabold text-xs text-white tracking-wide">2D CRO OSCILLOSCOPE</span>
-          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-white/10 text-slate-300 border border-white/20">
-            {isRunning ? 'ACTIVE ⚡' : 'STANDBY'}
+          <span className={`w-2 h-2 rounded-full ${isRunning ? 'bg-green-600' : 'bg-slate-400'}`} />
+          <span className="font-bold text-xs text-slate-900 tracking-wide">2D CRO OSCILLOSCOPE</span>
+          <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-white text-slate-600 border border-slate-200">
+            {isRunning ? 'ACTIVE' : 'STANDBY'}
           </span>
         </div>
 
         <div className="flex items-center gap-1.5">
           <button
             onClick={() => setIsFrozen(!isFrozen)}
-            className={`p-1 rounded text-xs transition ${isFrozen ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'text-slate-400 hover:text-white'}`}
+            className={`p-1 rounded text-xs cursor-pointer ${isFrozen ? 'bg-green-100 text-green-900 border border-green-300' : 'text-slate-500 hover:text-slate-900'}`}
             title={isFrozen ? 'Resume Sweep' : 'Hold / Freeze'}
           >
             {isFrozen ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
           </button>
           <button
             onClick={() => setIsMinimized(!isMinimized)}
-            className="p-1 rounded text-slate-400 hover:text-white transition"
+            className="p-1 rounded text-slate-500 hover:text-slate-900 cursor-pointer"
             title={isMinimized ? 'Expand CRO' : 'Minimize CRO'}
           >
             {isMinimized ? <Maximize2 className="w-3.5 h-3.5" /> : <Minimize2 className="w-3.5 h-3.5" />}
@@ -206,25 +200,25 @@ export default function Oscilloscope2DWidget({
       {isMinimized && (
         <div 
           onClick={() => setIsMinimized(false)}
-          className="p-2.5 flex items-center gap-3 cursor-pointer hover:bg-white/5 transition"
+          className="p-2.5 flex items-center gap-3 cursor-pointer hover:bg-slate-50"
         >
           <div className="flex items-center gap-1.5 text-xs font-mono">
-            <span className="text-emerald-400 font-bold">2D: {idealVoltage.toFixed(2)}V</span>
-            <span className="text-slate-500">|</span>
-            <span className="text-sky-400 font-bold">3D: {realVoltage.toFixed(2)}V</span>
-            <span className={`text-[10px] px-1 rounded ${Number(deltaPercent) < 0 ? 'bg-rose-500/20 text-rose-300' : 'bg-emerald-500/20 text-emerald-300'}`}>
+            <span className="text-green-800 font-bold">2D: {idealVoltage.toFixed(2)}V</span>
+            <span className="text-slate-300">|</span>
+            <span className="text-slate-700 font-bold">3D: {realVoltage.toFixed(2)}V</span>
+            <span className="text-[10px] px-1 rounded bg-slate-100 text-slate-700 border border-slate-200">
               {deltaPercent}%
             </span>
           </div>
-          <span className="text-[10px] text-slate-400 underline">Expand ↗</span>
+          <span className="text-[10px] text-slate-500 underline">Expand</span>
         </div>
       )}
 
       {/* Expanded Full Instrument Panel */}
       {!isMinimized && (
         <div className="p-3 space-y-2.5">
-          {/* CRT Screen Frame */}
-          <div className="relative rounded-xl overflow-hidden border-2 border-slate-700 shadow-inner bg-black">
+          {/* Scope Screen Frame */}
+          <div className="relative rounded-lg overflow-hidden border border-slate-300 bg-slate-50">
             <canvas
               ref={canvasRef}
               width={316}
@@ -234,10 +228,10 @@ export default function Oscilloscope2DWidget({
             
             {/* On-Screen Watermark & Channel Legends */}
             <div className="absolute top-1.5 left-2 flex items-center gap-2 pointer-events-none">
-              <span className="text-[9px] font-mono font-bold text-emerald-400 bg-slate-900/80 px-1 rounded border border-emerald-500/30">
+              <span className="text-[9px] font-mono font-bold text-green-900 bg-green-100 px-1.5 rounded border border-green-300">
                 CH1: 2D Ideal ({idealVoltage.toFixed(2)}V)
               </span>
-              <span className="text-[9px] font-mono font-bold text-sky-400 bg-slate-900/80 px-1 rounded border border-sky-500/30">
+              <span className="text-[9px] font-mono font-bold text-slate-800 bg-white px-1.5 rounded border border-slate-300">
                 CH2: 3D Physical ({realVoltage.toFixed(2)}V)
               </span>
             </div>
@@ -248,25 +242,25 @@ export default function Oscilloscope2DWidget({
           </div>
 
           {/* 2D vs 3D Real-World Comparison Box */}
-          <div className="p-2 rounded-xl bg-[#070b14] border border-[#1a253c] text-xs font-mono space-y-1.5">
+          <div className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-xs font-mono space-y-1.5">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-400">Cyber-Physical Delta:</span>
+              <span className="text-slate-600">Cyber-Physical Delta:</span>
               <span className={`font-bold px-1.5 py-0.2 rounded border ${
                 Number(deltaPercent) < 0 
-                  ? 'bg-rose-500/15 text-rose-300 border-rose-500/30' 
-                  : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                  ? 'bg-red-50 text-red-700 border-red-200' 
+                  : 'bg-green-100 text-green-900 border-green-300'
               }`}>
                 Δ {deltaV >= 0 ? '+' : ''}{deltaV.toFixed(2)} V ({deltaPercent}%)
               </span>
             </div>
 
-            <div className="text-[10px] text-slate-400 flex items-center justify-between pt-0.5 border-t border-[#131c31]">
+            <div className="text-[10px] text-slate-600 flex items-center justify-between pt-0.5 border-t border-slate-200">
               <div className="flex items-center gap-1.5">
-                <Thermometer className="w-3 h-3 text-amber-400" />
+                <Thermometer className="w-3 h-3 text-slate-500" />
                 <span>{temperature}°C Thermal Drift</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <Sun className="w-3 h-3 text-yellow-400" />
+                <Sun className="w-3 h-3 text-slate-500" />
                 <span>{sunlight} W/m²</span>
               </div>
             </div>
@@ -275,7 +269,7 @@ export default function Oscilloscope2DWidget({
           {/* Controls Bar */}
           <div className="flex items-center justify-between gap-1.5 pt-1 text-[10px]">
             {/* Mode Selector */}
-            <div className="flex rounded-lg bg-[#070b14] border border-[#1a253c] p-0.5">
+            <div className="flex rounded-lg bg-slate-100 border border-slate-200 p-0.5 gap-0.5">
               {[
                 { id: 'compare', label: 'Compare' },
                 { id: 'ch1', label: '2D' },
@@ -284,8 +278,8 @@ export default function Oscilloscope2DWidget({
                 <button
                   key={m.id}
                   onClick={() => setMode(m.id)}
-                  className={`px-2 py-0.5 rounded text-[10px] font-semibold transition ${
-                    mode === m.id ? 'bg-white text-slate-950 font-bold' : 'text-slate-400 hover:text-white'
+                  className={`px-2 py-0.5 rounded text-[10px] font-semibold border cursor-pointer ${
+                    mode === m.id ? 'bg-green-100 text-green-900 border-green-400' : 'bg-transparent text-slate-600 border-transparent hover:text-slate-900'
                   }`}
                 >
                   {m.label}
@@ -294,7 +288,7 @@ export default function Oscilloscope2DWidget({
             </div>
 
             {/* Signal Type */}
-            <div className="flex rounded-lg bg-[#070b14] border border-[#1a253c] p-0.5">
+            <div className="flex rounded-lg bg-slate-100 border border-slate-200 p-0.5 gap-0.5">
               {[
                 { id: 'solar_dc', label: 'DC' },
                 { id: 'ac_sine', label: 'AC' },
@@ -303,8 +297,8 @@ export default function Oscilloscope2DWidget({
                 <button
                   key={s.id}
                   onClick={() => setActiveSignal(s.id)}
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition ${
-                    activeSignal === s.id ? 'bg-emerald-500 text-slate-950 font-bold' : 'text-slate-400 hover:text-white'
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border cursor-pointer ${
+                    activeSignal === s.id ? 'bg-green-100 text-green-900 border-green-400' : 'bg-transparent text-slate-600 border-transparent hover:text-slate-900'
                   }`}
                 >
                   {s.label}
@@ -315,7 +309,7 @@ export default function Oscilloscope2DWidget({
             {/* Volts/Div Toggle */}
             <button
               onClick={() => setVoltsPerDiv((prev) => (prev === 1 ? 2 : prev === 2 ? 5 : 1))}
-              className="px-2 py-1 rounded-lg bg-[#070b14] hover:bg-[#131c31] border border-[#1a253c] text-slate-300 font-mono text-[10px] font-bold"
+              className="px-2 py-1 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-mono text-[10px] font-bold cursor-pointer"
               title="Toggle Volts/Div"
             >
               {voltsPerDiv}V/div

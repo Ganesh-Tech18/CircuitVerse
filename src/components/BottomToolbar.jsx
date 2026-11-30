@@ -24,7 +24,7 @@ export default function BottomToolbar({
       {/* ── Unified Center Dock: Weather Options in Upside, Instructions in Downside (Both Synced & Centered) ── */}
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5 select-none pointer-events-auto">
         {/* UPSIDE: Weather Preset Cards */}
-        <div className="flex items-center gap-1.5 sm:gap-2 bg-slate-900/90 backdrop-blur-md p-1.5 rounded-2xl border border-slate-700/80 shadow-2xl">
+        <div className="flex items-center gap-1.5 sm:gap-2 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm">
           {weatherPresets.map((w) => {
             const Icon = w.icon;
             const isActive = activeWeather === w.id;
@@ -32,13 +32,13 @@ export default function BottomToolbar({
               <button
                 key={w.id}
                 onClick={() => setActiveWeather(w.id)}
-                className={`flex flex-col items-center justify-center w-14 sm:w-16 h-12 sm:h-13 rounded-xl border transition group cursor-pointer ${
+                className={`flex flex-col items-center justify-center w-14 sm:w-16 h-12 sm:h-13 rounded-lg border cursor-pointer ${
                   isActive
-                    ? 'border-orange-500 bg-gradient-to-t from-orange-950/60 to-slate-800 text-orange-300 shadow-md ring-2 ring-orange-500/20'
-                    : 'border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                    ? 'border-green-400 bg-green-100 text-green-900 font-semibold'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
-                <Icon className="w-3.5 sm:w-4 h-3.5 sm:h-4 mb-0.5 group-hover:scale-110 transition-transform" />
+                <Icon className="w-3.5 sm:w-4 h-3.5 sm:h-4 mb-0.5" />
                 <span className="text-[10px] sm:text-[11px] font-semibold">{w.label}</span>
               </button>
             );
@@ -46,25 +46,25 @@ export default function BottomToolbar({
         </div>
 
         {/* DOWNSIDE: Keybindings & Controls Instructions (Synced Directly Below) */}
-        <div className="hidden md:flex items-center gap-3 bg-slate-950/90 backdrop-blur-md px-3.5 py-1 rounded-xl border border-slate-800 text-[10px] font-mono text-slate-300 shadow-xl whitespace-nowrap">
-          <span><b className="text-amber-400">WASD / Arrow Keys</b>: Walk</span>
-          <span className="text-slate-600">•</span>
-          <span><b className="text-amber-400">Shift</b>: Sprint</span>
-          <span className="text-slate-600">•</span>
-          <span><b className="text-amber-400">1/2/3</b>: Cam Mode</span>
-          <span className="text-slate-600">•</span>
-          <span><b className="text-emerald-400">Click</b>: Wire / Inspect</span>
+        <div className="hidden md:flex items-center gap-3 bg-white px-3.5 py-1 rounded-lg border border-slate-200 text-[10px] font-mono text-slate-600 shadow-sm whitespace-nowrap">
+          <span><b className="text-slate-900">WASD / Arrow Keys</b>: Walk</span>
+          <span className="text-slate-300">•</span>
+          <span><b className="text-slate-900">Shift</b>: Sprint</span>
+          <span className="text-slate-300">•</span>
+          <span><b className="text-slate-900">1/2/3</b>: Cam Mode</span>
+          <span className="text-slate-300">•</span>
+          <span><b className="text-green-800">Click</b>: Wire / Inspect</span>
         </div>
       </div>
 
       {/* ── Action Controls (Bottom Right) ── */}
-      <div className="absolute bottom-4 right-4 z-30 flex items-center gap-2.5 bg-slate-900/85 backdrop-blur-md px-4 py-2 rounded-2xl border border-slate-700/70 shadow-2xl select-none pointer-events-auto">
+      <div className="absolute bottom-4 right-4 z-30 flex items-center gap-2 bg-white px-3.5 py-2 rounded-xl border border-slate-200 shadow-sm select-none pointer-events-auto">
         <button
           onClick={() => setIsRunning(!isRunning)}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl font-bold text-xs shadow-lg transition active:scale-95 ${
+          className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg font-semibold text-xs border cursor-pointer ${
             isRunning
-              ? 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-500/20'
-              : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+              ? 'bg-green-100 border-green-400 text-green-900'
+              : 'bg-white hover:bg-slate-50 border-slate-300 text-slate-700'
           }`}
         >
           <Play className={`w-3.5 h-3.5 ${isRunning ? 'fill-current' : ''}`} />
@@ -73,7 +73,7 @@ export default function BottomToolbar({
 
         <button
           onClick={onReset}
-          className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold border border-slate-700 transition active:scale-95 cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold border border-slate-300 cursor-pointer"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset</span>
@@ -82,40 +82,40 @@ export default function BottomToolbar({
         <div className="relative">
           <button
             onClick={() => setIsPrintMenuOpen(!isPrintMenuOpen)}
-            className="flex items-center gap-1.5 px-3 py-2 bg-orange-950/80 hover:bg-orange-900 text-orange-300 rounded-xl text-xs font-semibold border border-orange-700/60 transition active:scale-95 shadow cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold border border-slate-300 cursor-pointer"
             title="Print Options"
           >
-            <Printer className="w-3.5 h-3.5 text-orange-400" />
+            <Printer className="w-3.5 h-3.5 text-slate-600" />
             <span>Print</span>
-            <ChevronDown className="w-3 h-3 text-orange-400" />
+            <ChevronDown className="w-3 h-3 text-slate-500" />
           </button>
 
           {isPrintMenuOpen && (
             <div 
-              className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 bg-slate-900 border border-orange-500/40 rounded-xl shadow-2xl py-1.5 z-50 text-left"
+              className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-64 bg-white border border-slate-200 rounded-xl shadow-md py-1.5 z-50 text-left"
               onClick={() => setIsPrintMenuOpen(false)}
             >
-              <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider border-b border-slate-800">
+              <div className="px-3 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100">
                 Select Print / PDF Export
               </div>
               <button
                 onClick={() => onOpenPrintModal('2d')}
-                className="w-full px-3 py-2 hover:bg-slate-800 text-left flex items-start gap-2.5 transition cursor-pointer"
+                className="w-full px-3 py-2 hover:bg-green-50 text-left flex items-start gap-2.5 cursor-pointer"
               >
-                <FileText className="w-4 h-4 text-orange-400 shrink-0 mt-0.5" />
+                <FileText className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
                 <div>
-                  <div className="text-xs font-bold text-white">2D Schematic & Hardware Guide</div>
-                  <div className="text-[10px] text-slate-400 font-sans">CAD blueprint, 2D parts list & pinouts</div>
+                  <div className="text-xs font-semibold text-slate-900">2D Schematic &amp; Hardware Guide</div>
+                  <div className="text-[10px] text-slate-500 font-sans">CAD blueprint, 2D parts list &amp; pinouts</div>
                 </div>
               </button>
               <button
                 onClick={() => onOpenPrintModal('3d')}
-                className="w-full px-3 py-2 hover:bg-slate-800 text-left flex items-start gap-2.5 transition border-t border-slate-800/80 cursor-pointer"
+                className="w-full px-3 py-2 hover:bg-green-50 text-left flex items-start gap-2.5 border-t border-slate-100 cursor-pointer"
               >
-                <Camera className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <Camera className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
                 <div>
-                  <div className="text-xs font-bold text-white">3D Tabletop Photo & Report</div>
-                  <div className="text-[10px] text-slate-400 font-sans">Bench camera snapshot & telemetry</div>
+                  <div className="text-xs font-semibold text-slate-900">3D Tabletop Photo &amp; Report</div>
+                  <div className="text-[10px] text-slate-500 font-sans">Bench camera snapshot &amp; telemetry</div>
                 </div>
               </button>
             </div>
@@ -124,7 +124,7 @@ export default function BottomToolbar({
 
         <button
           onClick={onScreenshot}
-          className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-semibold border border-slate-700 transition active:scale-95 cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold border border-slate-300 cursor-pointer"
         >
           <Camera className="w-3.5 h-3.5" />
           <span>Capture</span>

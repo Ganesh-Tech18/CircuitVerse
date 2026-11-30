@@ -377,26 +377,29 @@ To get the most accurate circuit behavior:
       {!isOpen && (
         <button
           onClick={() => { setIsOpen(true); setIsMinimized(false); }}
-          className={`absolute bottom-20 right-5 z-40 flex items-center gap-2.5 px-4 py-2.5 rounded-2xl text-white font-bold transition-all border cursor-pointer group shadow-xl active:scale-95 ${
+          className={`absolute bottom-20 right-5 z-40 flex items-center gap-2.5 px-4 py-2.5 rounded-xl font-semibold border cursor-pointer shadow-sm ${
             failureReport?.failureAlerts?.length > 0
-              ? 'bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 border-red-400 shadow-[0_0_30px_rgba(239,68,68,0.7)] animate-bounce'
-              : 'bg-gradient-to-r from-orange-600 via-amber-600 to-orange-500 border-orange-400/40 shadow-[0_0_25px_rgba(234,88,12,0.5)] hover:scale-105'
+              ? 'bg-red-50 text-red-800 border-red-300 hover:bg-red-100'
+              : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-50'
           }`}
           title="Open AI Circuit Assistant & Voice Lab"
         >
           <div className="relative">
-            <Bot className="w-5 h-5 text-white animate-pulse" />
-            <span className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full animate-ping ${failureReport?.failureAlerts?.length > 0 ? 'bg-red-400' : 'bg-emerald-400'}`} />
-            <span className={`absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full ${failureReport?.failureAlerts?.length > 0 ? 'bg-red-400' : 'bg-emerald-400'}`} />
+            <Bot className={`w-5 h-5 ${failureReport?.failureAlerts?.length > 0 ? 'text-red-600' : 'text-green-700'}`} />
+            <span className={`absolute -top-1 -right-1 w-2 h-2 rounded-full ${failureReport?.failureAlerts?.length > 0 ? 'bg-red-500' : 'bg-green-500'}`} />
           </div>
           <div className="text-left font-sans">
-            <div className="text-xs font-extrabold tracking-tight flex items-center gap-1">
-              {failureReport?.failureAlerts?.length > 0 ? '🔥 Hardware Damaged!' : 'Namaste CircuitBot'}
-              <span className="text-[9px] bg-white/20 px-1.5 py-0.2 rounded font-mono font-normal">
+            <div className="text-xs font-bold tracking-tight flex items-center gap-1">
+              {failureReport?.failureAlerts?.length > 0 ? 'Hardware Damaged' : 'Namaste CircuitBot'}
+              <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold border ${
+                failureReport?.failureAlerts?.length > 0
+                  ? 'bg-red-100 text-red-800 border-red-300'
+                  : 'bg-green-100 text-green-900 border-green-300'
+              }`}>
                 {failureReport?.failureAlerts?.length > 0 ? `${failureReport.failureAlerts.length} FAULT` : 'AI'}
               </span>
             </div>
-            <div className="text-[10px] text-orange-100 font-normal opacity-90">
+            <div className="text-[10px] text-slate-500 font-normal">
               {failureReport?.failureAlerts?.length > 0 ? 'Click to inspect root cause' : 'Voice Co-Pilot & Viva Prep'}
             </div>
           </div>
@@ -405,37 +408,37 @@ To get the most accurate circuit behavior:
 
       {/* ── Main AI Assistant Window ── */}
       {isOpen && (
-        <div 
-          className={`fixed z-50 transition-all duration-200 shadow-[0_10px_40px_rgba(0,0,0,0.85)] border border-orange-500/30 rounded-2xl overflow-hidden flex flex-col bg-[#0b101d]/98 backdrop-blur-xl ${
-            isMinimized 
-              ? 'bottom-20 right-5 w-72 h-14' 
+        <div
+          className={`fixed z-50 shadow-lg border border-slate-300 rounded-xl overflow-hidden flex flex-col bg-white ${
+            isMinimized
+              ? 'bottom-20 right-5 w-72 h-14'
               : 'top-14 bottom-20 right-4 w-[430px] max-w-[calc(100vw-2rem)]'
           }`}
         >
           {/* Quick Exit Floating Tab on Left Border */}
           <button
             onClick={() => setIsOpen(false)}
-            className="absolute -left-9 top-3 w-9 h-8 rounded-l-xl bg-red-600 hover:bg-red-500 text-white flex items-center justify-center shadow-lg transition border-y border-l border-red-400/50 cursor-pointer group"
+            className="absolute -left-9 top-3 w-9 h-8 rounded-l-lg bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center shadow-sm border-y border-l border-slate-300 cursor-pointer"
             title="Exit Chatbot (Esc)"
           >
-            <X className="w-4 h-4 group-hover:scale-110 transition-transform font-bold" />
+            <X className="w-4 h-4" />
           </button>
 
           {/* Top Bar Header */}
-          <div className="h-13 shrink-0 bg-gradient-to-r from-orange-950/60 via-[#131c31] to-[#0f172a] border-b border-[#1e293b] px-3.5 flex items-center justify-between">
+          <div className="h-13 shrink-0 bg-slate-50 border-b border-slate-200 px-3.5 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400 shadow-[0_0_12px_rgba(249,115,22,0.3)]">
+              <div className="w-8 h-8 rounded-lg bg-green-100 border border-green-300 flex items-center justify-center text-green-800">
                 <Bot className="w-4 h-4" />
               </div>
               <div>
-                <div className="text-xs font-bold text-white flex items-center gap-1.5">
+                <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                   Namaste CircuitBot AI
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="w-2 h-2 rounded-full bg-green-500" />
                 </div>
-                <div className="text-[10px] text-slate-400 flex items-center gap-1 font-mono">
+                <div className="text-[10px] text-slate-500 flex items-center gap-1 font-mono">
                   <span>Voice Lab Co-Pilot</span>
                   <span>•</span>
-                  <span className="text-emerald-400">Online</span>
+                  <span className="text-green-700 font-semibold">Online</span>
                 </div>
               </div>
             </div>
@@ -444,8 +447,10 @@ To get the most accurate circuit behavior:
             <div className="flex items-center gap-1.5">
               <button
                 onClick={() => setSpeechEnabled(!speechEnabled)}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center transition ${
-                  speechEnabled ? 'text-emerald-400 hover:bg-emerald-500/20' : 'text-slate-500 hover:bg-slate-800'
+                className={`w-7 h-7 rounded-lg flex items-center justify-center border ${
+                  speechEnabled
+                    ? 'bg-green-100 text-green-900 border-green-300 hover:bg-green-200'
+                    : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
                 }`}
                 title={speechEnabled ? "Voice Output Active (Click to Mute)" : "Voice Muted (Click to Unmute)"}
               >
@@ -453,14 +458,14 @@ To get the most accurate circuit behavior:
               </button>
               <button
                 onClick={() => setIsMinimized(!isMinimized)}
-                className="w-7 h-7 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center transition"
+                className="w-7 h-7 rounded-lg bg-white hover:bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200 flex items-center justify-center"
                 title={isMinimized ? "Expand" : "Minimize"}
               >
                 {isMinimized ? <Maximize2 className="w-3.5 h-3.5" /> : <Minimize2 className="w-3.5 h-3.5" />}
               </button>
               <button
                 onClick={() => setIsOpen(false)}
-                className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center gap-1 shadow transition cursor-pointer"
+                className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-xs flex items-center gap-1 cursor-pointer"
                 title="Exit / Close Chatbot (Esc)"
               >
                 <X className="w-3.5 h-3.5" />
@@ -472,13 +477,13 @@ To get the most accurate circuit behavior:
           {!isMinimized && (
             <>
               {/* Tab Navigation: AI Chat, Diagnostics, Viva Prep, Wiring Guide */}
-              <div className="flex items-center bg-[#070b14] border-b border-[#1a253c] px-2 py-1 gap-1 text-xs font-medium">
+              <div className="flex items-center bg-slate-50 border-b border-slate-200 px-2 py-1.5 gap-1 text-xs font-medium">
                 <button
                   onClick={() => setActiveTab('chat')}
-                  className={`flex-1 py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 transition text-[11px] ${
-                    activeTab === 'chat' 
-                      ? 'bg-orange-500/20 text-orange-400 font-bold border border-orange-500/30' 
-                      : 'text-slate-400 hover:text-slate-200'
+                  className={`flex-1 py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 text-[11px] border ${
+                    activeTab === 'chat'
+                      ? 'bg-green-100 text-green-900 font-bold border-green-400'
+                      : 'bg-white text-slate-600 border-transparent hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
                   <MessageSquare className="w-3 h-3" />
@@ -487,16 +492,16 @@ To get the most accurate circuit behavior:
 
                 <button
                   onClick={() => setActiveTab('diagnostics')}
-                  className={`flex-1 py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 transition text-[11px] ${
-                    activeTab === 'diagnostics' 
-                      ? 'bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30' 
-                      : 'text-slate-400 hover:text-slate-200'
+                  className={`flex-1 py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 text-[11px] border ${
+                    activeTab === 'diagnostics'
+                      ? 'bg-green-100 text-green-900 font-bold border-green-400'
+                      : 'bg-white text-slate-600 border-transparent hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
                   <Cpu className="w-3 h-3" />
                   <span>Health</span>
                   {diagnosticResult.issues.length > 0 && (
-                    <span className="w-3.5 h-3.5 rounded-full bg-red-500/30 text-red-400 text-[8px] font-bold flex items-center justify-center">
+                    <span className="w-3.5 h-3.5 rounded-full bg-red-100 text-red-700 border border-red-300 text-[8px] font-bold flex items-center justify-center">
                       {diagnosticResult.issues.length}
                     </span>
                   )}
@@ -504,22 +509,22 @@ To get the most accurate circuit behavior:
 
                 <button
                   onClick={() => setActiveTab('viva')}
-                  className={`flex-1 py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 transition text-[11px] ${
-                    activeTab === 'viva' 
-                      ? 'bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30' 
-                      : 'text-slate-400 hover:text-slate-200'
+                  className={`flex-1 py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 text-[11px] border ${
+                    activeTab === 'viva'
+                      ? 'bg-green-100 text-green-900 font-bold border-green-400'
+                      : 'bg-white text-slate-600 border-transparent hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
-                  <GraduationCap className="w-3 h-3 text-amber-400" />
+                  <GraduationCap className="w-3 h-3" />
                   <span>AI Viva</span>
                 </button>
 
                 <button
                   onClick={() => setActiveTab('guide')}
-                  className={`flex-1 py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 transition text-[11px] ${
-                    activeTab === 'guide' 
-                      ? 'bg-blue-500/20 text-blue-400 font-bold border border-blue-500/30' 
-                      : 'text-slate-400 hover:text-slate-200'
+                  className={`flex-1 py-1.5 px-1.5 rounded-lg flex items-center justify-center gap-1 text-[11px] border ${
+                    activeTab === 'guide'
+                      ? 'bg-green-100 text-green-900 font-bold border-green-400'
+                      : 'bg-white text-slate-600 border-transparent hover:bg-slate-100 hover:text-slate-900'
                   }`}
                 >
                   <Compass className="w-3 h-3" />
@@ -529,28 +534,28 @@ To get the most accurate circuit behavior:
 
               {/* Tab 1: AI Chat with Voice */}
               {activeTab === 'chat' && (
-                <div className="flex-1 flex flex-col min-h-0">
+                <div className="flex-1 flex flex-col min-h-0 bg-white">
                   {/* Messages Scroll Area */}
                   <div className="flex-1 overflow-y-auto p-3 space-y-3 font-sans text-xs">
                     {messages.map((msg) => (
-                      <div 
-                        key={msg.id} 
+                      <div
+                        key={msg.id}
                         className={`flex gap-2.5 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                       >
                         {msg.sender === 'bot' && (
-                          <div className="w-6 h-6 rounded-lg bg-orange-500/20 border border-orange-500/40 text-orange-400 flex items-center justify-center shrink-0 mt-0.5 text-xs">
-                            🤖
+                          <div className="w-6 h-6 rounded-lg bg-green-100 border border-green-300 text-green-800 flex items-center justify-center shrink-0 mt-0.5">
+                            <Bot className="w-3.5 h-3.5" />
                           </div>
                         )}
-                        <div 
-                          className={`max-w-[85%] rounded-2xl p-3 text-xs leading-relaxed ${
+                        <div
+                          className={`max-w-[85%] rounded-xl p-3 text-xs leading-relaxed border ${
                             msg.sender === 'user'
-                              ? 'bg-orange-600 text-white font-medium rounded-tr-xs shadow-md'
-                              : 'bg-[#131c31] text-slate-200 border border-[#1e293b] rounded-tl-xs shadow-sm prose prose-invert'
+                              ? 'bg-green-100 text-green-950 border-green-300 font-medium'
+                              : 'bg-slate-50 text-slate-800 border-slate-200'
                           }`}
                         >
                           <div className="whitespace-pre-wrap">{msg.text}</div>
-                          <div className={`text-[9px] mt-1.5 font-mono ${msg.sender === 'user' ? 'text-orange-200' : 'text-slate-500'}`}>
+                          <div className={`text-[9px] mt-1.5 font-mono ${msg.sender === 'user' ? 'text-green-700' : 'text-slate-500'}`}>
                             {msg.time}
                           </div>
                         </div>
@@ -558,23 +563,23 @@ To get the most accurate circuit behavior:
                     ))}
 
                     {isTyping && (
-                      <div className="flex items-center gap-2 text-slate-400 text-xs italic">
-                        <div className="w-6 h-6 rounded-lg bg-orange-500/20 flex items-center justify-center text-xs">
-                          🤖
+                      <div className="flex items-center gap-2 text-slate-500 text-xs italic">
+                        <div className="w-6 h-6 rounded-lg bg-green-100 border border-green-300 text-green-800 flex items-center justify-center">
+                          <Bot className="w-3.5 h-3.5" />
                         </div>
-                        <span className="animate-pulse">CircuitBot is formulating explanation...</span>
+                        <span>CircuitBot is formulating explanation...</span>
                       </div>
                     )}
                     <div ref={messagesEndRef} />
                   </div>
 
                   {/* Quick Prompts Chips */}
-                  <div className="p-2 border-t border-[#1a253c] bg-[#070b14]/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                  <div className="p-2 border-t border-slate-200 bg-slate-50 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                     {quickPrompts.map((qp, i) => (
                       <button
                         key={i}
                         onClick={() => handleSendMessage(qp.prompt)}
-                        className="whitespace-nowrap px-2.5 py-1 rounded-full bg-[#131c31] hover:bg-orange-500/20 text-slate-300 hover:text-orange-300 border border-slate-700/60 hover:border-orange-500/40 text-[10px] transition shrink-0"
+                        className="whitespace-nowrap px-2.5 py-1 rounded-full bg-white hover:bg-green-100 text-slate-700 hover:text-green-900 border border-slate-300 hover:border-green-400 text-[10px] shrink-0"
                       >
                         {qp.label}
                       </button>
@@ -582,35 +587,35 @@ To get the most accurate circuit behavior:
                   </div>
 
                   {/* Input Box with Microphone Voice STT */}
-                  <div className="p-2.5 bg-[#0b101d] border-t border-[#1a253c] flex items-center gap-2">
+                  <div className="p-2.5 bg-white border-t border-slate-200 flex items-center gap-2">
                     <input
                       type="text"
                       value={inputMessage}
                       onChange={(e) => setInputMessage(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
                       placeholder={isListening ? "Listening... Speak now..." : "Ask in English, Hindi, Kannada, Tamil..."}
-                      className={`flex-1 bg-[#131c31] border rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none transition ${
-                        isListening ? 'border-red-500 ring-2 ring-red-500/40 animate-pulse' : 'border-slate-700/70 focus:border-orange-500'
+                      className={`flex-1 bg-slate-50 border rounded-lg px-3 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none ${
+                        isListening ? 'border-red-400 ring-1 ring-red-300' : 'border-slate-300 focus:border-green-500'
                       }`}
                     />
 
                     {/* Mic Button */}
                     <button
                       onClick={toggleVoiceListening}
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center transition shadow ${
-                        isListening 
-                          ? 'bg-red-600 hover:bg-red-500 text-white animate-bounce' 
-                          : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center border ${
+                        isListening
+                          ? 'bg-red-100 hover:bg-red-200 text-red-700 border-red-300'
+                          : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-300'
                       }`}
                       title={isListening ? "Stop Listening" : "Speak with Voice (STT)"}
                     >
-                      {isListening ? <MicOff className="w-3.5 h-3.5 text-white" /> : <Mic className="w-3.5 h-3.5 text-orange-400" />}
+                      {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
                     </button>
 
                     <button
                       onClick={() => handleSendMessage()}
                       disabled={!inputMessage.trim()}
-                      className="w-8 h-8 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-40 disabled:hover:bg-orange-500 text-white flex items-center justify-center transition shadow"
+                      className="w-8 h-8 rounded-lg bg-green-100 hover:bg-green-200 disabled:opacity-40 disabled:hover:bg-green-100 text-green-900 border border-green-400 flex items-center justify-center"
                     >
                       <Send className="w-3.5 h-3.5" />
                     </button>
@@ -620,27 +625,27 @@ To get the most accurate circuit behavior:
 
               {/* Tab 2: Live Circuit Diagnostics */}
               {activeTab === 'diagnostics' && (
-                <div className="flex-1 overflow-y-auto p-4 space-y-4 font-sans text-xs">
+                <div className="flex-1 overflow-y-auto p-4 space-y-4 font-sans text-xs bg-white">
                   {/* Status Banner */}
                   <div className={`p-3 rounded-xl border flex items-start gap-3 ${
                     diagnosticResult.status === 'healthy'
-                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                      ? 'bg-green-50 border-green-300 text-green-900'
                       : diagnosticResult.status === 'warning'
-                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                      : 'bg-red-500/10 border-red-500/30 text-red-300'
+                      ? 'bg-slate-50 border-slate-300 text-slate-800'
+                      : 'bg-red-50 border-red-300 text-red-800'
                   }`}>
                     {diagnosticResult.status === 'healthy' ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-5 h-5 text-green-700 shrink-0 mt-0.5" />
                     ) : (
-                      <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                      <AlertTriangle className="w-5 h-5 text-slate-600 shrink-0 mt-0.5" />
                     )}
                     <div>
-                      <div className="font-bold text-white text-xs">
+                      <div className="font-bold text-slate-900 text-xs">
                         {diagnosticResult.status === 'healthy' ? 'Circuit Health: Normal' : 'Action Required'}
                       </div>
-                      <div className="text-[11px] text-slate-300 mt-0.5">
-                        {diagnosticResult.status === 'healthy' 
-                          ? 'All placed components have closed paths and active references.' 
+                      <div className="text-[11px] text-slate-600 mt-0.5">
+                        {diagnosticResult.status === 'healthy'
+                          ? 'All placed components have closed paths and active references.'
                           : 'Potential connection bottlenecks or open leads identified.'}
                       </div>
                     </div>
@@ -648,27 +653,27 @@ To get the most accurate circuit behavior:
 
                   {/* Real-time Telemetry Metrics Grid */}
                   <div className="grid grid-cols-2 gap-2">
-                    <div className="p-2.5 rounded-xl bg-[#131c31] border border-slate-800">
-                      <div className="text-[10px] text-slate-400 font-mono">Bus Voltage</div>
-                      <div className="text-base font-extrabold text-amber-400 font-mono mt-0.5">
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-[10px] text-slate-500 font-mono">Bus Voltage</div>
+                      <div className="text-base font-bold text-slate-900 font-mono mt-0.5">
                         {voltage.toFixed(2)} V
                       </div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-[#131c31] border border-slate-800">
-                      <div className="text-[10px] text-slate-400 font-mono">Current Draw</div>
-                      <div className="text-base font-extrabold text-emerald-400 font-mono mt-0.5">
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-[10px] text-slate-500 font-mono">Current Draw</div>
+                      <div className="text-base font-bold text-green-800 font-mono mt-0.5">
                         {current.toFixed(2)} A
                       </div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-[#131c31] border border-slate-800">
-                      <div className="text-[10px] text-slate-400 font-mono">Calc. Resistance</div>
-                      <div className="text-base font-extrabold text-sky-400 font-mono mt-0.5">
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-[10px] text-slate-500 font-mono">Calc. Resistance</div>
+                      <div className="text-base font-bold text-slate-900 font-mono mt-0.5">
                         {diagnosticResult.calculatedResistance} Ω
                       </div>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-[#131c31] border border-slate-800">
-                      <div className="text-[10px] text-slate-400 font-mono">Total Power</div>
-                      <div className="text-base font-extrabold text-purple-400 font-mono mt-0.5">
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                      <div className="text-[10px] text-slate-500 font-mono">Total Power</div>
+                      <div className="text-base font-bold text-slate-900 font-mono mt-0.5">
                         {diagnosticResult.powerDissipated} W
                       </div>
                     </div>
@@ -676,15 +681,15 @@ To get the most accurate circuit behavior:
 
                   {/* Catastrophic Component Damage Section */}
                   {failureReport && failureReport.failureAlerts && failureReport.failureAlerts.length > 0 && (
-                    <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/60 space-y-2.5 animate-pulse-subtle">
+                    <div className="p-3 rounded-xl bg-red-50 border border-red-300 space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <div className="text-xs font-bold text-red-400 flex items-center gap-1.5 font-mono">
-                          <span>🔥 COMPONENT DAMAGE ({failureReport.failureAlerts.length})</span>
+                        <div className="text-xs font-bold text-red-800 flex items-center gap-1.5 font-mono">
+                          <span>COMPONENT DAMAGE ({failureReport.failureAlerts.length})</span>
                         </div>
                         {onRepairComponents && (
                           <button
                             onClick={onRepairComponents}
-                            className="px-2 py-1 bg-red-600 hover:bg-red-500 text-white font-bold text-[10px] rounded-lg transition shadow flex items-center gap-1 cursor-pointer"
+                            className="px-2 py-1 bg-white hover:bg-red-100 text-red-700 border border-red-300 font-semibold text-[10px] rounded-lg flex items-center gap-1 cursor-pointer"
                             title="Disconnect shorting wire and repair parts"
                           >
                             <RefreshCw className="w-3 h-3" />
@@ -694,14 +699,13 @@ To get the most accurate circuit behavior:
                       </div>
 
                       {failureReport.failureAlerts.map((fa, idx) => (
-                        <div key={idx} className="p-2.5 rounded-lg bg-red-900/30 border border-red-700/60 space-y-1 text-xs">
-                          <div className="font-bold text-white flex items-center gap-1.5">
-                            <span className="text-red-400">💥</span>
-                            <span className="text-rose-200">{fa.compName}: {fa.title}</span>
+                        <div key={idx} className="p-2.5 rounded-lg bg-white border border-red-200 space-y-1 text-xs">
+                          <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                            <span className="text-red-700">{fa.compName}: {fa.title}</span>
                           </div>
-                          <p className="text-[11px] text-red-200"><b>Root Cause:</b> {fa.reason}</p>
-                          <p className="text-[10px] text-amber-300"><b>Lab Consequence:</b> {fa.labConsequence}</p>
-                          <p className="text-[10px] text-emerald-300"><b>How to Fix:</b> {fa.fixGuide}</p>
+                          <p className="text-[11px] text-slate-700"><b>Root Cause:</b> {fa.reason}</p>
+                          <p className="text-[10px] text-slate-600"><b>Lab Consequence:</b> {fa.labConsequence}</p>
+                          <p className="text-[10px] text-green-800"><b>How to Fix:</b> {fa.fixGuide}</p>
                         </div>
                       ))}
                     </div>
@@ -710,12 +714,12 @@ To get the most accurate circuit behavior:
                   {/* Issues List */}
                   {diagnosticResult.issues.length > 0 && (
                     <div className="space-y-1.5">
-                      <div className="text-[11px] font-bold text-red-400 uppercase tracking-wider font-mono">
+                      <div className="text-[11px] font-bold text-red-700 uppercase tracking-wider font-mono">
                         Faults & Warnings
                       </div>
                       {diagnosticResult.issues.map((issue, idx) => (
-                        <div key={idx} className="p-2 rounded-lg bg-red-950/30 border border-red-800/40 text-red-300 text-[11px] flex items-start gap-2">
-                          <span className="text-red-400 font-bold">•</span>
+                        <div key={idx} className="p-2 rounded-lg bg-red-50 border border-red-200 text-red-800 text-[11px] flex items-start gap-2">
+                          <span className="text-red-600 font-bold">•</span>
                           <span>{issue}</span>
                         </div>
                       ))}
@@ -725,12 +729,12 @@ To get the most accurate circuit behavior:
                   {/* Recommendations */}
                   {diagnosticResult.recommendations.length > 0 && (
                     <div className="space-y-1.5">
-                      <div className="text-[11px] font-bold text-amber-400 uppercase tracking-wider font-mono">
+                      <div className="text-[11px] font-bold text-slate-700 uppercase tracking-wider font-mono">
                         AI Recommendations
                       </div>
                       {diagnosticResult.recommendations.map((rec, idx) => (
-                        <div key={idx} className="p-2 rounded-lg bg-amber-950/20 border border-amber-800/30 text-amber-200 text-[11px] flex items-start gap-2">
-                          <Lightbulb className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                        <div key={idx} className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-[11px] flex items-start gap-2">
+                          <Lightbulb className="w-3.5 h-3.5 text-green-700 shrink-0 mt-0.5" />
                           <span>{rec}</span>
                         </div>
                       ))}
@@ -741,42 +745,42 @@ To get the most accurate circuit behavior:
 
               {/* Tab 3: AI Viva-Voce Practice for Indian Engineering Students */}
               {activeTab === 'viva' && (
-                <div className="flex-1 overflow-y-auto p-4 space-y-4 font-sans text-xs">
-                  <div className="bg-gradient-to-r from-amber-950/50 to-orange-950/40 border border-amber-500/30 rounded-xl p-3 flex items-center justify-between">
+                <div className="flex-1 overflow-y-auto p-4 space-y-4 font-sans text-xs bg-white">
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between">
                     <div>
-                      <div className="font-bold text-white text-xs flex items-center gap-1.5">
-                        <GraduationCap className="w-4 h-4 text-amber-400" />
+                      <div className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
+                        <GraduationCap className="w-4 h-4 text-green-700" />
                         AICTE Engineering Viva-Voce Practice
                       </div>
-                      <div className="text-[10px] text-amber-200/80 mt-0.5">
+                      <div className="text-[10px] text-slate-500 mt-0.5">
                         Standard oral exam questions asked in university lab assessments
                       </div>
                     </div>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-green-100 text-green-900 border border-green-300 font-semibold">
                       Q {currentVivaIdx + 1}/{VIVA_QUESTIONS.length}
                     </span>
                   </div>
 
                   {/* Question Card */}
-                  <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-                    <div className="text-[10px] uppercase font-bold text-cyan-400 tracking-wider">
+                  <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                    <div className="text-[10px] uppercase font-bold text-green-800 tracking-wider">
                       Domain: {activeViva.category}
                     </div>
-                    <h4 className="text-sm font-bold text-white leading-snug">
+                    <h4 className="text-sm font-bold text-slate-900 leading-snug">
                       "{activeViva.question}"
                     </h4>
 
-                    <div className="text-[11px] text-slate-400 italic bg-slate-950/60 p-2.5 rounded-lg border border-slate-800/80">
-                      💡 <strong>Viva Examiner Hint:</strong> {activeViva.hint}
+                    <div className="text-[11px] text-slate-600 italic bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                      <strong>Viva Examiner Hint:</strong> {activeViva.hint}
                     </div>
 
                     {showVivaAnswer ? (
-                      <div className="p-3 rounded-lg bg-emerald-950/30 border border-emerald-500/40 space-y-1.5 animate-in fade-in">
-                        <div className="text-emerald-400 font-bold text-[11px] flex items-center gap-1.5">
+                      <div className="p-3 rounded-lg bg-green-50 border border-green-300 space-y-1.5">
+                        <div className="text-green-900 font-bold text-[11px] flex items-center gap-1.5">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Model Answer & Technical Rationale:
                         </div>
-                        <p className="text-slate-200 text-xs leading-relaxed">
+                        <p className="text-slate-700 text-xs leading-relaxed">
                           {activeViva.answer}
                         </p>
                       </div>
@@ -786,19 +790,19 @@ To get the most accurate circuit behavior:
                           setShowVivaAnswer(true);
                           speakText(activeViva.answer);
                         }}
-                        className="w-full py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 rounded-lg border border-slate-700 font-semibold text-xs transition"
+                        className="w-full py-2 bg-green-100 hover:bg-green-200 text-green-900 rounded-lg border border-green-400 font-semibold text-xs"
                       >
                         Reveal Model Viva Answer
                       </button>
                     )}
 
-                    <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
+                    <div className="flex items-center gap-2 pt-2 border-t border-slate-200">
                       <button
                         onClick={() => {
                           setShowVivaAnswer(false);
                           setCurrentVivaIdx((prev) => (prev - 1 + VIVA_QUESTIONS.length) % VIVA_QUESTIONS.length);
                         }}
-                        className="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs transition"
+                        className="flex-1 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg text-xs"
                       >
                         Previous Q
                       </button>
@@ -807,7 +811,7 @@ To get the most accurate circuit behavior:
                           setShowVivaAnswer(false);
                           setCurrentVivaIdx((prev) => (prev + 1) % VIVA_QUESTIONS.length);
                         }}
-                        className="flex-1 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-lg text-xs transition"
+                        className="flex-1 py-1.5 bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 font-semibold rounded-lg text-xs"
                       >
                         Next Viva Question →
                       </button>
@@ -818,35 +822,35 @@ To get the most accurate circuit behavior:
 
               {/* Tab 4: Wiring Guide */}
               {activeTab === 'guide' && (
-                <div className="flex-1 overflow-y-auto p-4 space-y-3 font-sans text-xs">
-                  <div className="font-bold text-white text-xs">Standard Breadboard Connection Protocol</div>
-                  
-                  <div className="p-3 rounded-xl bg-[#131c31] border border-slate-800 space-y-2">
-                    <div className="font-bold text-orange-400 flex items-center gap-1.5 text-[11px]">
-                      <span className="w-4 h-4 rounded-full bg-orange-500/20 flex items-center justify-center text-[10px]">1</span>
+                <div className="flex-1 overflow-y-auto p-4 space-y-3 font-sans text-xs bg-white">
+                  <div className="font-bold text-slate-900 text-xs">Standard Breadboard Connection Protocol</div>
+
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div className="font-bold text-slate-900 flex items-center gap-1.5 text-[11px]">
+                      <span className="w-4 h-4 rounded-full bg-green-100 border border-green-300 text-green-900 flex items-center justify-center text-[10px]">1</span>
                       Power Rails Setup
                     </div>
-                    <div className="text-slate-300 text-[11px] leading-relaxed">
+                    <div className="text-slate-600 text-[11px] leading-relaxed">
                       Connect your Solar Panel / DC Source (+) to the top red power rail marked with (+), and Ground (-) to the blue rail marked with (-).
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-[#131c31] border border-slate-800 space-y-2">
-                    <div className="font-bold text-orange-400 flex items-center gap-1.5 text-[11px]">
-                      <span className="w-4 h-4 rounded-full bg-orange-500/20 flex items-center justify-center text-[10px]">2</span>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div className="font-bold text-slate-900 flex items-center gap-1.5 text-[11px]">
+                      <span className="w-4 h-4 rounded-full bg-green-100 border border-green-300 text-green-900 flex items-center justify-center text-[10px]">2</span>
                       Load & Actuator Placement
                     </div>
-                    <div className="text-slate-300 text-[11px] leading-relaxed">
+                    <div className="text-slate-600 text-[11px] leading-relaxed">
                       Mount LED or DC Motor into middle terminal rows (columns A-E or F-J). Always put a 220Ω resistor in series with LEDs to avoid burning out.
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-[#131c31] border border-slate-800 space-y-2">
-                    <div className="font-bold text-orange-400 flex items-center gap-1.5 text-[11px]">
-                      <span className="w-4 h-4 rounded-full bg-orange-500/20 flex items-center justify-center text-[10px]">3</span>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                    <div className="font-bold text-slate-900 flex items-center gap-1.5 text-[11px]">
+                      <span className="w-4 h-4 rounded-full bg-green-100 border border-green-300 text-green-900 flex items-center justify-center text-[10px]">3</span>
                       Closing the Ground Loop
                     </div>
-                    <div className="text-slate-300 text-[11px] leading-relaxed">
+                    <div className="text-slate-600 text-[11px] leading-relaxed">
                       Run a black jumper wire from the component cathode or motor ground terminal back to the blue (-) ground rail to energize the circuit.
                     </div>
                   </div>

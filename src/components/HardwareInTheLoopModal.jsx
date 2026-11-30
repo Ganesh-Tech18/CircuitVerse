@@ -174,25 +174,25 @@ void loop() {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/80 backdrop-blur-md animate-fade-in font-sans">
-      <div className="w-full max-w-4xl h-[92vh] max-h-[820px] bg-[#0b101d] border border-cyan-500/40 rounded-2xl shadow-[0_20px_60px_rgba(6,182,212,0.25)] flex flex-col overflow-hidden text-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/35 font-sans">
+      <div className="w-full max-w-4xl h-[92vh] max-h-[820px] bg-white border border-slate-200 rounded-2xl shadow-lg flex flex-col overflow-hidden text-slate-900">
         
         {/* ── Top Header ── */}
-        <div className="px-5 py-4 bg-slate-900/90 border-b border-cyan-500/30 flex items-center justify-between shrink-0">
+        <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.4)]">
+            <div className="w-9 h-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-700">
               <Usb className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-extrabold text-white tracking-wide">
+                <h2 className="text-base font-bold text-slate-900 tracking-wide">
                   HARDWARE-IN-THE-LOOP (HIL) BRIDGE
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wider uppercase bg-green-100 text-green-900 border border-green-300">
                   Real USB Link
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500">
                 Connect real-world physical Arduino or ESP32 to PIVOT via USB Cable
               </p>
             </div>
@@ -200,17 +200,17 @@ void loop() {
 
           <div className="flex items-center gap-2">
             {/* Live Connection Status Badge */}
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-mono">
               <span 
                 className={`w-2.5 h-2.5 rounded-full ${
                   connectionStatus === 'connected' 
-                    ? 'bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)] animate-pulse' 
+                    ? 'bg-green-600' 
                     : connectionStatus === 'connecting'
-                    ? 'bg-amber-400 animate-ping'
-                    : 'bg-rose-500'
+                    ? 'bg-slate-400'
+                    : 'bg-red-500'
                 }`}
               />
-              <span className="capitalize font-semibold text-slate-200">
+              <span className="capitalize font-semibold text-slate-800">
                 {connectionStatus === 'connected' 
                   ? (deviceInfo?.simulated ? 'Simulated USB Link' : 'USB Hardware Connected') 
                   : connectionStatus}
@@ -219,7 +219,7 @@ void loop() {
 
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 cursor-pointer"
               title="Close HIL Bridge"
             >
               <X className="w-5 h-5" />
@@ -228,16 +228,16 @@ void loop() {
         </div>
 
         {/* ── Hardware Connection Toolbar ── */}
-        <div className="px-5 py-3 bg-[#080d19] border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
+        <div className="px-5 py-3 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs shrink-0">
           <div className="flex items-center gap-3 flex-wrap">
             {/* Microcontroller Selection */}
             <div className="flex items-center gap-1.5">
-              <span className="text-slate-400 font-medium">Board:</span>
+              <span className="text-slate-600 font-medium">Board:</span>
               <select
                 value={boardType}
                 onChange={(e) => setBoardType(e.target.value)}
                 disabled={connectionStatus === 'connected'}
-                className="bg-slate-900 border border-slate-700 text-white rounded-lg px-2.5 py-1 text-xs outline-none focus:border-cyan-400 disabled:opacity-60"
+                className="bg-white border border-slate-300 text-slate-900 rounded-lg px-2.5 py-1 text-xs outline-none focus:border-green-500 disabled:opacity-60"
               >
                 <option value="arduino_uno">Arduino Uno R3 (ATmega328P)</option>
                 <option value="esp32">ESP32 DevKit (WiFi / BLE)</option>
@@ -248,12 +248,12 @@ void loop() {
 
             {/* Baud Rate */}
             <div className="flex items-center gap-1.5">
-              <span className="text-slate-400 font-medium">Baud:</span>
+              <span className="text-slate-600 font-medium">Baud:</span>
               <select
                 value={baudRate}
                 onChange={(e) => setBaudRate(Number(e.target.value))}
                 disabled={connectionStatus === 'connected'}
-                className="bg-slate-900 border border-slate-700 text-white rounded-lg px-2.5 py-1 text-xs outline-none focus:border-cyan-400 disabled:opacity-60"
+                className="bg-white border border-slate-300 text-slate-900 rounded-lg px-2.5 py-1 text-xs outline-none focus:border-green-500 disabled:opacity-60"
               >
                 <option value={9600}>9600 bps</option>
                 <option value={19200}>19200 bps</option>
@@ -270,7 +270,7 @@ void loop() {
               <>
                 <button
                   onClick={handleConnectUSB}
-                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold shadow-[0_0_15px_rgba(6,182,212,0.4)] transition active:scale-95 cursor-pointer"
+                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 font-bold cursor-pointer"
                   title="Choose USB Port from browser device picker"
                 >
                   <Usb className="w-3.5 h-3.5" />
@@ -278,19 +278,19 @@ void loop() {
                 </button>
                 <button
                   onClick={handleStartSimulatedHardware}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 font-semibold transition active:scale-95 cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold cursor-pointer"
                   title="Test HIL synchronization with synthetic hardware stream"
                 >
-                  <Play className="w-3 h-3 text-cyan-400" />
+                  <Play className="w-3 h-3 text-slate-600" />
                   <span>Simulate USB Hardware</span>
                 </button>
               </>
             ) : (
               <button
                 onClick={handleDisconnectUSB}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/50 font-semibold transition active:scale-95 cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold cursor-pointer"
               >
-                <Square className="w-3 h-3 text-rose-400" />
+                <Square className="w-3 h-3 text-red-600" />
                 <span>Disconnect Port</span>
               </button>
             )}
@@ -299,14 +299,14 @@ void loop() {
 
         {/* Error Alert if any */}
         {errorMessage && (
-          <div className="px-5 py-2.5 bg-rose-950/80 border-b border-rose-800 text-rose-200 text-xs flex items-center justify-between">
+          <div className="px-5 py-2.5 bg-red-50 border-b border-red-200 text-red-800 text-xs flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
               <span>{errorMessage}</span>
             </div>
             <button
               onClick={() => setErrorMessage('')}
-              className="text-rose-400 hover:text-white"
+              className="text-red-600 hover:text-red-900 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -314,13 +314,13 @@ void loop() {
         )}
 
         {/* ── Sub Navigation Tabs ── */}
-        <div className="px-5 bg-slate-950 border-b border-slate-800 flex items-center gap-4 text-xs font-semibold shrink-0">
+        <div className="px-5 bg-slate-50 border-b border-slate-200 flex items-center gap-2 pt-2 text-xs font-semibold shrink-0">
           <button
             onClick={() => setActiveTab('sync')}
-            className={`py-3 flex items-center gap-1.5 border-b-2 transition ${
+            className={`px-3.5 py-2 rounded-t-lg border-t border-x flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'sync'
-                ? 'border-cyan-400 text-cyan-300 font-bold'
-                : 'border-transparent text-slate-400 hover:text-white'
+                ? 'bg-green-100 border-green-300 text-green-900 font-bold'
+                : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
             <Activity className="w-3.5 h-3.5" />
@@ -328,10 +328,10 @@ void loop() {
           </button>
           <button
             onClick={() => setActiveTab('terminal')}
-            className={`py-3 flex items-center gap-1.5 border-b-2 transition ${
+            className={`px-3.5 py-2 rounded-t-lg border-t border-x flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'terminal'
-                ? 'border-cyan-400 text-cyan-300 font-bold'
-                : 'border-transparent text-slate-400 hover:text-white'
+                ? 'bg-green-100 border-green-300 text-green-900 font-bold'
+                : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
             <Terminal className="w-3.5 h-3.5" />
@@ -339,10 +339,10 @@ void loop() {
           </button>
           <button
             onClick={() => setActiveTab('firmware')}
-            className={`py-3 flex items-center gap-1.5 border-b-2 transition ${
+            className={`px-3.5 py-2 rounded-t-lg border-t border-x flex items-center gap-1.5 cursor-pointer ${
               activeTab === 'firmware'
-                ? 'border-cyan-400 text-cyan-300 font-bold'
-                : 'border-transparent text-slate-400 hover:text-white'
+                ? 'bg-green-100 border-green-300 text-green-900 font-bold'
+                : 'bg-transparent border-transparent text-slate-600 hover:text-slate-900'
             }`}
           >
             <Cpu className="w-3.5 h-3.5" />
@@ -356,24 +356,24 @@ void loop() {
           {activeTab === 'sync' && (
             <div className="space-y-4">
               {/* Architecture Overview Diagram */}
-              <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between gap-4 text-xs">
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4 text-xs">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-cyan-950 border border-cyan-800 text-cyan-400 font-bold text-center">
+                  <div className="p-2 rounded-lg bg-white border border-slate-300 text-slate-900 font-bold text-center">
                     <div>REAL WORLD</div>
-                    <div className="text-[10px] text-slate-400">Arduino / ESP32</div>
+                    <div className="text-[10px] text-slate-500 font-normal">Arduino / ESP32</div>
                   </div>
-                  <ArrowDownUp className="w-5 h-5 text-cyan-400 rotate-90" />
-                  <div className="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 font-mono text-[11px] text-amber-300">
+                  <ArrowDownUp className="w-5 h-5 text-slate-500 rotate-90" />
+                  <div className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 font-mono text-[11px] text-slate-800">
                     USB Cable · {baudRate} Baud
                   </div>
-                  <ArrowDownUp className="w-5 h-5 text-cyan-400 rotate-90" />
-                  <div className="p-2 rounded-lg bg-emerald-950 border border-emerald-800 text-emerald-400 font-bold text-center">
+                  <ArrowDownUp className="w-5 h-5 text-slate-500 rotate-90" />
+                  <div className="p-2 rounded-lg bg-green-100 border border-green-300 text-green-900 font-bold text-center">
                     <div>PIVOT VIRTUAL LAB</div>
-                    <div className="text-[10px] text-slate-400">Interactive 3D Circuit</div>
+                    <div className="text-[10px] text-green-800 font-normal">Interactive 3D Circuit</div>
                   </div>
                 </div>
 
-                <div className="text-[11px] text-slate-400 max-w-xs text-right hidden sm:block">
+                <div className="text-[11px] text-slate-600 max-w-xs text-right hidden sm:block">
                   Turn physical potentiometer or press physical button on your desk to drive 3D actuators in the virtual world!
                 </div>
               </div>
@@ -382,125 +382,125 @@ void loop() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 
                 {/* 1. Physical Analog Sensor -> Virtual Transduction */}
-                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+                <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-cyan-400" />
-                      <h3 className="font-bold text-sm text-white">Analog Pin A0 (Sensor / Pot)</h3>
+                      <span className="w-2 h-2 rounded-full bg-green-600" />
+                      <h3 className="font-bold text-sm text-slate-900">Analog Pin A0 (Sensor / Pot)</h3>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 font-mono text-xs">
+                    <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-800 font-mono text-xs">
                       IN: {pinStates.a0 ?? 512} / 1023
                     </span>
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="flex justify-between text-xs text-slate-400">
+                    <div className="flex justify-between text-xs text-slate-600">
                       <span>Physical Voltage</span>
-                      <span className="font-mono text-white font-bold">{pinStates.volt || ((pinStates.a0 * 5) / 1023).toFixed(2)} V</span>
+                      <span className="font-mono text-slate-900 font-bold">{pinStates.volt || ((pinStates.a0 * 5) / 1023).toFixed(2)} V</span>
                     </div>
-                    <div className="w-full h-3 bg-slate-800 rounded-full overflow-hidden p-0.5">
+                    <div className="w-full h-3 bg-slate-100 border border-slate-200 rounded-full overflow-hidden p-0.5">
                       <div 
-                        className="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 rounded-full transition-all duration-150"
+                        className="h-full bg-green-500 rounded-full"
                         style={{ width: `${Math.min(100, Math.max(0, (pinStates.a0 / 1023) * 100))}%` }}
                       />
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-slate-500">
                     Syncs directly with Virtual Multimeter, Servo angle, and 2D/3D breadboard sensors.
                   </p>
                 </div>
 
                 {/* 2. Physical Button D2 -> Virtual Gate */}
-                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+                <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                      <h3 className="font-bold text-sm text-white">Digital Input D2 (Button)</h3>
+                      <span className="w-2 h-2 rounded-full bg-green-600" />
+                      <h3 className="font-bold text-sm text-slate-900">Digital Input D2 (Button)</h3>
                     </div>
-                    <span className={`px-2 py-0.5 rounded font-mono text-xs font-bold ${
-                      pinStates.d2 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'
+                    <span className={`px-2 py-0.5 rounded font-mono text-xs font-bold border ${
+                      pinStates.d2 ? 'bg-green-100 text-green-900 border-green-300' : 'bg-slate-100 text-slate-600 border-slate-200'
                     }`}>
                       {pinStates.d2 ? 'HIGH (1)' : 'LOW (0)'}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm transition ${
-                      pinStates.d2 ? 'bg-emerald-500 text-slate-950 shadow-[0_0_15px_rgba(16,185,129,0.6)]' : 'bg-slate-800 text-slate-500'
+                    <div className={`w-8 h-8 rounded-lg border flex items-center justify-center font-bold text-xs ${
+                      pinStates.d2 ? 'bg-green-100 text-green-900 border-green-400' : 'bg-slate-100 text-slate-500 border-slate-200'
                     }`}>
                       {pinStates.d2 ? 'ON' : 'OFF'}
                     </div>
-                    <div className="text-xs text-slate-300">
+                    <div className="text-xs text-slate-700">
                       Physical tactile switch or IR barrier trigger state.
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-slate-500">
                     Controls virtual relay coil, robot obstacle trigger, or line follower sensor.
                   </p>
                 </div>
 
                 {/* 3. Virtual Button -> Physical Pin D13 Built-in LED */}
-                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+                <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-amber-400" />
-                      <h3 className="font-bold text-sm text-white">Digital Output D13 (Built-in LED)</h3>
+                      <span className="w-2 h-2 rounded-full bg-green-600" />
+                      <h3 className="font-bold text-sm text-slate-900">Digital Output D13 (Built-in LED)</h3>
                     </div>
-                    <span className={`px-2 py-0.5 rounded font-mono text-xs font-bold ${
-                      pinStates.d13 ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-800 text-slate-400'
+                    <span className={`px-2 py-0.5 rounded font-mono text-xs font-bold border ${
+                      pinStates.d13 ? 'bg-green-100 text-green-900 border-green-300' : 'bg-slate-100 text-slate-600 border-slate-200'
                     }`}>
                       {pinStates.d13 ? 'ACTIVE (HIGH)' : 'IDLE (LOW)'}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs text-slate-300">
+                    <span className="text-xs text-slate-700">
                       Click to toggle the real LED on your physical board:
                     </span>
                     <button
                       onClick={() => handleToggleDigitalPin('d13', pinStates.d13)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition active:scale-95 cursor-pointer ${
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
                         pinStates.d13 
-                          ? 'bg-amber-400 text-slate-950 shadow-[0_0_15px_rgba(251,191,36,0.6)]'
-                          : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                          ? 'bg-green-100 text-green-900 border-green-400'
+                          : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300'
                       }`}
                     >
                       {pinStates.d13 ? 'Turn Off Physical LED' : 'Turn On Physical LED'}
                     </button>
                   </div>
 
-                  <p className="text-[11px] text-slate-400">
-                    Sends serial frame <code className="text-cyan-300 font-mono">D13:1\n</code> down the USB cable.
+                  <p className="text-[11px] text-slate-500">
+                    Sends serial frame <code className="text-slate-800 bg-slate-100 px-1 rounded font-mono">D13:1\n</code> down the USB cable.
                   </p>
                 </div>
 
                 {/* 4. Environmental Sensor (DHT11 / Temperature) */}
-                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+                <div className="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-indigo-400" />
-                      <h3 className="font-bold text-sm text-white">Physical Sensor Stream (DHT11)</h3>
+                      <span className="w-2 h-2 rounded-full bg-green-600" />
+                      <h3 className="font-bold text-sm text-slate-900">Physical Sensor Stream (DHT11)</h3>
                     </div>
-                    <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono text-xs">
+                    <span className="px-2 py-0.5 rounded bg-green-100 text-green-900 border border-green-300 font-mono text-xs">
                       Live Telemetry
                     </span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="p-2 rounded-lg bg-slate-950 border border-slate-800 text-center">
-                      <div className="text-[10px] text-slate-400">Temperature</div>
-                      <div className="text-base font-bold text-white font-mono">{pinStates.temp ?? 27.2} °C</div>
+                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-center">
+                      <div className="text-[10px] text-slate-500">Temperature</div>
+                      <div className="text-base font-bold text-slate-900 font-mono">{pinStates.temp ?? 27.2} °C</div>
                     </div>
-                    <div className="p-2 rounded-lg bg-slate-950 border border-slate-800 text-center">
-                      <div className="text-[10px] text-slate-400">Relative Humidity</div>
-                      <div className="text-base font-bold text-cyan-300 font-mono">{pinStates.hum ?? 58.0} %</div>
+                    <div className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-center">
+                      <div className="text-[10px] text-slate-500">Relative Humidity</div>
+                      <div className="text-base font-bold text-slate-900 font-mono">{pinStates.hum ?? 58.0} %</div>
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-slate-400">
-                    Real physical room climate feeds directly into PIVOT's weather & thermal engines.
+                  <p className="text-[11px] text-slate-500">
+                    Real physical room climate feeds directly into PIVOT's weather &amp; thermal engines.
                   </p>
                 </div>
 
@@ -511,7 +511,7 @@ void loop() {
           {/* TAB 2: SERIAL CONSOLE MONITOR */}
           {activeTab === 'terminal' && (
             <div className="flex flex-col h-full space-y-3">
-              <div className="flex items-center justify-between text-xs text-slate-400">
+              <div className="flex items-center justify-between text-xs text-slate-600">
                 <span>Real-Time Bi-Directional USB Serial Stream</span>
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-1.5 cursor-pointer">
@@ -519,13 +519,13 @@ void loop() {
                       type="checkbox" 
                       checked={autoScroll} 
                       onChange={(e) => setAutoScroll(e.target.checked)}
-                      className="rounded bg-slate-800 border-slate-700 text-cyan-500" 
+                      className="rounded bg-white border-slate-300 accent-green-600" 
                     />
                     <span>Auto-scroll</span>
                   </label>
                   <button
                     onClick={() => setLogs([])}
-                    className="hover:text-white transition"
+                    className="hover:text-slate-900 cursor-pointer"
                   >
                     Clear Log
                   </button>
@@ -533,19 +533,19 @@ void loop() {
               </div>
 
               {/* Terminal Screen */}
-              <div className="flex-1 min-h-[300px] max-h-[380px] p-3 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs overflow-y-auto space-y-1">
+              <div className="flex-1 min-h-[300px] max-h-[380px] p-3 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs overflow-y-auto space-y-1">
                 {logs.length === 0 ? (
-                  <div className="text-slate-600 text-center py-10">
+                  <div className="text-slate-400 text-center py-10">
                     Serial console ready. Connect USB cable or click "Simulate USB Hardware" to view stream.
                   </div>
                 ) : (
                   logs.map((item, idx) => (
                     <div key={idx} className="flex gap-2">
-                      <span className="text-slate-600 shrink-0">[{item.timestamp}]</span>
+                      <span className="text-slate-400 shrink-0">[{item.timestamp}]</span>
                       <span className={
-                        item.text.startsWith('[TX]') ? 'text-amber-400' :
-                        item.text.startsWith('[RX]') ? 'text-cyan-300' :
-                        item.text.startsWith('[ERROR]') ? 'text-rose-400' : 'text-slate-400'
+                        item.text.startsWith('[TX]') ? 'text-slate-900 font-semibold' :
+                        item.text.startsWith('[RX]') ? 'text-green-800 font-semibold' :
+                        item.text.startsWith('[ERROR]') ? 'text-red-700' : 'text-slate-600'
                       }>
                         {item.text}
                       </span>
@@ -562,12 +562,12 @@ void loop() {
                   value={terminalInput}
                   onChange={(e) => setTerminalInput(e.target.value)}
                   placeholder="Send command to physical microcontroller (e.g. D13:1, GET:TEMP)..."
-                  className="flex-1 bg-slate-900 border border-slate-700 text-white rounded-lg px-3 py-2 text-xs outline-none focus:border-cyan-400 font-mono"
+                  className="flex-1 bg-white border border-slate-300 text-slate-900 rounded-lg px-3 py-2 text-xs outline-none focus:border-green-500 font-mono"
                 />
                 <button
                   type="submit"
                   disabled={connectionStatus !== 'connected'}
-                  className="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 text-slate-950 font-bold rounded-lg text-xs transition cursor-pointer"
+                  className="px-4 py-2 bg-green-100 hover:bg-green-200 disabled:opacity-40 text-green-900 border border-green-400 font-bold rounded-lg text-xs cursor-pointer"
                 >
                   Send
                 </button>
@@ -580,26 +580,26 @@ void loop() {
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-bold text-sm text-white">Arduino & ESP32 Flashing Guide</h3>
-                  <p className="text-xs text-slate-400">
+                  <h3 className="font-bold text-sm text-slate-900">Arduino &amp; ESP32 Flashing Guide</h3>
+                  <p className="text-xs text-slate-600">
                     Upload this standard sketch to your board using Arduino IDE or Arduino CLI, then connect via USB.
                   </p>
                 </div>
                 <button
                   onClick={handleCopyFirmware}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition cursor-pointer shadow"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 font-bold text-xs cursor-pointer"
                 >
                   {copiedCode ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedCode ? 'Copied!' : 'Copy Sketch'}</span>
                 </button>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs text-slate-300 overflow-x-auto max-h-[350px]">
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 font-mono text-xs text-slate-800 overflow-x-auto max-h-[350px]">
                 <pre>{arduinoSketch}</pre>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400 space-y-2">
-                <div className="font-bold text-slate-200">How to flash your board:</div>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-2">
+                <div className="font-bold text-slate-900">How to flash your board:</div>
                 <ol className="list-decimal list-inside space-y-1">
                   <li>Open <b>Arduino IDE</b> and paste the sketch above into a new tab.</li>
                   <li>Connect your Arduino Uno or ESP32 via USB and select the COM port in Tools &gt; Port.</li>
@@ -612,14 +612,14 @@ void loop() {
         </div>
 
         {/* ── Footer ── */}
-        <div className="px-5 py-3 bg-slate-900/90 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 shrink-0">
+        <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 shrink-0">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <ShieldCheck className="w-4 h-4 text-green-700" />
             <span>Secure Web Serial Sandbox · No external drivers or node servers required</span>
           </div>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition cursor-pointer"
+            className="px-4 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 font-semibold cursor-pointer"
           >
             Close
           </button>

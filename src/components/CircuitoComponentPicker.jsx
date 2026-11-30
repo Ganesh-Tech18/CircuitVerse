@@ -122,24 +122,26 @@ export default function CircuitoComponentPicker({
     });
   }, [searchTerm, selectedCategory, is3D]);
 
+  const formatPinsSummary = (pins = []) => {
+    if (!pins.length) return 'No pins';
+    const names = pins.map((p) => p.name.split(' ')[0]);
+    if (names.length <= 4) return names.join(', ');
+    return `${names.slice(0, 3).join(', ')} +${names.length - 3}`;
+  };
+
   const content = (
-    <div className={`flex flex-col h-full bg-white dark:bg-[#0b101d] text-slate-800 dark:text-slate-100 font-sans select-none ${className}`}>
-      {/* ── Top Brand Banner ── */}
-      <div className="p-2.5 bg-slate-900 border-b border-slate-800 text-white shrink-0 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="bg-white text-slate-950 font-bold tracking-wider text-[11px] px-2 py-0.5 rounded">
-            COMPONENTS
-          </div>
-          <span className="text-[11px] font-semibold text-slate-300 hidden sm:inline">
-            Parts Library
-          </span>
-        </div>
-        <div className="flex items-center gap-1">
+    <div className={`flex flex-col h-full bg-white text-slate-900 font-sans select-none ${className}`}>
+      {/* ── Top Compact Header ── */}
+      <div className="px-2.5 py-1.5 bg-white border-b border-slate-200 text-slate-900 shrink-0 flex items-center justify-between">
+        <span className="bg-green-100 text-green-900 border border-green-300 font-bold tracking-wider text-[10px] px-1.5 py-0.5 rounded">
+          PARTS
+        </span>
+        <div className="flex items-center gap-1 shrink-0">
           {onExpand && !isModal && (
             <button
               onClick={onExpand}
-              className="p-1 rounded text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
-              title="Expand to Fullscreen Component Library"
+              className="p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+              title="Expand Component Library"
             >
               <Maximize2 className="w-3.5 h-3.5" />
             </button>
@@ -147,126 +149,90 @@ export default function CircuitoComponentPicker({
           {onClose && (
             <button
               onClick={onClose}
-              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              className="p-1 rounded text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
               title="Close Library"
             >
-              <X className="w-4 h-4" />
+              <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
       </div>
 
-      {/* ── Search Bar Section ── */}
-      <div className="p-3 bg-slate-50 dark:bg-[#070b14] border-b border-slate-200 dark:border-[#1a253c] shrink-0">
+      {/* ── Compact Search Bar ── */}
+      <div className="px-2 py-1.5 bg-slate-50 border-b border-slate-200 shrink-0">
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search components (e.g. Resistor, LED, Sensor, Arduino)..."
-            className="w-full pl-9 pr-8 py-2 bg-white dark:bg-[#0e1726] border border-slate-300 dark:border-[#22314e] focus:border-slate-400 dark:focus:border-slate-500 rounded-lg text-xs text-slate-900 dark:text-white placeholder-slate-400 outline-none transition-colors font-medium"
+            placeholder="Search parts, values, pins..."
+            className="w-full pl-7 pr-6 py-1 bg-white border border-slate-300 focus:border-green-500 rounded-md text-[11px] text-slate-900 placeholder-slate-400 outline-none"
             autoFocus={isModal}
           />
           {searchTerm && (
             <button
               onClick={() => setSearchTerm('')}
-              className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-white"
+              className="absolute right-2 top-1.5 text-slate-400 hover:text-slate-700 cursor-pointer"
               title="Clear search"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
         </div>
-
-        {/* ── Simple, Neutral Category Filter Options (No rainbow colors) ── */}
-        <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
-          {availableCategories.map((cat) => {
-            const isActive = selectedCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                onClick={() => {
-                  setSelectedCategory(cat.id);
-                  if (onSelectCategory) {
-                    onSelectCategory(cat.id);
-                  }
-                }}
-                className={`px-2.5 py-1 rounded-md text-[10px] font-semibold border transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-white dark:text-slate-950 dark:border-white shadow-xs'
-                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100 hover:text-slate-900 dark:bg-[#0f1728] dark:text-slate-300 dark:border-[#1e2a44] dark:hover:bg-[#18233a] dark:hover:text-white'
-                }`}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
-        </div>
       </div>
 
-      {/* ── Multi-Column Visual Component Cards Grid (Clean, no bouncy hover) ── */}
-      <div className="flex-1 overflow-y-auto p-3 bg-slate-100/60 dark:bg-[#080d19]">
-        <div className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-2 flex items-center justify-between px-1">
-          <span>{filteredList.length} Components Available</span>
-          <span className="text-[9px] text-slate-600 dark:text-slate-400 font-medium">Click to place on workspace</span>
-        </div>
-
+      {/* ── Compact Component List / Grid with Details ── */}
+      <div className="flex-1 overflow-y-auto p-1.5 bg-white">
         {filteredList.length === 0 ? (
-          <div className="h-48 flex flex-col items-center justify-center text-center p-4 text-slate-400">
-            <Search className="w-8 h-8 stroke-1 text-slate-300 dark:text-slate-600 mb-2" />
-            <p className="text-xs font-bold text-slate-600 dark:text-slate-300">No components found for "{searchTerm}"</p>
-            <p className="text-[10px] text-slate-400 mt-1">Try searching for "Resistor", "Sensor", or "Motor"</p>
+          <div className="h-40 flex flex-col items-center justify-center text-center p-3 text-slate-400">
+            <Search className="w-6 h-6 stroke-1 text-slate-300 mb-1.5" />
+            <p className="text-[11px] font-semibold text-slate-600">No matches for "{searchTerm}"</p>
+            <p className="text-[10px] text-slate-400 mt-0.5">Try Resistor, LED, Sensor, or MCU</p>
           </div>
         ) : (
-          <div className={isModal ? "grid grid-cols-2 sm:grid-cols-3 gap-2.5" : "grid grid-cols-2 gap-2"}>
+          <div className={isModal ? "grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-1" : "space-y-1"}>
             {filteredList.map((comp) => {
+              const pinCount = comp.pins?.length || 0;
+              const pinSummary = formatPinsSummary(comp.pins);
               return (
-                <div
+                <button
+                  type="button"
                   key={comp.type}
                   onClick={() => onSelectComponent(comp)}
-                  className="group relative bg-white dark:bg-[#0e1627] hover:bg-slate-50 dark:hover:bg-[#141f36] border border-slate-200 dark:border-[#1a253c] hover:border-slate-400 dark:hover:border-slate-500 rounded-lg p-2.5 flex flex-col items-center justify-between text-center cursor-pointer transition-colors duration-150"
-                  title={`Add ${comp.label} to circuit`}
+                  className="group w-full text-left bg-white hover:bg-green-50 border border-slate-200 hover:border-green-400 rounded-md px-2 py-1.5 flex items-center gap-2 cursor-pointer"
+                  title={`Place ${comp.label} (${comp.val || comp.category}) — Pins: ${pinSummary}`}
                 >
-                  {/* Pin Count Tag */}
-                  <span className="absolute top-1.5 left-1.5 text-[8px] font-bold px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700/60">
-                    {comp.pins?.length || 2}P
+                  {/* Small crisp component symbol */}
+                  <div className="w-9 h-7 shrink-0 rounded bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden">
+                    <ComponentGraphic type={comp.type} val={comp.val} width={32} height={20} />
+                  </div>
+
+                  {/* Compact Name + Spec & Pinout Detail */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[11px] font-semibold text-slate-900 truncate">
+                        {comp.label}
+                      </span>
+                      <span className="shrink-0 text-[9px] font-mono px-1 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                        {pinCount}P
+                      </span>
+                    </div>
+                    <div className="text-[9.5px] text-slate-500 truncate leading-tight mt-0.5">
+                      <span className="font-mono text-slate-700">{comp.val || comp.category}</span>
+                      {pinCount > 0 && <span className="text-slate-400"> • {pinSummary}</span>}
+                    </div>
+                  </div>
+
+                  {/* Subtle Add indicator */}
+                  <span className="shrink-0 w-5 h-5 rounded flex items-center justify-center text-slate-400 group-hover:bg-green-100 group-hover:text-green-900">
+                    <Plus className="w-3 h-3 stroke-[2.5]" />
                   </span>
-
-                  {/* Centered Graphic Thumbnail */}
-                  <div className="w-full h-16 flex items-center justify-center py-1 overflow-hidden">
-                    <ComponentGraphic type={comp.type} val={comp.val} width={56} height={34} />
-                  </div>
-
-                  {/* Component Title & Subtitle */}
-                  <div className="w-full mt-1.5">
-                    <div className="text-[11px] font-bold text-slate-800 dark:text-slate-100 leading-tight line-clamp-2 transition-colors">
-                      {comp.label}
-                    </div>
-                    <div className="text-[9px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                      {comp.val || comp.category}
-                    </div>
-                  </div>
-
-                  {/* Simple "+ Add" Text */}
-                  <div className="mt-2 w-full pt-1 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-center">
-                    <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1 group-hover:text-slate-900 dark:group-hover:text-white">
-                      <Plus className="w-3 h-3 stroke-[2.5]" />
-                      <span>Add to Circuit</span>
-                    </span>
-                  </div>
-                </div>
+                </button>
               );
             })}
           </div>
         )}
-      </div>
-
-      {/* ── Footer Banner ── */}
-      <div className="p-2.5 bg-slate-50 dark:bg-[#070b14] border-t border-slate-200 dark:border-[#1a253c] text-[10px] text-slate-500 dark:text-slate-400 flex items-center justify-between shrink-0">
-        <span className="truncate">
-          Select any component to place it on the schematic canvas.
-        </span>
       </div>
     </div>
   );
@@ -275,8 +241,8 @@ export default function CircuitoComponentPicker({
   if (isModal) {
     if (!isOpen) return null;
     return (
-      <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
-        <div className="relative w-full max-w-3xl h-[85vh] bg-white dark:bg-[#0b101d] rounded-xl shadow-2xl border border-white/20 overflow-hidden flex flex-col">
+      <div className="fixed inset-0 z-50 bg-slate-900/35 flex items-center justify-center p-3">
+        <div className="relative w-full max-w-3xl h-[85vh] bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden flex flex-col">
           {content}
         </div>
       </div>

@@ -343,35 +343,35 @@ export default function PrintWiringGuideModal({
   if (!isOpen) return null;
 
   return (
-    <div id="printable-wiring-modal-backdrop" className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-y-auto">
-      <div id="printable-wiring-manual" className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-5xl shadow-2xl text-slate-100 flex flex-col max-h-[94vh] overflow-hidden">
-        
+    <div id="printable-wiring-modal-backdrop" className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-3 md:p-6 overflow-y-auto">
+      <div id="printable-wiring-manual" className="bg-white border border-slate-300 rounded-xl w-full max-w-5xl shadow-lg text-slate-900 flex flex-col max-h-[94vh] overflow-hidden">
+
         {/* Modal Top Bar (Hidden in Print) */}
-        <div className="p-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between print-hide shrink-0 flex-wrap gap-2">
+        <div className="p-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between print-hide shrink-0 flex-wrap gap-2">
           {/* Left Title */}
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400">
+            <div className="w-8 h-8 rounded-lg bg-green-100 border border-green-300 flex items-center justify-center text-green-800">
               <Printer className="w-4 h-4" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-extrabold text-sm text-white">PIVOT Lab Export Center</h2>
-                <span className="text-[10px] font-mono bg-orange-500/20 text-orange-300 px-2 py-0.5 rounded border border-orange-500/30">
+                <h2 className="font-bold text-sm text-slate-900">PIVOT Lab Export Center</h2>
+                <span className="text-[10px] font-mono bg-green-100 text-green-900 px-2 py-0.5 rounded border border-green-300">
                   SIH26207 • PDF Ready
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">Export 2D Schematic Blueprints or 3D Tabletop Photo Lab Reports</p>
+              <p className="text-[11px] text-slate-500">Export 2D Schematic Blueprints or 3D Tabletop Photo Lab Reports</p>
             </div>
           </div>
 
           {/* Center: 2D vs 3D View Switcher Tabs */}
-          <div className="flex items-center bg-[#090d16] p-1 rounded-xl border border-slate-800">
+          <div className="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
             <button
               onClick={() => setActiveTab('2d')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border ${
                 activeTab === '2d'
-                  ? 'bg-orange-600 text-white shadow'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-green-100 text-green-900 border-green-400'
+                  : 'bg-transparent text-slate-600 border-transparent hover:text-slate-900'
               }`}
             >
               <FileText className="w-3.5 h-3.5" />
@@ -382,10 +382,10 @@ export default function PrintWiringGuideModal({
                 setActiveTab('3d');
                 if (!localPhoto) handleRetakePhoto();
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border ${
                 activeTab === '3d'
-                  ? 'bg-emerald-600 text-white shadow'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-green-100 text-green-900 border-green-400'
+                  : 'bg-transparent text-slate-600 border-transparent hover:text-slate-900'
               }`}
             >
               <Camera className="w-3.5 h-3.5" />
@@ -398,7 +398,7 @@ export default function PrintWiringGuideModal({
             {activeTab === '3d' && (
               <button
                 onClick={handleRetakePhoto}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold rounded-xl transition"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg"
                 title="Retake 3D Tabletop Snapshot"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
@@ -409,7 +409,7 @@ export default function PrintWiringGuideModal({
             {activeTab === '2d' && placedComponents.length === 0 && onLoadDefaultCircuit && (
               <button
                 onClick={onLoadDefaultCircuit}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold rounded-xl transition"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold rounded-lg"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Load Sample Circuit</span>
@@ -418,7 +418,7 @@ export default function PrintWiringGuideModal({
 
             <button
               onClick={handlePrint}
-              className="flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white text-xs font-bold rounded-xl shadow-lg transition active:scale-95"
+              className="flex items-center gap-1.5 px-4 py-2 bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 text-xs font-bold rounded-lg"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print / Save PDF</span>
@@ -426,7 +426,7 @@ export default function PrintWiringGuideModal({
 
             <button
               onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white"
+              className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 hover:text-slate-900"
             >
               <X className="w-5 h-5" />
             </button>
@@ -436,64 +436,64 @@ export default function PrintWiringGuideModal({
         {/* ══════════════════════════════════════════════════════════════════════════ */}
         {/* PRINTABLE MANUAL CONTENT AREA (Multi-page A4 PDF output)                   */}
         {/* ══════════════════════════════════════════════════════════════════════════ */}
-        <div className="print-scroll-container flex-1 overflow-y-auto p-5 md:p-8 space-y-6 font-sans">
-          
+        <div className="print-scroll-container flex-1 overflow-y-auto p-5 md:p-8 space-y-6 font-sans bg-white">
+
           {/* ══════════════════════════════════════════════════════════════════════════ */}
           {/* TAB 1: 2D SCHEMATIC BLUEPRINT & HARDWARE GUIDE                            */}
           {/* ══════════════════════════════════════════════════════════════════════════ */}
           {activeTab === '2d' && (
             <div className="space-y-6">
               {/* Header Banner */}
-              <div className="border-b-2 border-sky-500 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="border-b-2 border-slate-300 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xl font-extrabold tracking-tight text-white print:text-black">PIVOT</span>
-                    <span className="text-[10px] font-mono bg-sky-500/20 text-sky-400 print:text-sky-800 px-2 py-0.5 rounded border border-sky-500/30">
+                    <span className="text-xl font-extrabold tracking-tight text-slate-900 print:text-black">PIVOT</span>
+                    <span className="text-[10px] font-mono bg-green-100 text-green-900 print:text-black px-2 py-0.5 rounded border border-green-300">
                       SIH26207 • Cyber-Physical Simulation
                     </span>
                   </div>
-                  <h1 className="text-base font-bold text-slate-100 print:text-black mt-1">
+                  <h1 className="text-base font-bold text-slate-900 print:text-black mt-1">
                     2D SCHEMATIC BLUEPRINT & HARDWARE IMPLEMENTATION MANUAL
                   </h1>
-                  <p className="text-xs text-slate-400 print:text-slate-600">
+                  <p className="text-xs text-slate-500 print:text-slate-600">
                     Official Technical Schematics, 2D Layer Parts List & Real-Life Breadboard Pinouts
                   </p>
                 </div>
 
-                <div className="text-right font-mono text-[11px] text-slate-300 print:text-slate-800 space-y-0.5 shrink-0">
+                <div className="text-right font-mono text-[11px] text-slate-700 print:text-slate-800 space-y-0.5 shrink-0">
                   <div>Date: <b>{new Date().toLocaleDateString()}</b></div>
-                  <div>2D Layer Parts: <b className="text-amber-400 print:text-black">{placedComponents.length} Devices</b></div>
-                  <div>Connected Nets: <b className="text-emerald-400 print:text-black">{connections.length} Wires</b></div>
+                  <div>2D Layer Parts: <b className="text-slate-900 print:text-black">{placedComponents.length} Devices</b></div>
+                  <div>Connected Nets: <b className="text-green-800 print:text-black">{connections.length} Wires</b></div>
                 </div>
               </div>
 
               {/* SECTION 1: 2D SCHEMATIC DIAGRAM CONNECTED (CAD BLUEPRINT VIEW) */}
-              <div className="print-avoid-break bg-slate-950 p-4 rounded-xl border border-slate-800 print:border-slate-400 print:bg-white shadow-sm">
-                <div className="flex items-center justify-between mb-3 border-b border-slate-800 print:border-slate-300 pb-2">
-                  <div className="flex items-center gap-2 font-bold text-xs text-sky-400 print:text-black uppercase tracking-wider">
-                    <Layers className="w-4 h-4 text-sky-400" />
+              <div className="print-avoid-break bg-slate-50 p-4 rounded-xl border border-slate-200 print:border-slate-400 print:bg-white">
+                <div className="flex items-center justify-between mb-3 border-b border-slate-200 print:border-slate-300 pb-2">
+                  <div className="flex items-center gap-2 font-bold text-xs text-slate-900 print:text-black uppercase tracking-wider">
+                    <Layers className="w-4 h-4 text-green-700" />
                     <span>1. 2D Layer Connected Schematic Diagram (CAD Blueprint)</span>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400 print:text-slate-600">
+                  <span className="text-[10px] font-mono text-slate-500 print:text-slate-600">
                     Scale: 1:1 Orthogonal Netlist Routing
                   </span>
                 </div>
 
                 {placedComponents.length === 0 ? (
-                  <div className="p-8 text-center bg-slate-900/60 rounded-lg border border-slate-800">
-                    <p className="text-sm font-semibold text-slate-300 mb-2">No components placed on 2D Workbench.</p>
+                  <div className="p-8 text-center bg-white rounded-lg border border-slate-200">
+                    <p className="text-sm font-semibold text-slate-700 mb-2">No components placed on 2D Workbench.</p>
                     <p className="text-xs text-slate-500 mb-4">Add parts from the Device Library in the 2D layer, or click below to populate the verified baseline circuit.</p>
                     {onLoadDefaultCircuit && (
                       <button
                         onClick={onLoadDefaultCircuit}
-                        className="px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold rounded-xl transition shadow"
+                        className="px-4 py-2 bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 text-xs font-bold rounded-lg"
                       >
-                        ⚡ Load Sample Solar + Sensor Circuit
+                        Load Sample Solar + Sensor Circuit
                       </button>
                     )}
                   </div>
                 ) : (
-                  <div className="w-full overflow-x-auto rounded-lg border border-slate-800 print:border-slate-300 bg-[#0d121d] print:bg-[#f8fafc] p-2">
+                  <div className="w-full overflow-x-auto rounded-lg border border-slate-200 print:border-slate-300 bg-white print:bg-[#f8fafc] p-2">
                     <svg
                       viewBox={`${minX} ${minY} ${svgViewWidth} ${svgViewHeight}`}
                       className="w-full h-auto max-h-[360px] select-none"
@@ -501,7 +501,7 @@ export default function PrintWiringGuideModal({
                     >
                       <defs>
                         <pattern id="schematicGrid2" width="20" height="20" patternUnits="userSpaceOnUse">
-                          <circle cx="10" cy="10" r="0.75" fill="#334155" opacity="0.4" />
+                          <circle cx="10" cy="10" r="0.75" fill="#cbd5e1" opacity="0.6" />
                         </pattern>
                       </defs>
 
@@ -513,10 +513,10 @@ export default function PrintWiringGuideModal({
                         width={svgViewWidth - 8}
                         height={svgViewHeight - 8}
                         fill="none"
-                        stroke="#38bdf8"
+                        stroke="#94a3b8"
                         strokeWidth="1"
                         strokeDasharray="4 2"
-                        opacity="0.3"
+                        opacity="0.6"
                       />
 
                       {/* Wires with Orthogonal Bridge Hops */}
@@ -542,18 +542,18 @@ export default function PrintWiringGuideModal({
                           const midX = (x1 + x2) / 2;
                           const pathD = getWirePathSvg(x1, y1, x2, y2, wire.waypoints, allVerticalSegments, wire.id);
 
-                          const strokeColor = '#16a34a'; // Green schematic wire
+                          const strokeColor = '#16a34a';
 
                         return (
                           <g key={wire.id || idx}>
-                            <path d={pathD} fill="none" stroke={strokeColor} strokeWidth="4" strokeOpacity="0.25" />
+                            <path d={pathD} fill="none" stroke={strokeColor} strokeWidth="4" strokeOpacity="0.2" />
                             <path d={pathD} fill="none" stroke={strokeColor} strokeWidth="2" strokeLinecap="round" />
                             <circle cx={x1} cy={y1} r="3.5" fill={strokeColor} stroke="#ffffff" strokeWidth="1" />
                             <circle cx={x2} cy={y2} r="3.5" fill={strokeColor} stroke="#ffffff" strokeWidth="1" />
                             <text
                               x={midX}
                               y={(y1 + y2) / 2 - 4}
-                              fill={strokeColor}
+                              fill="#166534"
                               fontSize="8"
                               fontFamily="monospace"
                               fontWeight="bold"
@@ -579,8 +579,8 @@ export default function PrintWiringGuideModal({
                               height={h}
                               rx="4"
                               ry="4"
-                              fill={isMCU ? '#0f172a' : '#1e293b'}
-                              stroke="#475569"
+                              fill={isMCU ? '#f8fafc' : '#ffffff'}
+                              stroke="#64748b"
                               strokeWidth="1.5"
                               className="print:fill-white print:stroke-slate-900"
                             />
@@ -590,13 +590,13 @@ export default function PrintWiringGuideModal({
                               width={w}
                               height="16"
                               rx="3"
-                              fill="#334155"
+                              fill="#e2e8f0"
                               className="print:fill-slate-200"
                             />
                             <text
                               x="6"
                               y="11"
-                              fill="#ffffff"
+                              fill="#0f172a"
                               fontSize="8.5"
                               fontWeight="bold"
                               fontFamily="sans-serif"
@@ -608,7 +608,7 @@ export default function PrintWiringGuideModal({
                               <text
                                 x={w - 6}
                                 y="11"
-                                fill="#facc15"
+                                fill="#166534"
                                 fontSize="7.5"
                                 fontWeight="bold"
                                 fontFamily="monospace"
@@ -621,23 +621,23 @@ export default function PrintWiringGuideModal({
                             <text
                               x={w / 2}
                               y={h / 2 + 10}
-                              fill="#94a3b8"
+                              fill="#475569"
                               fontSize="9"
                               fontFamily="monospace"
                               fontWeight="bold"
                               textAnchor="middle"
-                              opacity="0.8"
+                              opacity="0.85"
                               className="print:fill-slate-700"
                             >
                               {comp.id.toUpperCase()}
                             </text>
                             {comp.pins?.map((pin) => (
                               <g key={pin.id}>
-                                <circle cx={pin.x} cy={pin.y} r="3.5" fill="#ef4444" stroke="#ffffff" strokeWidth="1" />
+                                <circle cx={pin.x} cy={pin.y} r="3.5" fill="#16a34a" stroke="#ffffff" strokeWidth="1" />
                                 <text
                                   x={pin.x < w / 2 ? pin.x + 6 : pin.x - 6}
                                   y={pin.y + 3}
-                                  fill="#e2e8f0"
+                                  fill="#0f172a"
                                   fontSize="7.5"
                                   fontFamily="monospace"
                                   fontWeight="bold"
@@ -654,11 +654,11 @@ export default function PrintWiringGuideModal({
 
                       {/* CAD Stamp */}
                       <g transform={`translate(${minX + svgViewWidth - 165}, ${minY + svgViewHeight - 34})`}>
-                        <rect width="160" height="30" fill="#0f172a" stroke="#334155" strokeWidth="1" rx="2" className="print:fill-white print:stroke-black" />
-                        <text x="6" y="11" fill="#38bdf8" fontSize="7.5" fontWeight="bold" fontFamily="monospace" className="print:fill-black">
+                        <rect width="160" height="30" fill="#f8fafc" stroke="#94a3b8" strokeWidth="1" rx="2" className="print:fill-white print:stroke-black" />
+                        <text x="6" y="11" fill="#0f172a" fontSize="7.5" fontWeight="bold" fontFamily="monospace" className="print:fill-black">
                           CAD: CIRCUIT BLUEPRINT 2D LAYER
                         </text>
-                        <text x="6" y="22" fill="#94a3b8" fontSize="6.5" fontFamily="monospace" className="print:fill-black">
+                        <text x="6" y="22" fill="#475569" fontSize="6.5" fontFamily="monospace" className="print:fill-black">
                           SHEET: 01/01 • STATUS: VERIFIED
                         </text>
                       </g>
@@ -670,18 +670,18 @@ export default function PrintWiringGuideModal({
               {/* SECTION 2: LIST OF COMPONENTS USED IN 2D LAYER */}
               <div className="print-avoid-break">
                 <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2 font-bold text-xs text-sky-400 print:text-black uppercase tracking-wider">
-                    <FileText className="w-4 h-4 text-sky-400" />
+                  <div className="flex items-center gap-2 font-bold text-xs text-slate-900 print:text-black uppercase tracking-wider">
+                    <FileText className="w-4 h-4 text-green-700" />
                     <span>2. List of Components Used in 2D Layer</span>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400 print:text-slate-600">
+                  <span className="text-[10px] font-mono text-slate-500 print:text-slate-600">
                     Total Placed Parts: {placedComponents.length}
                   </span>
                 </div>
 
-                <div className="overflow-x-auto rounded-xl border border-slate-800 print:border-slate-300">
+                <div className="overflow-x-auto rounded-xl border border-slate-200 print:border-slate-300">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-950 text-slate-300 print:bg-slate-100 print:text-black font-semibold border-b border-slate-800 print:border-slate-300">
+                    <thead className="bg-slate-50 text-slate-700 print:bg-slate-100 print:text-black font-semibold border-b border-slate-200 print:border-slate-300">
                       <tr>
                         <th className="p-2.5">Designator ID</th>
                         <th className="p-2.5">Component Name</th>
@@ -691,7 +691,7 @@ export default function PrintWiringGuideModal({
                         <th className="p-2.5 text-right">Spec / Operating Value</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60 print:divide-slate-200 font-mono text-[11px]">
+                    <tbody className="divide-y divide-slate-200 font-mono text-[11px] bg-white">
                       {placedComponents.length === 0 ? (
                         <tr>
                           <td colSpan="6" className="p-3 text-center text-slate-500">No components currently placed on 2D Layer.</td>
@@ -704,25 +704,25 @@ export default function PrintWiringGuideModal({
                           ).length;
 
                           return (
-                            <tr key={comp.id} className="hover:bg-slate-800/30 print:hover:bg-transparent">
-                              <td className="p-2.5 font-bold text-amber-400 print:text-black">
+                            <tr key={comp.id} className="hover:bg-slate-50 print:hover:bg-transparent">
+                              <td className="p-2.5 font-bold text-slate-800 print:text-black">
                                 {comp.id.toUpperCase()}
                               </td>
-                              <td className="p-2.5 font-sans font-bold text-white print:text-black">
+                              <td className="p-2.5 font-sans font-bold text-slate-900 print:text-black">
                                 {comp.label}
                               </td>
-                              <td className="p-2.5 font-sans text-slate-400 print:text-slate-700">
+                              <td className="p-2.5 font-sans text-slate-600 print:text-slate-700">
                                 {comp.category}
                               </td>
-                              <td className="p-2.5 text-sky-300 print:text-black">
+                              <td className="p-2.5 text-slate-700 print:text-black">
                                 {details?.symbol || '—[ COMP ]—'}
                               </td>
                               <td className="p-2.5">
-                                <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800 print:bg-slate-100 print:text-black print:border-slate-300 text-[10px]">
+                                <span className="px-2 py-0.5 rounded bg-green-100 text-green-900 border border-green-300 print:bg-slate-100 print:text-black print:border-slate-300 text-[10px]">
                                   {connectedPinCount} / {comp.pins?.length || 2} Pins Wired
                                 </span>
                               </td>
-                              <td className="p-2.5 text-right font-bold text-slate-200 print:text-black">
+                              <td className="p-2.5 text-right font-bold text-slate-900 print:text-black">
                                 {comp.val || details?.voltageRating || 'Standard'}
                               </td>
                             </tr>
@@ -737,23 +737,23 @@ export default function PrintWiringGuideModal({
               {/* SECTION 3: NETLIST WIRE CONNECTION CHECKLIST */}
               <div className="print-avoid-break">
                 <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2 font-bold text-xs text-emerald-400 print:text-black uppercase tracking-wider">
-                    <CheckCircle className="w-4 h-4" />
+                  <div className="flex items-center gap-2 font-bold text-xs text-slate-900 print:text-black uppercase tracking-wider">
+                    <CheckCircle className="w-4 h-4 text-green-700" />
                     <span>3. Jumper Wire Netlist Table & Breadboard Checklist</span>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400 print:text-slate-600">
+                  <span className="text-[10px] font-mono text-slate-500 print:text-slate-600">
                     Tick each box during benchtop assembly
                   </span>
                 </div>
 
                 {connections.length === 0 ? (
-                  <div className="p-3 rounded-lg bg-slate-950/60 border border-slate-800 text-xs text-slate-400">
+                  <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs text-slate-500">
                     No active wires in circuit schematic.
                   </div>
                 ) : (
-                  <div className="overflow-x-auto rounded-xl border border-slate-800 print:border-slate-300">
+                  <div className="overflow-x-auto rounded-xl border border-slate-200 print:border-slate-300">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-slate-950 text-slate-300 print:bg-slate-100 print:text-black font-semibold border-b border-slate-800 print:border-slate-300">
+                      <thead className="bg-slate-50 text-slate-700 print:bg-slate-100 print:text-black font-semibold border-b border-slate-200 print:border-slate-300">
                         <tr>
                           <th className="p-2.5 w-10 text-center">Verify</th>
                           <th className="p-2.5">Net #</th>
@@ -763,28 +763,28 @@ export default function PrintWiringGuideModal({
                           <th className="p-2.5 text-right">Jumper Color</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/60 print:divide-slate-200 font-mono">
+                      <tbody className="divide-y divide-slate-200 font-mono bg-white">
                         {connections.map((c) => (
-                          <tr key={c.id} className="hover:bg-slate-800/30 print:hover:bg-transparent">
+                          <tr key={c.id} className="hover:bg-slate-50 print:hover:bg-transparent">
                             <td className="p-2.5 text-center">
-                              <span className="inline-block w-4 h-4 border-2 border-slate-500 rounded print:border-black" />
+                              <span className="inline-block w-4 h-4 border-2 border-slate-400 rounded print:border-black" />
                             </td>
-                            <td className="p-2.5 font-bold text-sky-400 print:text-black">NET_{c.num}</td>
+                            <td className="p-2.5 font-bold text-slate-800 print:text-black">NET_{c.num}</td>
                             <td className="p-2.5">
-                              <span className="font-bold text-white print:text-black">{c.fromLabel}</span>
-                              <span className="ml-1.5 text-sky-300 print:text-black bg-sky-950 print:bg-slate-200 px-1.5 py-0.5 rounded text-[10px] border border-sky-800 print:border-none">
+                              <span className="font-bold text-slate-900 print:text-black">{c.fromLabel}</span>
+                              <span className="ml-1.5 text-slate-700 print:text-black bg-slate-100 print:bg-slate-200 px-1.5 py-0.5 rounded text-[10px] border border-slate-300 print:border-none">
                                 Pin [{c.fromPin}]
                               </span>
                             </td>
                             <td className="p-2.5">
-                              <span className="font-bold text-white print:text-black">{c.toLabel}</span>
-                              <span className="ml-1.5 text-emerald-300 print:text-black bg-emerald-950 print:bg-slate-200 px-1.5 py-0.5 rounded text-[10px] border border-emerald-800 print:border-none">
+                              <span className="font-bold text-slate-900 print:text-black">{c.toLabel}</span>
+                              <span className="ml-1.5 text-green-900 print:text-black bg-green-100 print:bg-slate-200 px-1.5 py-0.5 rounded text-[10px] border border-green-300 print:border-none">
                                 Pin [{c.toPin}]
                               </span>
                             </td>
-                            <td className="p-2.5 text-[11px] text-slate-300 print:text-slate-800 font-sans">{c.wireType}</td>
+                            <td className="p-2.5 text-[11px] text-slate-600 print:text-slate-800 font-sans">{c.wireType}</td>
                             <td className="p-2.5 text-right">
-                              <span className={`inline-block px-2.5 py-0.5 rounded text-[10px] font-bold ${c.wireColorBadge} print:bg-transparent print:text-black print:border print:border-black`}>
+                              <span className="inline-block px-2.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800 border border-slate-300 print:bg-transparent print:text-black print:border print:border-black">
                                 {c.wireColorName}
                               </span>
                             </td>
@@ -797,21 +797,21 @@ export default function PrintWiringGuideModal({
               </div>
 
               {/* SECTION 4: LAB EVALUATION & VERIFICATION SIGN-OFF */}
-              <div className="print-avoid-break mt-6 pt-4 border-t border-slate-800 print:border-slate-300">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono text-slate-300 print:text-black">
-                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 print:border-slate-300 print:bg-slate-50">
-                    <div className="text-[10px] text-slate-400 print:text-slate-600 font-bold uppercase tracking-wider">Student Candidate:</div>
-                    <div className="font-bold mt-1 text-white print:text-black text-sm">PIVOT Lab Engineer</div>
+              <div className="print-avoid-break mt-6 pt-4 border-t border-slate-200 print:border-slate-300">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-mono text-slate-700 print:text-black">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 print:border-slate-300">
+                    <div className="text-[10px] text-slate-500 print:text-slate-600 font-bold uppercase tracking-wider">Student Candidate:</div>
+                    <div className="font-bold mt-1 text-slate-900 print:text-black text-sm">PIVOT Lab Engineer</div>
                     <div className="text-[10px] text-slate-500 print:text-slate-700 mt-0.5">Problem ID: SIH26207</div>
                   </div>
-                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 print:border-slate-300 print:bg-slate-50">
-                    <div className="text-[10px] text-slate-400 print:text-slate-600 font-bold uppercase tracking-wider">ERC Electrical Rules:</div>
-                    <div className="font-bold mt-1 text-emerald-400 print:text-black text-sm">VERIFIED (0 SHORTS)</div>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 print:border-slate-300">
+                    <div className="text-[10px] text-slate-500 print:text-slate-600 font-bold uppercase tracking-wider">ERC Electrical Rules:</div>
+                    <div className="font-bold mt-1 text-green-800 print:text-black text-sm">VERIFIED (0 SHORTS)</div>
                     <div className="text-[10px] text-slate-500 print:text-slate-700 mt-0.5">{placedComponents.length} Parts • {connections.length} Nets</div>
                   </div>
-                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 print:border-slate-300 print:bg-slate-50">
-                    <div className="text-[10px] text-slate-400 print:text-slate-600 font-bold uppercase tracking-wider">Lab Instructor Sign-off:</div>
-                    <div className="font-bold mt-1 text-sky-400 print:text-black text-sm">APPROVED FOR HARDWARE</div>
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 print:border-slate-300">
+                    <div className="text-[10px] text-slate-500 print:text-slate-600 font-bold uppercase tracking-wider">Lab Instructor Sign-off:</div>
+                    <div className="font-bold mt-1 text-slate-900 print:text-black text-sm">APPROVED FOR HARDWARE</div>
                     <div className="text-[10px] text-slate-500 print:text-slate-700 mt-0.5">Timestamp: {new Date().toLocaleDateString()}</div>
                   </div>
                 </div>
@@ -825,41 +825,41 @@ export default function PrintWiringGuideModal({
           {activeTab === '3d' && (
             <div className="space-y-6">
               {/* Header Banner */}
-              <div className="border-b-2 border-emerald-500 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="border-b-2 border-slate-300 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xl font-extrabold tracking-tight text-white print:text-black">PIVOT</span>
-                    <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-400 print:text-emerald-800 px-2 py-0.5 rounded border border-emerald-500/30">
+                    <span className="text-xl font-extrabold tracking-tight text-slate-900 print:text-black">PIVOT</span>
+                    <span className="text-[10px] font-mono bg-green-100 text-green-900 print:text-black px-2 py-0.5 rounded border border-green-300">
                       SIH26207 • 3D Cyber-Physical Lab
                     </span>
                   </div>
-                  <h1 className="text-base font-bold text-slate-100 print:text-black mt-1">
+                  <h1 className="text-base font-bold text-slate-900 print:text-black mt-1">
                     3D CYBER-PHYSICAL BENCHTOP LAB EXPERIMENT REPORT
                   </h1>
-                  <p className="text-xs text-slate-400 print:text-slate-600">
+                  <p className="text-xs text-slate-500 print:text-slate-600">
                     Physical Tabletop Camera Photo & Real-Time Environmental Telemetry Verification
                   </p>
                 </div>
 
-                <div className="text-right font-mono text-[11px] text-slate-300 print:text-slate-800 space-y-0.5 shrink-0">
+                <div className="text-right font-mono text-[11px] text-slate-700 print:text-slate-800 space-y-0.5 shrink-0">
                   <div>Date: <b>{new Date().toLocaleDateString()}</b></div>
-                  <div>Environment: <b className="text-amber-400 print:text-black">{activeScene.toUpperCase()} LAB</b></div>
-                  <div>Status: <b className="text-emerald-400 print:text-black">LIVE CAPTURE</b></div>
+                  <div>Environment: <b className="text-slate-900 print:text-black">{activeScene.toUpperCase()} LAB</b></div>
+                  <div>Status: <b className="text-green-800 print:text-black">LIVE CAPTURE</b></div>
                 </div>
               </div>
 
               {/* SECTION 1: 3D TABLETOP CAMERA PHOTO (HIGH-RESOLUTION WORKBENCH VIEW) */}
-              <div className="print-avoid-break bg-slate-950 p-4 rounded-xl border border-slate-800 print:border-slate-400 print:bg-white shadow-sm">
-                <div className="flex items-center justify-between mb-3 border-b border-slate-800 print:border-slate-300 pb-2 flex-wrap gap-2">
-                  <div className="flex items-center gap-2 font-bold text-xs text-emerald-400 print:text-black uppercase tracking-wider">
-                    <Camera className="w-4 h-4 text-emerald-400" />
+              <div className="print-avoid-break bg-slate-50 p-4 rounded-xl border border-slate-200 print:border-slate-400 print:bg-white">
+                <div className="flex items-center justify-between mb-3 border-b border-slate-200 print:border-slate-300 pb-2 flex-wrap gap-2">
+                  <div className="flex items-center gap-2 font-bold text-xs text-slate-900 print:text-black uppercase tracking-wider">
+                    <Camera className="w-4 h-4 text-green-700" />
                     <span>1. 3D Environment Tabletop Camera Snapshot</span>
                   </div>
                   <div className="flex items-center gap-2 print-hide">
                     {localPhoto && (
                       <button
                         onClick={handleDownloadPhoto}
-                        className="flex items-center gap-1.5 px-3 py-1 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 rounded-lg text-xs font-bold transition shadow-sm"
+                        className="flex items-center gap-1.5 px-3 py-1 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold"
                         title="Download 3D Tabletop Snapshot Image (.jpg)"
                       >
                         <Download className="w-3.5 h-3.5" />
@@ -868,7 +868,7 @@ export default function PrintWiringGuideModal({
                     )}
                     <button
                       onClick={handlePrint}
-                      className="flex items-center gap-1.5 px-3 py-1 bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white rounded-lg text-xs font-bold shadow transition active:scale-95"
+                      className="flex items-center gap-1.5 px-3 py-1 bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 rounded-lg text-xs font-bold"
                       title="Print full 3D report to printer or PDF"
                     >
                       <Printer className="w-3.5 h-3.5" />
@@ -878,40 +878,40 @@ export default function PrintWiringGuideModal({
                 </div>
 
                 {/* Tabletop Photo Render */}
-                <div className="relative rounded-xl overflow-hidden border-2 border-slate-700 print:border-slate-400 bg-slate-950">
+                <div className="relative rounded-xl overflow-hidden border border-slate-300 print:border-slate-400 bg-slate-100">
                   {localPhoto ? (
                     <div className="relative">
-                      <img 
-                        src={localPhoto} 
-                        alt="3D Tabletop Camera Snapshot" 
+                      <img
+                        src={localPhoto}
+                        alt="3D Tabletop Camera Snapshot"
                         className="w-full h-auto object-cover max-h-[460px] block"
                       />
                       {/* Corner Viewfinder Crosshairs */}
-                      <div className="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 border-emerald-400 print:border-black pointer-events-none" />
-                      <div className="absolute top-3 right-3 w-4 h-4 border-t-2 border-r-2 border-emerald-400 print:border-black pointer-events-none" />
-                      <div className="absolute bottom-3 left-3 w-4 h-4 border-b-2 border-l-2 border-emerald-400 print:border-black pointer-events-none" />
-                      <div className="absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 border-emerald-400 print:border-black pointer-events-none" />
+                      <div className="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 border-green-500 print:border-black pointer-events-none" />
+                      <div className="absolute top-3 right-3 w-4 h-4 border-t-2 border-r-2 border-green-500 print:border-black pointer-events-none" />
+                      <div className="absolute bottom-3 left-3 w-4 h-4 border-b-2 border-l-2 border-green-500 print:border-black pointer-events-none" />
+                      <div className="absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 border-green-500 print:border-black pointer-events-none" />
 
                       {/* Technical Watermark Stamp */}
-                      <div className="absolute bottom-3 right-5 bg-black/80 print:bg-white/90 text-white print:text-black font-mono text-[9px] px-2.5 py-1 rounded border border-slate-700 print:border-black backdrop-blur-sm pointer-events-none">
+                      <div className="absolute bottom-3 right-5 bg-white/90 text-slate-900 font-mono text-[9px] px-2.5 py-1 rounded border border-slate-300 pointer-events-none">
                         CAM_TABLETOP_01 • {new Date().toLocaleTimeString()} • ISO 400
                       </div>
                     </div>
                   ) : (
-                    <div className="p-12 text-center flex flex-col items-center justify-center gap-3">
-                      <Camera className="w-12 h-12 text-slate-500 animate-pulse" />
-                      <p className="text-sm font-semibold text-slate-300">Tabletop camera snapshot ready to capture.</p>
+                    <div className="p-12 text-center flex flex-col items-center justify-center gap-3 bg-white">
+                      <Camera className="w-12 h-12 text-slate-400" />
+                      <p className="text-sm font-semibold text-slate-700">Tabletop camera snapshot ready to capture.</p>
                       <button
                         onClick={handleRetakePhoto}
-                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow transition"
+                        className="px-4 py-2 bg-green-100 hover:bg-green-200 text-green-900 border border-green-400 font-bold text-xs rounded-lg"
                       >
-                        📸 Capture 3D Tabletop Photo Now
+                        Capture 3D Tabletop Photo Now
                       </button>
                     </div>
                   )}
                 </div>
 
-                <div className="mt-2.5 flex items-center justify-between text-[10px] text-slate-400 print:text-slate-600 font-mono">
+                <div className="mt-2.5 flex items-center justify-between text-[10px] text-slate-500 print:text-slate-600 font-mono">
                   <span>FOV: 42° Perspective • Apparatus Center: (X:0, Y:0.85m, Z:0.4m)</span>
                   <span>Scene: {activeScene.toUpperCase()} • Lighting: {activeWeather}</span>
                 </div>
@@ -920,52 +920,52 @@ export default function PrintWiringGuideModal({
               {/* SECTION 2: REAL-TIME ENVIRONMENTAL & ELECTRICAL TELEMETRY */}
               <div className="print-avoid-break">
                 <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2 font-bold text-xs text-sky-400 print:text-black uppercase tracking-wider">
-                    <Gauge className="w-4 h-4 text-sky-400" />
+                  <div className="flex items-center gap-2 font-bold text-xs text-slate-900 print:text-black uppercase tracking-wider">
+                    <Gauge className="w-4 h-4 text-green-700" />
                     <span>2. Cyber-Physical Environmental & Electrical Telemetry</span>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400 print:text-slate-600">
+                  <span className="text-[10px] font-mono text-slate-500 print:text-slate-600">
                     Live Sensor Measurements
                   </span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 print:border-slate-300 print:bg-white shadow-sm">
-                    <div className="text-[10px] text-slate-400 print:text-slate-600 font-mono flex items-center gap-1">
-                      <Sun className="w-3.5 h-3.5 text-amber-400" /> Sunlight Irradiance
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 print:border-slate-300 print:bg-white">
+                    <div className="text-[10px] text-slate-500 print:text-slate-600 font-mono flex items-center gap-1">
+                      <Sun className="w-3.5 h-3.5 text-slate-600" /> Sunlight Irradiance
                     </div>
-                    <div className="text-lg font-mono font-extrabold text-amber-400 print:text-black mt-1">
-                      {sunlight} <span className="text-xs font-normal text-slate-400 print:text-slate-700">W/m²</span>
+                    <div className="text-lg font-mono font-bold text-slate-900 print:text-black mt-1">
+                      {sunlight} <span className="text-xs font-normal text-slate-500 print:text-slate-700">W/m²</span>
                     </div>
                     <div className="text-[9px] text-slate-500 print:text-slate-600 mt-0.5">PV Insolation Level</div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 print:border-slate-300 print:bg-white shadow-sm">
-                    <div className="text-[10px] text-slate-400 print:text-slate-600 font-mono flex items-center gap-1">
-                      <Cloud className="w-3.5 h-3.5 text-sky-400" /> Ambient Temp
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 print:border-slate-300 print:bg-white">
+                    <div className="text-[10px] text-slate-500 print:text-slate-600 font-mono flex items-center gap-1">
+                      <Cloud className="w-3.5 h-3.5 text-slate-600" /> Ambient Temp
                     </div>
-                    <div className="text-lg font-mono font-extrabold text-sky-300 print:text-black mt-1">
-                      {temperature} <span className="text-xs font-normal text-slate-400 print:text-slate-700">°C</span>
+                    <div className="text-lg font-mono font-bold text-slate-900 print:text-black mt-1">
+                      {temperature} <span className="text-xs font-normal text-slate-500 print:text-slate-700">°C</span>
                     </div>
                     <div className="text-[9px] text-slate-500 print:text-slate-600 mt-0.5">{activeWeather} ({timeOfDay})</div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 print:border-slate-300 print:bg-white shadow-sm">
-                    <div className="text-[10px] text-slate-400 print:text-slate-600 font-mono flex items-center gap-1">
-                      <Zap className="w-3.5 h-3.5 text-emerald-400" /> Measured Voltage
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 print:border-slate-300 print:bg-white">
+                    <div className="text-[10px] text-slate-500 print:text-slate-600 font-mono flex items-center gap-1">
+                      <Zap className="w-3.5 h-3.5 text-green-700" /> Measured Voltage
                     </div>
-                    <div className="text-lg font-mono font-extrabold text-emerald-400 print:text-black mt-1">
-                      {voltage.toFixed(2)} <span className="text-xs font-normal text-slate-400 print:text-slate-700">V</span>
+                    <div className="text-lg font-mono font-bold text-green-800 print:text-black mt-1">
+                      {voltage.toFixed(2)} <span className="text-xs font-normal text-slate-500 print:text-slate-700">V</span>
                     </div>
                     <div className="text-[9px] text-slate-500 print:text-slate-600 mt-0.5">DMM Test Point Potential</div>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 print:border-slate-300 print:bg-white shadow-sm">
-                    <div className="text-[10px] text-slate-400 print:text-slate-600 font-mono flex items-center gap-1">
-                      <Cpu className="w-3.5 h-3.5 text-cyan-400" /> Circuit Power
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 print:border-slate-300 print:bg-white">
+                    <div className="text-[10px] text-slate-500 print:text-slate-600 font-mono flex items-center gap-1">
+                      <Cpu className="w-3.5 h-3.5 text-slate-600" /> Circuit Power
                     </div>
-                    <div className="text-lg font-mono font-extrabold text-cyan-300 print:text-black mt-1">
-                      {power.toFixed(2)} <span className="text-xs font-normal text-slate-400 print:text-slate-700">W</span>
+                    <div className="text-lg font-mono font-bold text-slate-900 print:text-black mt-1">
+                      {power.toFixed(2)} <span className="text-xs font-normal text-slate-500 print:text-slate-700">W</span>
                     </div>
                     <div className="text-[9px] text-slate-500 print:text-slate-600 mt-0.5">Current: {current.toFixed(2)} A</div>
                   </div>
@@ -975,18 +975,18 @@ export default function PrintWiringGuideModal({
               {/* SECTION 3: 3D TABLETOP APPARATUS & EXPERIMENTAL HARNESS */}
               <div className="print-avoid-break">
                 <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2 font-bold text-xs text-amber-400 print:text-black uppercase tracking-wider">
-                    <Cpu className="w-4 h-4" />
+                  <div className="flex items-center gap-2 font-bold text-xs text-slate-900 print:text-black uppercase tracking-wider">
+                    <Cpu className="w-4 h-4 text-green-700" />
                     <span>3. Physical 3D Benchtop Apparatus & Component Setup</span>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-400 print:text-slate-600">
+                  <span className="text-[10px] font-mono text-slate-500 print:text-slate-600">
                     Mounted on Laboratory Table
                   </span>
                 </div>
 
-                <div className="overflow-x-auto rounded-xl border border-slate-800 print:border-slate-300">
+                <div className="overflow-x-auto rounded-xl border border-slate-200 print:border-slate-300">
                   <table className="w-full text-left text-xs">
-                    <thead className="bg-slate-950 text-slate-300 print:bg-slate-100 print:text-black font-semibold border-b border-slate-800 print:border-slate-300">
+                    <thead className="bg-slate-50 text-slate-700 print:bg-slate-100 print:text-black font-semibold border-b border-slate-200 print:border-slate-300">
                       <tr>
                         <th className="p-2.5">Apparatus Item</th>
                         <th className="p-2.5">3D Physical Location</th>
@@ -994,30 +994,30 @@ export default function PrintWiringGuideModal({
                         <th className="p-2.5 text-right">Telemetry Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-800/60 print:divide-slate-200 font-mono text-[11px]">
-                      <tr className="hover:bg-slate-800/30 print:hover:bg-transparent">
-                        <td className="p-2.5 font-sans font-bold text-white print:text-black">☀️ Solar PV Panel (10W)</td>
-                        <td className="p-2.5 text-slate-400 print:text-slate-700">Lab Window Mount / Tabletop</td>
-                        <td className="p-2.5 font-sans text-slate-300 print:text-slate-800">Converts ambient irradiance to DC power</td>
-                        <td className="p-2.5 text-right font-bold text-amber-400 print:text-black">{sunlight} W/m² Insolation</td>
+                    <tbody className="divide-y divide-slate-200 font-mono text-[11px] bg-white">
+                      <tr className="hover:bg-slate-50 print:hover:bg-transparent">
+                        <td className="p-2.5 font-sans font-bold text-slate-900 print:text-black">Solar PV Panel (10W)</td>
+                        <td className="p-2.5 text-slate-600 print:text-slate-700">Lab Window Mount / Tabletop</td>
+                        <td className="p-2.5 font-sans text-slate-700 print:text-slate-800">Converts ambient irradiance to DC power</td>
+                        <td className="p-2.5 text-right font-bold text-slate-900 print:text-black">{sunlight} W/m² Insolation</td>
                       </tr>
-                      <tr className="hover:bg-slate-800/30 print:hover:bg-transparent">
-                        <td className="p-2.5 font-sans font-bold text-white print:text-black">⚙️ MPPT Solar Charge Controller</td>
-                        <td className="p-2.5 text-slate-400 print:text-slate-700">Workbench Center Stage</td>
-                        <td className="p-2.5 font-sans text-slate-300 print:text-slate-800">Buck-boost MPPT regulation & load driving</td>
-                        <td className="p-2.5 text-right font-bold text-emerald-400 print:text-black">Regulating 5.0V Rail</td>
+                      <tr className="hover:bg-slate-50 print:hover:bg-transparent">
+                        <td className="p-2.5 font-sans font-bold text-slate-900 print:text-black">MPPT Solar Charge Controller</td>
+                        <td className="p-2.5 text-slate-600 print:text-slate-700">Workbench Center Stage</td>
+                        <td className="p-2.5 font-sans text-slate-700 print:text-slate-800">Buck-boost MPPT regulation & load driving</td>
+                        <td className="p-2.5 text-right font-bold text-green-800 print:text-black">Regulating 5.0V Rail</td>
                       </tr>
-                      <tr className="hover:bg-slate-800/30 print:hover:bg-transparent">
-                        <td className="p-2.5 font-sans font-bold text-white print:text-black">💡 Green Diffused LED Load</td>
-                        <td className="p-2.5 text-slate-400 print:text-slate-700">Breadboard Terminal Strip</td>
-                        <td className="p-2.5 font-sans text-slate-300 print:text-slate-800">Visual optical load indicator with 220Ω resistor</td>
-                        <td className="p-2.5 text-right font-bold text-emerald-400 print:text-black">Active & Illuminating</td>
+                      <tr className="hover:bg-slate-50 print:hover:bg-transparent">
+                        <td className="p-2.5 font-sans font-bold text-slate-900 print:text-black">Green Diffused LED Load</td>
+                        <td className="p-2.5 text-slate-600 print:text-slate-700">Breadboard Terminal Strip</td>
+                        <td className="p-2.5 font-sans text-slate-700 print:text-slate-800">Visual optical load indicator with 220Ω resistor</td>
+                        <td className="p-2.5 text-right font-bold text-green-800 print:text-black">Active & Illuminating</td>
                       </tr>
-                      <tr className="hover:bg-slate-800/30 print:hover:bg-transparent">
-                        <td className="p-2.5 font-sans font-bold text-white print:text-black">📊 Digital Multimeter (DMM)</td>
-                        <td className="p-2.5 text-slate-400 print:text-slate-700">Tabletop Right Station</td>
-                        <td className="p-2.5 font-sans text-slate-300 print:text-slate-800">Real-time potential measurement across load</td>
-                        <td className="p-2.5 text-right font-bold text-sky-400 print:text-black">{voltage.toFixed(2)} V Readout</td>
+                      <tr className="hover:bg-slate-50 print:hover:bg-transparent">
+                        <td className="p-2.5 font-sans font-bold text-slate-900 print:text-black">Digital Multimeter (DMM)</td>
+                        <td className="p-2.5 text-slate-600 print:text-slate-700">Tabletop Right Station</td>
+                        <td className="p-2.5 font-sans text-slate-700 print:text-slate-800">Real-time potential measurement across load</td>
+                        <td className="p-2.5 text-right font-bold text-slate-900 print:text-black">{voltage.toFixed(2)} V Readout</td>
                       </tr>
                     </tbody>
                   </table>
@@ -1029,26 +1029,26 @@ export default function PrintWiringGuideModal({
           {/* ══════════════════════════════════════════════════════════════════════════ */}
           {/* SECTION: REAL-WORLD BENCHTOP SAFETY PROTOCOL (COMMON TO BOTH 2D & 3D)      */}
           {/* ══════════════════════════════════════════════════════════════════════════ */}
-          <div className="print-avoid-break p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 print:border-slate-300 print:bg-slate-50">
-            <div className="flex items-center gap-2 mb-2 font-bold text-xs text-amber-400 print:text-black uppercase tracking-wider">
-              <ShieldAlert className="w-4 h-4" />
+          <div className="print-avoid-break p-3.5 rounded-xl bg-slate-50 border border-slate-200 print:border-slate-300 print:bg-slate-50">
+            <div className="flex items-center gap-2 mb-2 font-bold text-xs text-slate-900 print:text-black uppercase tracking-wider">
+              <ShieldAlert className="w-4 h-4 text-green-700" />
               <span>Laboratory Benchtop Electrical Safety & Power-Up Protocol</span>
             </div>
-            <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] text-slate-300 print:text-slate-800">
+            <ul className="grid grid-cols-1 md:grid-cols-2 gap-2 text-[11px] text-slate-700 print:text-slate-800">
               <li className="flex items-start gap-1.5">
-                <span className="text-amber-400 font-bold shrink-0">1.</span>
+                <span className="text-green-800 font-bold shrink-0">1.</span>
                 <span>Power OFF all DC power supplies before making or altering breadboard jumper wires.</span>
               </li>
               <li className="flex items-start gap-1.5">
-                <span className="text-amber-400 font-bold shrink-0">2.</span>
+                <span className="text-green-800 font-bold shrink-0">2.</span>
                 <span>Verify polarity: Never connect +5V / VCC directly to 0V / GND without a load resistor.</span>
               </li>
               <li className="flex items-start gap-1.5">
-                <span className="text-amber-400 font-bold shrink-0">3.</span>
+                <span className="text-green-800 font-bold shrink-0">3.</span>
                 <span>When driving inductive loads (motors/relays), always install a 1N4007 flyback diode.</span>
               </li>
               <li className="flex items-start gap-1.5">
-                <span className="text-amber-400 font-bold shrink-0">4.</span>
+                <span className="text-green-800 font-bold shrink-0">4.</span>
                 <span>Ensure common ground (GND) is shared between external power supplies and MCU boards.</span>
               </li>
             </ul>
@@ -1057,13 +1057,13 @@ export default function PrintWiringGuideModal({
           {/* ══════════════════════════════════════════════════════════════════════════ */}
           {/* SIGN-OFF VERIFICATION BLOCK (COMMON TO BOTH 2D & 3D)                       */}
           {/* ══════════════════════════════════════════════════════════════════════════ */}
-          <div className="print-avoid-break pt-4 border-t-2 border-slate-800 print:border-slate-400 flex justify-between items-end text-xs font-mono text-slate-400 print:text-black">
+          <div className="print-avoid-break pt-4 border-t-2 border-slate-200 print:border-slate-400 flex justify-between items-end text-xs font-mono text-slate-600 print:text-black">
             <div>
               <div>Student Team: <b>PIVOT (SIH 2026 Problem ID: SIH26207)</b></div>
-              <div>Verification: <b className="text-emerald-400 print:text-black">✓ Validated Cyber-Physical Simulation & Hardware Pinouts</b></div>
+              <div>Verification: <b className="text-green-800 print:text-black">✓ Validated Cyber-Physical Simulation & Hardware Pinouts</b></div>
             </div>
             <div className="text-right">
-              <div className="h-8 border-b border-dashed border-slate-600 print:border-black w-48 mb-1"></div>
+              <div className="h-8 border-b border-dashed border-slate-400 print:border-black w-48 mb-1"></div>
               <div>Evaluator / Instructor Signature</div>
             </div>
           </div>
