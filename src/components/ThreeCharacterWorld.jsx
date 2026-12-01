@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { 
   Eye, Move, Sparkles, X, CheckCircle, Info, Zap, Moon, Sun, 
   CloudRain, Gauge, Activity, Camera, Sliders, Shield, RefreshCw, Cpu,
-  Plus, Cable, SunMedium, AlertTriangle, Trash2, Check, Layers, RotateCw,
+  Plus, Cable, SunMedium, AlertTriangle, Trash2, Check, Layers, RotateCw, Undo2,
   FolderOpen, Play, CheckCheck, SlidersHorizontal
 } from 'lucide-react';
 import { RealisticLighting } from '../engine/RealisticLighting';
@@ -15,6 +15,7 @@ import { generateProceduralTabletopSnapshot } from '../utils/tabletopSnapshotGen
 import CircuitoComponentPicker from './CircuitoComponentPicker';
 import { buildDetailed3DComponent } from '../engine/Detailed3DComponents';
 import { SAMPLE_CIRCUITS } from '../engine/SampleCircuits';
+import { getDistinctWireColor } from '../utils/wireColors';
 
 // Component presets available for 1-click addition directly inside the 3D World
 const COMPONENT_3D_CATALOG = [
@@ -132,16 +133,16 @@ const COMPONENT_3D_CATALOG = [
 export function get3DComponentPins(comp, pos3D) {
   const pins = [];
   if (comp.type === 'solar') {
-    pins.push({ id: 'pos', name: 'V+', pos: new THREE.Vector3(pos3D.x - 0.10, pos3D.y + 0.035, pos3D.z + 0.20), color: 0xef4444 });
-    pins.push({ id: 'neg', name: 'V-', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.035, pos3D.z + 0.20), color: 0x18181b });
+    pins.push({ id: 'pos', name: 'V+', pos: new THREE.Vector3(pos3D.x - 0.11, pos3D.y + 0.055, pos3D.z + 0.22), color: 0xef4444 });
+    pins.push({ id: 'neg', name: 'V-', pos: new THREE.Vector3(pos3D.x + 0.11, pos3D.y + 0.055, pos3D.z + 0.22), color: 0x18181b });
   } else if (comp.type === 'controller') {
-    pins.push({ id: 'pv_pos', name: 'PV+', pos: new THREE.Vector3(pos3D.x - 0.10, pos3D.y + 0.055, pos3D.z + 0.11), color: 0xef4444 });
-    pins.push({ id: 'pv_neg', name: 'PV-', pos: new THREE.Vector3(pos3D.x - 0.035, pos3D.y + 0.055, pos3D.z + 0.11), color: 0x18181b });
-    pins.push({ id: 'out_pos', name: 'BAT+', pos: new THREE.Vector3(pos3D.x + 0.035, pos3D.y + 0.055, pos3D.z + 0.11), color: 0xef4444 });
-    pins.push({ id: 'out_neg', name: 'BAT-', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.055, pos3D.z + 0.11), color: 0x18181b });
+    pins.push({ id: 'pv_pos', name: 'PV+', pos: new THREE.Vector3(pos3D.x - 0.12, pos3D.y + 0.068, pos3D.z + 0.13), color: 0xef4444 });
+    pins.push({ id: 'pv_neg', name: 'PV-', pos: new THREE.Vector3(pos3D.x - 0.04, pos3D.y + 0.068, pos3D.z + 0.13), color: 0x18181b });
+    pins.push({ id: 'out_pos', name: 'BAT+', pos: new THREE.Vector3(pos3D.x + 0.04, pos3D.y + 0.068, pos3D.z + 0.13), color: 0xf97316 });
+    pins.push({ id: 'out_neg', name: 'BAT-', pos: new THREE.Vector3(pos3D.x + 0.12, pos3D.y + 0.068, pos3D.z + 0.13), color: 0x334155 });
   } else if (comp.type === 'led') {
-    pins.push({ id: 'anode', name: 'A (+)', pos: new THREE.Vector3(pos3D.x - 0.025, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
-    pins.push({ id: 'cathode', name: 'K (-)', pos: new THREE.Vector3(pos3D.x + 0.025, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
+    pins.push({ id: 'anode', name: 'A (+)', pos: new THREE.Vector3(pos3D.x - 0.032, pos3D.y + 0.028, pos3D.z + 0.045), color: 0xef4444 });
+    pins.push({ id: 'cathode', name: 'K (-)', pos: new THREE.Vector3(pos3D.x + 0.032, pos3D.y + 0.028, pos3D.z + 0.045), color: 0x22c55e });
   } else if (comp.type === 'resistor') {
     pins.push({ id: '1', name: '1', pos: new THREE.Vector3(pos3D.x - 0.055, pos3D.y + 0.03, pos3D.z), color: 0x38bdf8 });
     pins.push({ id: '2', name: '2', pos: new THREE.Vector3(pos3D.x + 0.055, pos3D.y + 0.03, pos3D.z), color: 0x38bdf8 });
@@ -159,8 +160,115 @@ export function get3DComponentPins(comp, pos3D) {
     pins.push({ id: 'm1', name: 'M+', pos: new THREE.Vector3(pos3D.x - 0.20, pos3D.y + 0.08, pos3D.z - 0.04), color: 0xef4444 });
     pins.push({ id: 'm2', name: 'M-', pos: new THREE.Vector3(pos3D.x - 0.20, pos3D.y + 0.08, pos3D.z + 0.04), color: 0x22c55e });
   } else if (comp.type === 'buzzer') {
-    pins.push({ id: 'pos', name: '+', pos: new THREE.Vector3(pos3D.x - 0.03, pos3D.y + 0.08, pos3D.z), color: 0xef4444 });
-    pins.push({ id: 'neg', name: '-', pos: new THREE.Vector3(pos3D.x + 0.03, pos3D.y + 0.08, pos3D.z), color: 0x22c55e });
+    pins.push({ id: 'pos', name: 'VCC + (Signal)', pos: new THREE.Vector3(pos3D.x - 0.03, pos3D.y + 0.08, pos3D.z), color: 0xef4444 });
+    pins.push({ id: 'neg', name: 'GND - (0V)', pos: new THREE.Vector3(pos3D.x + 0.03, pos3D.y + 0.08, pos3D.z), color: 0x22c55e });
+  } else if (comp.type === 'coin_vibration_motor') {
+    pins.push({ id: 'pos', name: 'VCC + (Red)', pos: new THREE.Vector3(pos3D.x - 0.03, pos3D.y + 0.04, pos3D.z + 0.05), color: 0xef4444 });
+    pins.push({ id: 'neg', name: 'GND - (Blue)', pos: new THREE.Vector3(pos3D.x + 0.03, pos3D.y + 0.04, pos3D.z + 0.05), color: 0x3b82f6 });
+  } else if (comp.type === 'liion_18650') {
+    pins.push({ id: 'pos', name: 'B+ (+3.7V)', pos: new THREE.Vector3(pos3D.x - 0.12, pos3D.y + 0.07, pos3D.z), color: 0xef4444 });
+    pins.push({ id: 'neg', name: 'B- (0V GND)', pos: new THREE.Vector3(pos3D.x + 0.12, pos3D.y + 0.07, pos3D.z), color: 0x09090b });
+  } else if (comp.type === 'tp4056_charger') {
+    pins.push({ id: 'in_pos', name: 'IN+ (5V USB)', pos: new THREE.Vector3(pos3D.x - 0.09, pos3D.y + 0.04, pos3D.z - 0.05), color: 0xef4444 });
+    pins.push({ id: 'in_neg', name: 'IN- (USB GND)', pos: new THREE.Vector3(pos3D.x - 0.09, pos3D.y + 0.04, pos3D.z + 0.05), color: 0x09090b });
+    pins.push({ id: 'bat_pos', name: 'B+ (Cell +)', pos: new THREE.Vector3(pos3D.x, pos3D.y + 0.04, pos3D.z - 0.06), color: 0xf59e0b });
+    pins.push({ id: 'bat_neg', name: 'B- (Cell -)', pos: new THREE.Vector3(pos3D.x, pos3D.y + 0.04, pos3D.z + 0.06), color: 0x22c55e });
+    pins.push({ id: 'out_pos', name: 'OUT+ (Load +)', pos: new THREE.Vector3(pos3D.x + 0.09, pos3D.y + 0.04, pos3D.z - 0.05), color: 0xef4444 });
+    pins.push({ id: 'out_neg', name: 'OUT- (Load -)', pos: new THREE.Vector3(pos3D.x + 0.09, pos3D.y + 0.04, pos3D.z + 0.05), color: 0x09090b });
+  } else if (comp.type === 'mt3608_boost') {
+    pins.push({ id: 'in_pos', name: 'VIN+ (In +)', pos: new THREE.Vector3(pos3D.x - 0.09, pos3D.y + 0.04, pos3D.z - 0.04), color: 0xef4444 });
+    pins.push({ id: 'in_neg', name: 'VIN- (In -)', pos: new THREE.Vector3(pos3D.x - 0.09, pos3D.y + 0.04, pos3D.z + 0.04), color: 0x09090b });
+    pins.push({ id: 'out_pos', name: 'VOUT+ (Boost +)', pos: new THREE.Vector3(pos3D.x + 0.09, pos3D.y + 0.04, pos3D.z - 0.04), color: 0xf59e0b });
+    pins.push({ id: 'out_neg', name: 'VOUT- (Out -)', pos: new THREE.Vector3(pos3D.x + 0.09, pos3D.y + 0.04, pos3D.z + 0.04), color: 0x09090b });
+  } else if (comp.type === 'lcd_16x2_i2c') {
+    pins.push({ id: 'gnd', name: 'GND (0V)', pos: new THREE.Vector3(pos3D.x - 0.14, pos3D.y + 0.05, pos3D.z + 0.09), color: 0x09090b });
+    pins.push({ id: 'vcc', name: 'VCC (+5V)', pos: new THREE.Vector3(pos3D.x - 0.05, pos3D.y + 0.05, pos3D.z + 0.09), color: 0xef4444 });
+    pins.push({ id: 'sda', name: 'SDA (I2C Data)', pos: new THREE.Vector3(pos3D.x + 0.05, pos3D.y + 0.05, pos3D.z + 0.09), color: 0x38bdf8 });
+    pins.push({ id: 'scl', name: 'SCL (I2C Clk)', pos: new THREE.Vector3(pos3D.x + 0.14, pos3D.y + 0.05, pos3D.z + 0.09), color: 0x22c55e });
+  } else if (comp.type === 'keypad_4x4') {
+    const names = [
+      ['r1', 'R1 (Row 1)'], ['r2', 'R2 (Row 2)'], ['r3', 'R3 (Row 3)'], ['r4', 'R4 (Row 4)'],
+      ['c1', 'C1 (Col 1)'], ['c2', 'C2 (Col 2)'], ['c3', 'C3 (Col 3)'], ['c4', 'C4 (Col 4)']
+    ];
+    names.forEach(([pid, pname], idx) => {
+      pins.push({
+        id: pid,
+        name: pname,
+        pos: new THREE.Vector3(pos3D.x - 0.105 + idx * 0.03, pos3D.y + 0.025, pos3D.z + 0.25),
+        color: idx < 4 ? 0x38bdf8 : 0x22c55e
+      });
+    });
+  } else if (comp.type === 'rfid_rc522') {
+    const rcPins = [
+      ['sda', 'SDA / SS (CS)'], ['sck', 'SCK (SPI Clk)'], ['mosi', 'MOSI (SPI In)'], ['miso', 'MISO (SPI Out)'],
+      ['irq', 'IRQ (Interrupt)'], ['gnd', 'GND (0V)'], ['rst', 'RST (Reset)'], ['vcc33', '3.3V (Power)']
+    ];
+    rcPins.forEach(([pid, pname], idx) => {
+      pins.push({
+        id: pid,
+        name: pname,
+        pos: new THREE.Vector3(pos3D.x - 0.09 + idx * 0.026, pos3D.y + 0.035, pos3D.z + 0.15),
+        color: pid === 'vcc33' ? 0xef4444 : pid === 'gnd' ? 0x09090b : 0x38bdf8
+      });
+    });
+  } else if (comp.type === 'vl53l0x_tof') {
+    const tofPins = [
+      ['vcc', 'VIN (2.8-5V)'], ['gnd', 'GND (0V)'], ['scl', 'SCL (I2C Clk)'],
+      ['sda', 'SDA (I2C Data)'], ['gpio1', 'GPIO1 (INT)'], ['xshut', 'XSHUT (Enable)']
+    ];
+    tofPins.forEach(([pid, pname], idx) => {
+      pins.push({
+        id: pid,
+        name: pname,
+        pos: new THREE.Vector3(pos3D.x - 0.062 + idx * 0.025, pos3D.y + 0.03, pos3D.z + 0.06),
+        color: pid === 'vcc' ? 0xef4444 : pid === 'gnd' ? 0x09090b : 0xa855f7
+      });
+    });
+  } else if (comp.type === 'mpu6050_imu') {
+    const imuPins = [
+      ['vcc', 'VCC (3.3-5V)'], ['gnd', 'GND (0V)'], ['scl', 'SCL (I2C Clk)'], ['sda', 'SDA (I2C Data)'],
+      ['xda', 'XDA (Aux Data)'], ['xcl', 'XCL (Aux Clk)'], ['ad0', 'AD0 (I2C Addr)'], ['int', 'INT (Data Rdy)']
+    ];
+    imuPins.forEach(([pid, pname], idx) => {
+      pins.push({
+        id: pid,
+        name: pname,
+        pos: new THREE.Vector3(pos3D.x - 0.07 + idx * 0.02, pos3D.y + 0.03, pos3D.z + 0.06),
+        color: pid === 'vcc' ? 0xef4444 : pid === 'gnd' ? 0x09090b : 0x38bdf8
+      });
+    });
+  } else if (comp.type === 'perfboard' || comp.type === 'jst_connector' || comp.type === 'jumper_wire_pack') {
+    const pinDefs = comp.pins || [
+      { id: 'p1', name: 'PIN 1' }, { id: 'p2', name: 'PIN 2' },
+      { id: 'p3', name: 'PIN 3' }, { id: 'p4', name: 'PIN 4' }
+    ];
+    pinDefs.forEach((pd, idx) => {
+      pins.push({
+        id: pd.id,
+        name: pd.name,
+        pos: new THREE.Vector3(pos3D.x - 0.075 + idx * 0.05, pos3D.y + 0.04, pos3D.z + 0.06),
+        color: idx === 0 ? 0xef4444 : idx === 1 ? 0x09090b : 0x22c55e
+      });
+    });
+  } else if (comp.type === 'slide_switch') {
+    pins.push({ id: 't1', name: 'PIN 1 (ON)', pos: new THREE.Vector3(pos3D.x - 0.045, pos3D.y + 0.04, pos3D.z + 0.03), color: 0xef4444 });
+    pins.push({ id: 'com', name: 'COM (Mid)', pos: new THREE.Vector3(pos3D.x, pos3D.y + 0.04, pos3D.z + 0.03), color: 0xf59e0b });
+    pins.push({ id: 't2', name: 'PIN 2 (OFF)', pos: new THREE.Vector3(pos3D.x + 0.045, pos3D.y + 0.04, pos3D.z + 0.03), color: 0x22c55e });
+  } else if (comp.type === 'smart_cane_housing') {
+    const canePins = [
+      ['pwr_in', 'BAT IN (+5V)'], ['gnd', 'CHASSIS GND'], ['btn_sos', 'HANDLE BTN (SOS)'],
+      ['sonar_bay', 'FRONT BAY (ToF/Sonar)'], ['haptic_bay', 'GRIP BAY (Vibrate)'], ['audio_bay', 'TOP BAY (Buzzer)']
+    ];
+    canePins.forEach(([pid, pname], idx) => {
+      const side = idx < 3 ? -0.06 : 0.06;
+      const step = (idx % 3) - 1;
+      pins.push({
+        id: pid,
+        name: pname,
+        pos: new THREE.Vector3(pos3D.x - 0.18 + step * 0.07, pos3D.y + 0.055, pos3D.z + side),
+        color: pid === 'pwr_in' ? 0xef4444 : pid === 'gnd' ? 0x09090b : 0x22c55e
+      });
+    });
   } else if (comp.type === 'relay_module') {
     pins.push({ id: 'vcc', name: 'VCC', pos: new THREE.Vector3(pos3D.x - 0.06, pos3D.y + 0.03, pos3D.z - 0.08), color: 0xef4444 });
     pins.push({ id: 'gnd', name: 'GND', pos: new THREE.Vector3(pos3D.x - 0.02, pos3D.y + 0.03, pos3D.z - 0.08), color: 0x09090b });
@@ -198,13 +306,46 @@ export function get3DComponentPins(comp, pos3D) {
     pins.push({ id: 'm1_neg', name: 'L-', pos: new THREE.Vector3(pos3D.x - 0.10, pos3D.y + 0.05, pos3D.z + 0.02), color: 0x22c55e });
     pins.push({ id: 'm2_pos', name: 'R+', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.05, pos3D.z - 0.02), color: 0xef4444 });
     pins.push({ id: 'm2_neg', name: 'R-', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.05, pos3D.z + 0.02), color: 0x22c55e });
-  } else if (comp.type === 'esp32' || comp.type === 'arduino_uno') {
+  } else if (comp.type === 'esp32') {
+    const left15 = [
+      ['en', 'EN (Reset)'], ['a0', 'VP / GPIO36 (ADC0)'], ['vn', 'VN / GPIO39 (ADC3)'],
+      ['d34', 'D34 / GPIO34 (In)'], ['d35', 'D35 / GPIO35 (In)'], ['d32', 'D32 / GPIO32 (Touch)'],
+      ['d33', 'D33 / GPIO33 (Touch)'], ['d25', 'D25 / GPIO25 (DAC1)'], ['d26', 'D26 / GPIO26 (DAC2)'],
+      ['d27', 'D27 / GPIO27 (PWM)'], ['d14', 'D14 / GPIO14 (HSPI)'], ['d12', 'D12 / GPIO12 (MISO)'],
+      ['d13', 'D13 / GPIO13 (MOSI)'], ['gnd1', 'GND (Ground 1)'], ['5v', 'VIN (5V Supply)']
+    ];
+    const right15 = [
+      ['d23', 'D23 / GPIO23 (VSPI)'], ['d22', 'D22 / GPIO22 (SCL)'], ['tx0', 'TX0 / GPIO1 (UART0)'],
+      ['rx0', 'RX0 / GPIO3 (UART0)'], ['d21', 'D21 / GPIO21 (SDA)'], ['d19', 'D19 / GPIO19 (MISO)'],
+      ['d18', 'D18 / GPIO18 (SCK)'], ['d5', 'D5 / GPIO5 (SS)'], ['tx2', 'TX2 / GPIO17 (UART2)'],
+      ['rx2', 'RX2 / GPIO16 (UART2)'], ['d4', 'D4 / GPIO4 (PWM)'], ['d2', 'D2 / GPIO2 (LED)'],
+      ['d15', 'D15 / GPIO15 (PWM)'], ['gnd2', 'GND (Ground 2)'], ['3v3', '3V3 (3.3V Out)']
+    ];
+    left15.forEach(([pid, pname], idx) => {
+      const px = pos3D.x - 0.22 + idx * 0.0314;
+      pins.push({
+        id: pid,
+        name: pname,
+        pos: new THREE.Vector3(px, pos3D.y + 0.095, pos3D.z - 0.12),
+        color: pid === '5v' ? 0xef4444 : pid === 'gnd1' ? 0x09090b : 0x38bdf8
+      });
+    });
+    right15.forEach(([pid, pname], idx) => {
+      const px = pos3D.x - 0.22 + idx * 0.0314;
+      pins.push({
+        id: pid,
+        name: pname,
+        pos: new THREE.Vector3(px, pos3D.y + 0.095, pos3D.z + 0.12),
+        color: pid === '3v3' ? 0xf59e0b : pid === 'gnd2' ? 0x09090b : 0x22c55e
+      });
+    });
+  } else if (comp.type === 'arduino_uno') {
     pins.push({ id: '3v3', name: '3V3', pos: new THREE.Vector3(pos3D.x - 0.10, pos3D.y + 0.04, pos3D.z - 0.03), color: 0xf59e0b });
     pins.push({ id: 'gnd1', name: 'GND', pos: new THREE.Vector3(pos3D.x - 0.10, pos3D.y + 0.04, pos3D.z + 0.03), color: 0x22c55e });
     pins.push({ id: '5v', name: '5V', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.04, pos3D.z - 0.03), color: 0xef4444 });
     pins.push({ id: 'a0', name: 'A0', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.04, pos3D.z + 0.03), color: 0x38bdf8 });
-    pins.push({ id: 'd13', name: 'D13', pos: new THREE.Vector3(pos3D.x + 0.14, pos3D.y + 0.05, pos3D.z - 0.15), color: 0x22c55e });
-    pins.push({ id: 'd9', name: 'D9', pos: new THREE.Vector3(pos3D.x + 0.08, pos3D.y + 0.05, pos3D.z - 0.15), color: 0x38bdf8 });
+    pins.push({ id: 'd13', name: 'D13 LED', pos: new THREE.Vector3(pos3D.x + 0.14, pos3D.y + 0.05, pos3D.z - 0.15), color: 0x22c55e });
+    pins.push({ id: 'd9', name: 'D9 PWM', pos: new THREE.Vector3(pos3D.x + 0.08, pos3D.y + 0.05, pos3D.z - 0.15), color: 0x38bdf8 });
     pins.push({ id: 'd8', name: 'D8', pos: new THREE.Vector3(pos3D.x + 0.04, pos3D.y + 0.05, pos3D.z - 0.15), color: 0x38bdf8 });
     pins.push({ id: 'd4', name: 'D4', pos: new THREE.Vector3(pos3D.x - 0.04, pos3D.y + 0.05, pos3D.z - 0.15), color: 0x38bdf8 });
     pins.push({ id: 'gnd', name: 'GND', pos: new THREE.Vector3(pos3D.x - 0.14, pos3D.y + 0.05, pos3D.z + 0.15), color: 0x09090b });
@@ -286,6 +427,14 @@ export function get3DComponentPins(comp, pos3D) {
     pins.push({ id: '1', name: 'T1', pos: new THREE.Vector3(pos3D.x - 0.05, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
     pins.push({ id: '2', name: 'T2', pos: new THREE.Vector3(pos3D.x + 0.05, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });
   }
+  const rotDeg = comp.rotation || 0;
+  if (rotDeg !== 0) {
+    const rotRad = (rotDeg * Math.PI) / 180;
+    const yAxis = new THREE.Vector3(0, 1, 0);
+    pins.forEach((pin) => {
+      pin.pos.sub(pos3D).applyAxisAngle(yAxis, rotRad).add(pos3D);
+    });
+  }
   return pins;
 }
 
@@ -310,21 +459,27 @@ export default function ThreeCharacterWorld({
   onTelemetryUpdate = null,
   currentLang = 'en',
   activeCategory = 'All',
-  setActiveCategory = null
+  setActiveCategory = null,
+  canUndo = false,
+  onUndo = null,
+  onPushUndo = null,
+  requestConfirm = null
 }) {
   const mountRef = useRef(null);
 
-  // Graphics Quality Preset: 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA'
-  const [graphicsQuality, setGraphicsQuality] = useState('HIGH');
+  // Graphics Quality Preset: 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA' (MEDIUM default for smooth 60fps)
+  const [graphicsQuality, setGraphicsQuality] = useState('MEDIUM');
   // Camera Mode: 'fpp' | 'tpp' | 'orbit'
   const [cameraMode, setCameraMode] = useState('fpp');
   // Volumetric Sun Rays Toggle
   const [sunRaysEnabled, setSunRaysEnabled] = useState(true);
   
-  // Interactive inspection modal & Pointer Lock look state
+  // Interactive inspection modal, hovered 3D pin label & Left-click look / Right-click normal state
   const [interactTarget, setInteractTarget] = useState(null);
+  const [hoveredPinInfo, setHoveredPinInfo] = useState(null);
   const [activeModal, setActiveModal] = useState(null);
   const [isPointerLocked, setIsPointerLocked] = useState(false);
+  const [isWorldLookActive, setIsWorldLookActive] = useState(false);
 
   // 3D In-World Wiring & Placement State (Drag-to-Wire & Custom Waypoint Path)
   const [is3DWiringMode, setIs3DWiringMode] = useState(false);
@@ -383,15 +538,34 @@ export default function ThreeCharacterWorld({
   // Sample Circuits Menu Toggle & Handler
   const [showSampleMenu, setShowSampleMenu] = useState(false);
   const handleLoadSampleCircuit = (circuit) => {
-    if (setPlacedComponents) {
-      setPlacedComponents(circuit.components);
+    const applySample = () => {
+      onPushUndo?.(`Load ${circuit.name}`);
+      if (setPlacedComponents) {
+        setPlacedComponents(circuit.components);
+      }
+      if (setWires) {
+        setWires(circuit.wires);
+      }
+      setShowSampleMenu(false);
+      setWiringMessage(`Loaded "${circuit.name}" with full pre-routed wiring! (Previous circuit saved in Undo)`);
+      setTimeout(() => setWiringMessage(''), 3500);
+    };
+
+    if (placedComponents.length > 0 || wires.length > 0) {
+      if (requestConfirm) {
+        requestConfirm({
+          title: `Load "${circuit.name}"?`,
+          message: `This sample circuit will replace your current ${placedComponents.length} component(s) and ${wires.length} wire(s). Your previous circuit stays saved in Undo.`,
+          confirmLabel: 'Load Sample Circuit',
+          variant: 'warning',
+          onConfirm: applySample
+        });
+      } else if (window.confirm(`Replace current circuit with "${circuit.name}"?`)) {
+        applySample();
+      }
+    } else {
+      applySample();
     }
-    if (setWires) {
-      setWires(circuit.wires);
-    }
-    setShowSampleMenu(false);
-    setWiringMessage(`Loaded "${circuit.name}" with full pre-routed wiring!`);
-    setTimeout(() => setWiringMessage(''), 3500);
   };
 
   const tableGroupRef = useRef(null);
@@ -417,23 +591,55 @@ export default function ThreeCharacterWorld({
   const handleDeleteSelected3D = () => {
     if (!selected3DComp) return;
     if (selected3DComp.isBreadboard) {
-      setBreadboardOffset({ x: -999, z: -999, rot: 0 });
-      setSelected3DComp(null);
-      setIs3DDragging(false);
-      setWiringMessage('Removed breadboard. Click "+ Breadboard" to place a new one anytime.');
-      setTimeout(() => setWiringMessage(''), 2500);
+      const doRemoveBb = () => {
+        setBreadboardOffset({ x: -999, z: -999, rot: 0 });
+        setSelected3DComp(null);
+        setIs3DDragging(false);
+        setWiringMessage('Removed breadboard. Click "+ Breadboard" to place a new one anytime.');
+        setTimeout(() => setWiringMessage(''), 2500);
+      };
+      if (requestConfirm) {
+        requestConfirm({
+          title: 'Remove Breadboard?',
+          message: 'Are you sure you want to remove the 830-point solderless breadboard from the workbench?',
+          confirmLabel: 'Remove Breadboard',
+          variant: 'danger',
+          onConfirm: doRemoveBb
+        });
+      } else if (window.confirm('Remove the breadboard from workbench?')) {
+        doRemoveBb();
+      }
       return;
     }
     if (!setPlacedComponents) return;
     const targetId = selected3DComp.id;
-    setPlacedComponents((prev) => prev.filter((c) => c.id !== targetId));
-    if (setWires) {
-      setWires((prev) => prev.filter((w) => w.fromComp !== targetId && w.toComp !== targetId));
+    const targetLabel = selected3DComp.label;
+    const attachedWiresCount = wires.filter((w) => w.fromComp === targetId || w.toComp === targetId).length;
+    const doDelete3D = () => {
+      onPushUndo?.(`Delete ${targetLabel}`);
+      setPlacedComponents((prev) => prev.filter((c) => c.id !== targetId));
+      if (setWires) {
+        setWires((prev) => prev.filter((w) => w.fromComp !== targetId && w.toComp !== targetId));
+      }
+      setWiringMessage(`Deleted "${targetLabel}" from the 3D world. (Undo available)`);
+      setSelected3DComp(null);
+      setIs3DDragging(false);
+      setTimeout(() => setWiringMessage(''), 2500);
+    };
+
+    if (requestConfirm) {
+      requestConfirm({
+        title: `Delete "${targetLabel}"?`,
+        message: attachedWiresCount > 0
+          ? `Are you sure you want to delete "${targetLabel}" and its ${attachedWiresCount} wire(s)? You can restore it via Undo.`
+          : `Are you sure you want to delete "${targetLabel}" from the workbench? You can restore it via Undo.`,
+        confirmLabel: 'Delete Component',
+        variant: 'danger',
+        onConfirm: doDelete3D
+      });
+    } else if (window.confirm(`Delete "${targetLabel}"?`)) {
+      doDelete3D();
     }
-    setWiringMessage(`Deleted "${selected3DComp.label}" and detached all wires from the 3D world.`);
-    setSelected3DComp(null);
-    setIs3DDragging(false);
-    setTimeout(() => setWiringMessage(''), 2500);
   };
 
   const handleAddBreadboard = () => {
@@ -455,6 +661,10 @@ export default function ThreeCharacterWorld({
   const dismissedInspectIdRef = useRef(null);
   const activeModalRef = useRef(activeModal);
   const lastHoverMouseRef = useRef(null);
+  const isWorldLookActiveRef = useRef(false);
+  const wasPointerLockedRef = useRef(false);
+  const hoveredPinRef = useRef(null);
+  const breadboardTexRef = useRef(null);
 
   useEffect(() => { activeWeatherRef.current = activeWeather; }, [activeWeather]);
   useEffect(() => { isRunningRef.current = isRunning; }, [isRunning]);
@@ -464,6 +674,7 @@ export default function ThreeCharacterWorld({
   useEffect(() => { is3DWiringModeRef.current = is3DWiringMode; }, [is3DWiringMode]);
   useEffect(() => { wire3DStartRef.current = wire3DStart; }, [wire3DStart]);
   useEffect(() => { activeModalRef.current = activeModal; }, [activeModal]);
+  useEffect(() => { isWorldLookActiveRef.current = isWorldLookActive; }, [isWorldLookActive]);
 
   // Engine Instances
   const lightingRef = useRef(null);
@@ -504,15 +715,23 @@ export default function ThreeCharacterWorld({
   // Sync Camera Mode with Physics Engine
   useEffect(() => {
     physicsRef.current.cameraMode = cameraMode;
-    if (cameraMode === 'orbit' && document.pointerLockElement) {
-      document.exitPointerLock?.();
+    if (cameraMode === 'orbit') {
+      isWorldLookActiveRef.current = false;
+      setIsWorldLookActive(false);
+      if (document.pointerLockElement) {
+        document.exitPointerLock?.();
+      }
     }
   }, [cameraMode]);
 
-  // Release pointer lock automatically when modals or interactive tools open
+  // Release world look / pointer lock automatically when modals or interactive tools open
   useEffect(() => {
-    if ((activeModal || is3DWiringMode || pendingPlacementPart || isRepositioningTable) && document.pointerLockElement) {
-      document.exitPointerLock?.();
+    if (activeModal || is3DWiringMode || pendingPlacementPart || isRepositioningTable) {
+      isWorldLookActiveRef.current = false;
+      setIsWorldLookActive(false);
+      if (document.pointerLockElement) {
+        document.exitPointerLock?.();
+      }
     }
   }, [activeModal, is3DWiringMode, pendingPlacementPart, isRepositioningTable]);
 
@@ -640,27 +859,27 @@ export default function ThreeCharacterWorld({
       tableGroup.add(pole);
     }
 
-    // Direct Daylight Workbench Inspection Lamp (Activated during Clean Workbench Mode)
+    // Direct Daylight Workbench Inspection Lamp (shadow off so primary sunlight owns shadow pass for high FPS)
     const benchLamp = new THREE.SpotLight(0xffffff, 2.8, 8.0, Math.PI / 2.8, 0.35, 1.2);
     benchLamp.position.set(0, 2.65, 0.35);
     benchLamp.target.position.set(0, 0.90, 0.35);
-    benchLamp.castShadow = true;
+    benchLamp.castShadow = false;
     tableGroup.add(benchLamp);
     tableGroup.add(benchLamp.target);
     benchLampRef.current = benchLamp;
 
-    // 3 Studio Pendant Work Lamps with glowing filaments
+    // 3 Studio Pendant Work Lamps with 1 shared center fill PointLight (cuts shader cost by 3x)
     tableBulbsMeshRef.current = [];
+    const shadeGeo = new THREE.ConeGeometry(0.16, 0.18, 12, 1, true);
+    const shadeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, side: THREE.DoubleSide });
+    const bulbGeo = new THREE.SphereGeometry(0.04, 12, 12);
     for (const bx of [-1.2, 0, 1.2]) {
-      const shade = new THREE.Mesh(
-        new THREE.ConeGeometry(0.16, 0.18, 16, 1, true),
-        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, side: THREE.DoubleSide })
-      );
+      const shade = new THREE.Mesh(shadeGeo, shadeMat);
       shade.position.set(bx, 2.12, 0.35);
       tableGroup.add(shade);
 
       const bulb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.04, 16, 16),
+        bulbGeo,
         new THREE.MeshStandardMaterial({
           color: 0xffedd5,
           emissive: 0xfbbf24,
@@ -671,12 +890,11 @@ export default function ThreeCharacterWorld({
       bulb.position.set(bx, 2.05, 0.35);
       tableGroup.add(bulb);
       tableBulbsMeshRef.current.push(bulb);
-
-      const bulbLight = new THREE.PointLight(0xffedd5, 1.8, 4.0, 1.5);
-      bulbLight.position.set(bx, 2.02, 0.35);
-      bulbLight.castShadow = false;
-      tableGroup.add(bulbLight);
     }
+    const benchFillLight = new THREE.PointLight(0xffedd5, 2.2, 6.5, 1.4);
+    benchFillLight.position.set(0, 2.02, 0.35);
+    benchFillLight.castShadow = false;
+    tableGroup.add(benchFillLight);
 
     // 7. Realistic Overhead Storm Clouds & Dynamic Rain Drops System
     const stormClouds = new THREE.Group();
@@ -704,8 +922,8 @@ export default function ThreeCharacterWorld({
     scene.add(stormClouds);
     stormCloudsGroupRef.current = stormClouds;
 
-    // Linear Rain Streaks
-    const rainCount = 2800;
+    // Linear Rain Streaks (900 streaks for smooth performance)
+    const rainCount = 900;
     const rainPositions = new Float32Array(rainCount * 6);
     for (let i = 0; i < rainCount; i++) {
       const rx = (Math.random() - 0.5) * 36;
@@ -730,8 +948,8 @@ export default function ThreeCharacterWorld({
     scene.add(rainLines);
     rainSystemRef.current = rainLines;
 
-    // Concentric Rain Splash Ripple Disks
-    const splashCount = 45;
+    // Concentric Rain Splash Ripple Disks (20 ripples)
+    const splashCount = 20;
     const splashMeshes = [];
     const splashGeo = new THREE.RingGeometry(0.04, 0.09, 16);
     splashGeo.rotateX(-Math.PI / 2);
@@ -904,13 +1122,19 @@ export default function ThreeCharacterWorld({
       }));
 
       if (setWires) {
+        const wireIdx = wiresGroupRef.current?.children.length || 0;
+        const distinctColor = getDistinctWireColor(
+          start.pinName || start.pinId,
+          targetPin.pinName || targetPin.pinId,
+          wireIdx
+        );
         const newWire = {
           id: `wire_${Date.now()}`,
           fromComp: start.compId,
           fromPin: start.pinId,
           toComp: targetPin.compId,
           toPin: targetPin.pinId,
-          color: '#22c55e',
+          color: distinctColor,
           waypoints: waypoints
         };
         setWires((prev) => [...prev, newWire]);
@@ -1093,8 +1317,32 @@ export default function ThreeCharacterWorld({
       if (e.code === 'Space') keys.current.space = false;
     };
 
+    const exitWorldLookMode = () => {
+      isWorldLookActiveRef.current = false;
+      setIsWorldLookActive(false);
+      lastHoverMouseRef.current = null;
+      if (document.pointerLockElement === renderer.domElement) {
+        document.exitPointerLock?.();
+      }
+    };
+
+    const enterWorldLookMode = () => {
+      isWorldLookActiveRef.current = true;
+      setIsWorldLookActive(true);
+      lastHoverMouseRef.current = null;
+      renderer.domElement.requestPointerLock?.();
+    };
+
     let mouseDownPos = { x: 0, y: 0 };
     const onMouseDown = (e) => {
+      // Right click always returns cursor from world-look mode to normal (no Esc needed!)
+      if (e.button === 2) {
+        if (isWorldLookActiveRef.current || document.pointerLockElement === renderer.domElement) {
+          e.preventDefault();
+          exitWorldLookMode();
+        }
+        return;
+      }
       if (e.button !== 0) return;
       isMouseDown.current = true;
       mousePos.current = { x: e.clientX, y: e.clientY };
@@ -1304,21 +1552,21 @@ export default function ThreeCharacterWorld({
           }
         }
 
-        // 3. Left-click empty canvas in FPP mode -> optionally engage Pointer Lock for 360° continuous look
+        // 3. Left-click empty canvas in FPP mode -> activate World Look Mode (Right-click returns to normal)
         if (
           e.target === renderer.domElement &&
           physicsRef.current.cameraMode !== 'orbit' &&
           !is3DWiringModeRef.current &&
           !activeModalRef.current &&
-          document.pointerLockElement !== renderer.domElement
+          !isWorldLookActiveRef.current
         ) {
-          renderer.domElement.requestPointerLock?.();
+          enterWorldLookMode();
         }
       }
     };
 
     const onMouseMove = (e) => {
-      // If pointer lock is active in 3D world, rotate continuously using movementX/Y
+      // If pointer lock is active in 3D world, rotate using movementX/Y
       if (renderer && document.pointerLockElement === renderer.domElement) {
         pointerCoordRef.current = { x: 0, y: 0 };
         if (physicsRef.current.cameraMode !== 'orbit' && !activeModalRef.current) {
@@ -1437,10 +1685,10 @@ export default function ThreeCharacterWorld({
         physicsRef.current.orbitTheta -= dx * 0.008;
         physicsRef.current.orbitPhi = Math.max(0.1, Math.min(Math.PI / 2 - 0.05, physicsRef.current.orbitPhi - dy * 0.008));
       } else {
-        // Free mouse-look: always rotates camera smoothly as mouse moves over 3D viewport (no left-button hold required)
-        const canFreeLook =
+        // In normal cursor mode, do NOT move camera when mouse moves — only move when user left-clicks into World Look Mode!
+        const canMoveWorld =
           renderer &&
-          (e.target === renderer.domElement || isMouseDown.current) &&
+          isWorldLookActiveRef.current &&
           !activeModalRef.current &&
           !is3DWiringModeRef.current &&
           !pendingPlacementPartRef.current &&
@@ -1448,7 +1696,7 @@ export default function ThreeCharacterWorld({
           !is3DDraggingRef.current &&
           !dragWireRef.current.active;
 
-        if (!canFreeLook) {
+        if (!canMoveWorld) {
           lastHoverMouseRef.current = null;
           return;
         }
@@ -1479,7 +1727,15 @@ export default function ThreeCharacterWorld({
 
     const dom = renderer.domElement;
     const onPointerLockChange = () => {
-      setIsPointerLocked(document.pointerLockElement === dom);
+      const locked = document.pointerLockElement === dom;
+      setIsPointerLocked(locked);
+      if (locked) {
+        wasPointerLockedRef.current = true;
+      } else if (wasPointerLockedRef.current) {
+        wasPointerLockedRef.current = false;
+        isWorldLookActiveRef.current = false;
+        setIsWorldLookActive(false);
+      }
       lastHoverMouseRef.current = null;
     };
     const onMouseLeaveCanvas = () => {
@@ -1488,6 +1744,10 @@ export default function ThreeCharacterWorld({
 
     const onContextMenu = (e) => {
       e.preventDefault();
+      if (isWorldLookActiveRef.current || document.pointerLockElement === dom) {
+        exitWorldLookMode();
+        return;
+      }
       if (dragWireRef.current.active) {
         if (dragWireRef.current.waypoints.length > 0) {
           dragWireRef.current.waypoints.pop();
@@ -1516,9 +1776,19 @@ export default function ThreeCharacterWorld({
     // 11. Physics & Animation Render Loop
     let animId;
     let lastTime = performance.now();
+    let lastRaycastTime = 0;
+    const hoverRaycaster = new THREE.Raycaster();
+    const centerNdc = new THREE.Vector2(0, 0);
+    const cursorNdc = new THREE.Vector2(0, 0);
 
     const animate = (time) => {
       animId = requestAnimationFrame(animate);
+
+      // Pause 3D rendering completely while hidden in 2D / Code tabs (eliminates background GPU lag!)
+      if (currentMount && currentMount.getBoundingClientRect().left < -5000) {
+        lastTime = time;
+        return;
+      }
 
       const dt = Math.min((time - lastTime) / 1000, 0.1);
       lastTime = time;
@@ -1541,48 +1811,73 @@ export default function ThreeCharacterWorld({
         console.warn('Physics loop error:', err);
       }
 
-      // Check Direct Pointer/Crosshair Aiming at 3D Tabletop Components
-      if (camera && componentsGroupRef.current && componentsGroupRef.current.children.length > 0) {
-        const raycaster = new THREE.Raycaster();
-        const isLocked = document.pointerLockElement === renderer.domElement;
+      // Throttled Pointer/Crosshair Aiming (~12Hz instead of 60Hz for high FPS)
+      if (time - lastRaycastTime >= 85) {
+        lastRaycastTime = time;
+        const isLocked = document.pointerLockElement === renderer.domElement || isWorldLookActiveRef.current;
         const isFpp = physicsRef.current?.cameraMode === 'fpp';
+        cursorNdc.set(pointerCoordRef.current.x, pointerCoordRef.current.y);
 
-        // In FPP mode (or pointer-locked), check center crosshair (0,0) first; if not locked, fallback to cursor pointer
-        const primaryPos = (isFpp || isLocked)
-          ? new THREE.Vector2(0, 0)
-          : new THREE.Vector2(pointerCoordRef.current.x, pointerCoordRef.current.y);
+        // 1. Check Hovered 3D Pin (shows exact pin name at top/cursor for easy wiring)
+        if (camera && interactive3DPinsGroupRef.current && interactive3DPinsGroupRef.current.children.length > 0) {
+          hoverRaycaster.setFromCamera(isLocked ? centerNdc : cursorNdc, camera);
+          const pHits = hoverRaycaster.intersectObjects(interactive3DPinsGroupRef.current.children, true);
+          let aimedPin = null;
+          if (pHits.length > 0 && pHits[0].distance < 4.5) {
+            let pObj = pHits[0].object;
+            while (pObj && !pObj.userData?.is3DPin && pObj.parent) pObj = pObj.parent;
+            if (pObj?.userData?.is3DPin) aimedPin = pObj.userData;
+          }
+          if (aimedPin) {
+            const key = `${aimedPin.compId}:${aimedPin.pinId}`;
+            if (hoveredPinRef.current !== key) {
+              hoveredPinRef.current = key;
+              setHoveredPinInfo({ compName: aimedPin.compName, pinName: aimedPin.pinName });
+            }
+          } else if (hoveredPinRef.current !== null) {
+            hoveredPinRef.current = null;
+            setHoveredPinInfo(null);
+          }
+        } else if (hoveredPinRef.current !== null) {
+          hoveredPinRef.current = null;
+          setHoveredPinInfo(null);
+        }
 
-        raycaster.setFromCamera(primaryPos, camera);
-        let targetedComp = findComponentFromHits(
-          raycaster.intersectObjects(componentsGroupRef.current.children, true),
-          5.0
-        );
-
-        if (!targetedComp && isFpp && !isLocked) {
-          raycaster.setFromCamera(new THREE.Vector2(pointerCoordRef.current.x, pointerCoordRef.current.y), camera);
-          targetedComp = findComponentFromHits(
-            raycaster.intersectObjects(componentsGroupRef.current.children, true),
+        // 2. Check Aimed 3D Tabletop Component for [E] Inspect
+        if (camera && componentsGroupRef.current && componentsGroupRef.current.children.length > 0) {
+          const primaryPos = (isFpp && isLocked) ? centerNdc : cursorNdc;
+          hoverRaycaster.setFromCamera(primaryPos, camera);
+          let targetedComp = findComponentFromHits(
+            hoverRaycaster.intersectObjects(componentsGroupRef.current.children, true),
             5.0
           );
-        }
 
-        if (targetedComp) {
-          if (dismissedInspectIdRef.current !== targetedComp.id) {
-            if (interactTargetRef.current?.id !== targetedComp.id) {
-              interactTargetRef.current = targetedComp;
-              setInteractTarget(targetedComp);
+          if (!targetedComp && isFpp && !isLocked) {
+            hoverRaycaster.setFromCamera(centerNdc, camera);
+            targetedComp = findComponentFromHits(
+              hoverRaycaster.intersectObjects(componentsGroupRef.current.children, true),
+              5.0
+            );
+          }
+
+          if (targetedComp) {
+            if (dismissedInspectIdRef.current !== targetedComp.id) {
+              if (interactTargetRef.current?.id !== targetedComp.id) {
+                interactTargetRef.current = targetedComp;
+                setInteractTarget(targetedComp);
+              }
             }
+          } else {
+            if (interactTargetRef.current !== null) {
+              interactTargetRef.current = null;
+              setInteractTarget(null);
+            }
+            dismissedInspectIdRef.current = null;
           }
-        } else {
-          if (interactTargetRef.current !== null) {
-            interactTargetRef.current = null;
-            setInteractTarget(null);
-          }
-          dismissedInspectIdRef.current = null;
+        } else if (interactTargetRef.current !== null) {
+          interactTargetRef.current = null;
+          setInteractTarget(null);
         }
-      } else if (interactTargetRef.current !== null) {
-        interactTargetRef.current = null;
-        setInteractTarget(null);
       }
 
       // Animate Active Actuators
@@ -1641,7 +1936,7 @@ export default function ThreeCharacterWorld({
         const rPos = rainSystemRef.current.geometry.attributes.position.array;
         const fallSpeed = dt * 38.0;
         const windDrift = dt * 1.5;
-        for (let i = 0; i < 2800; i++) {
+        for (let i = 0; i < 900; i++) {
           rPos[i * 6 + 1] -= fallSpeed;
           rPos[i * 6 + 4] -= fallSpeed;
           rPos[i * 6] += windDrift;
@@ -1827,75 +2122,79 @@ export default function ThreeCharacterWorld({
       return;
     }
 
-    // ── High-Resolution Solderless 830-Point Breadboard ──
-    const bbCanvas = document.createElement('canvas');
-    bbCanvas.width = 1024;
-    bbCanvas.height = 512;
-    const bbCtx = bbCanvas.getContext('2d');
-    bbCtx.fillStyle = '#f8fafc';
-    bbCtx.fillRect(0, 0, 1024, 512);
+    // ── Cached High-Resolution Solderless 830-Point Breadboard Texture ──
+    let bbTex = breadboardTexRef.current;
+    if (!bbTex) {
+      const bbCanvas = document.createElement('canvas');
+      bbCanvas.width = 1024;
+      bbCanvas.height = 512;
+      const bbCtx = bbCanvas.getContext('2d');
+      bbCtx.fillStyle = '#f8fafc';
+      bbCtx.fillRect(0, 0, 1024, 512);
 
-    bbCtx.fillStyle = '#ef4444';
-    bbCtx.fillRect(32, 44, 960, 6);
-    bbCtx.fillRect(32, 462, 960, 6);
+      bbCtx.fillStyle = '#ef4444';
+      bbCtx.fillRect(32, 44, 960, 6);
+      bbCtx.fillRect(32, 462, 960, 6);
 
-    bbCtx.fillStyle = '#3b82f6';
-    bbCtx.fillRect(32, 76, 960, 6);
-    bbCtx.fillRect(32, 430, 960, 6);
+      bbCtx.fillStyle = '#3b82f6';
+      bbCtx.fillRect(32, 76, 960, 6);
+      bbCtx.fillRect(32, 430, 960, 6);
 
-    bbCtx.font = 'bold 22px sans-serif';
-    bbCtx.fillStyle = '#ef4444';
-    bbCtx.fillText('+', 12, 52);
-    bbCtx.fillText('+', 1000, 52);
-    bbCtx.fillText('+', 12, 470);
-    bbCtx.fillText('+', 1000, 470);
+      bbCtx.font = 'bold 22px sans-serif';
+      bbCtx.fillStyle = '#ef4444';
+      bbCtx.fillText('+', 12, 52);
+      bbCtx.fillText('+', 1000, 52);
+      bbCtx.fillText('+', 12, 470);
+      bbCtx.fillText('+', 1000, 470);
 
-    bbCtx.fillStyle = '#3b82f6';
-    bbCtx.fillText('—', 12, 84);
-    bbCtx.fillText('—', 1000, 84);
-    bbCtx.fillText('—', 12, 438);
-    bbCtx.fillText('—', 1000, 438);
+      bbCtx.fillStyle = '#3b82f6';
+      bbCtx.fillText('—', 12, 84);
+      bbCtx.fillText('—', 1000, 84);
+      bbCtx.fillText('—', 12, 438);
+      bbCtx.fillText('—', 1000, 438);
 
-    bbCtx.fillStyle = '#cbd5e1';
-    bbCtx.fillRect(32, 248, 960, 16);
+      bbCtx.fillStyle = '#cbd5e1';
+      bbCtx.fillRect(32, 248, 960, 16);
 
-    bbCtx.fillStyle = '#64748b';
-    bbCtx.font = 'bold 12px monospace';
-    bbCtx.textAlign = 'center';
-    let colIdx = 1;
-    for (let c = 52; c <= 980; c += 15.5) {
-      if (colIdx % 5 === 0 || colIdx === 1) {
-        bbCtx.fillText(`${colIdx}`, c + 3, 106);
-        bbCtx.fillText(`${colIdx}`, c + 3, 406);
+      bbCtx.fillStyle = '#64748b';
+      bbCtx.font = 'bold 12px monospace';
+      bbCtx.textAlign = 'center';
+      let colIdx = 1;
+      for (let c = 52; c <= 980; c += 15.5) {
+        if (colIdx % 5 === 0 || colIdx === 1) {
+          bbCtx.fillText(`${colIdx}`, c + 3, 106);
+          bbCtx.fillText(`${colIdx}`, c + 3, 406);
+        }
+        colIdx++;
       }
-      colIdx++;
+
+      const rowLettersTop = ['A', 'B', 'C', 'D', 'E'];
+      const rowLettersBottom = ['F', 'G', 'H', 'I', 'J'];
+      bbCtx.font = 'bold 12px sans-serif';
+      rowLettersTop.forEach((ltr, i) => {
+        bbCtx.fillText(ltr, 20, 134 + i * 22);
+      });
+      rowLettersBottom.forEach((ltr, i) => {
+        bbCtx.fillText(ltr, 20, 286 + i * 22);
+      });
+
+      bbCtx.fillStyle = '#1e293b';
+      for (let c = 48; c <= 980; c += 15.5) {
+        bbCtx.fillRect(c, 28, 7, 7);
+        bbCtx.fillRect(c, 92, 7, 7);
+        for (let r = 120; r <= 216; r += 24) {
+          bbCtx.fillRect(c, r, 7, 7);
+        }
+        for (let r = 272; r <= 368; r += 24) {
+          bbCtx.fillRect(c, r, 7, 7);
+        }
+        bbCtx.fillRect(c, 412, 7, 7);
+        bbCtx.fillRect(c, 476, 7, 7);
+      }
+
+      bbTex = new THREE.CanvasTexture(bbCanvas);
+      breadboardTexRef.current = bbTex;
     }
-
-    const rowLettersTop = ['A', 'B', 'C', 'D', 'E'];
-    const rowLettersBottom = ['F', 'G', 'H', 'I', 'J'];
-    bbCtx.font = 'bold 12px sans-serif';
-    rowLettersTop.forEach((ltr, i) => {
-      bbCtx.fillText(ltr, 20, 134 + i * 22);
-    });
-    rowLettersBottom.forEach((ltr, i) => {
-      bbCtx.fillText(ltr, 20, 286 + i * 22);
-    });
-
-    bbCtx.fillStyle = '#1e293b';
-    for (let c = 48; c <= 980; c += 15.5) {
-      bbCtx.fillRect(c, 28, 7, 7);
-      bbCtx.fillRect(c, 92, 7, 7);
-      for (let r = 120; r <= 216; r += 24) {
-        bbCtx.fillRect(c, r, 7, 7);
-      }
-      for (let r = 272; r <= 368; r += 24) {
-        bbCtx.fillRect(c, r, 7, 7);
-      }
-      bbCtx.fillRect(c, 412, 7, 7);
-      bbCtx.fillRect(c, 476, 7, 7);
-    }
-
-    const bbTex = new THREE.CanvasTexture(bbCanvas);
 
     if (breadboardOffset.x > -500) {
       const bbGroup = new THREE.Group();
@@ -1971,6 +2270,20 @@ export default function ThreeCharacterWorld({
 
     const comp3dPosMap = {};
     const pinPosMap = {};
+    // Shared geometries & cached materials across all interactive 3D terminal pins (massive speedup for 30-pin ESP32)
+    const sharedCollarGeo = new THREE.CylinderGeometry(0.0085, 0.0085, 0.006, 8);
+    const sharedPostGeo = new THREE.CylinderGeometry(0.0048, 0.0048, 0.012, 8);
+    const sharedContactGeo = new THREE.SphereGeometry(0.0068, 8, 8);
+    const sharedPostMatNormal = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.2 });
+    const sharedPostMatSelected = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.15, emissive: 0xfbbf24, emissiveIntensity: 0.8 });
+    const pinMatCache = new Map();
+    const getCachedPinMat = (hex) => {
+      if (!pinMatCache.has(hex)) {
+        pinMatCache.set(hex, new THREE.MeshStandardMaterial({ color: hex, roughness: 0.35, metalness: 0.3 }));
+      }
+      return pinMatCache.get(hex);
+    };
+
     const breadboardComps = placedComponents.filter(c => 
       !['solar', 'controller', 'multimeter'].includes(c.type)
     );
@@ -2020,45 +2333,23 @@ export default function ThreeCharacterWorld({
         if (pinsGroup) {
           const isSelectedStart = wire3DStart?.compId === comp.id && wire3DStart?.pinId === p.id;
           
-          // Precision Metallic Terminal Binding Post
           const pinRoot = new THREE.Group();
           pinRoot.position.copy(p.pos);
 
-          // Knurled Base Collar with Pin Color Identity
-          const collarMat = new THREE.MeshStandardMaterial({
-            color: isSelectedStart ? 0xf59e0b : p.color,
-            roughness: 0.35,
-            metalness: 0.2
-          });
-          const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.006, 16), collarMat);
+          const collarMat = getCachedPinMat(isSelectedStart ? 0xf59e0b : p.color);
+          const collar = new THREE.Mesh(sharedCollarGeo, collarMat);
           collar.position.y = -0.003;
           pinRoot.add(collar);
 
-          // Precision Brass/Gold Contact Post
-          const postMat = new THREE.MeshStandardMaterial({
-            color: isSelectedStart ? 0xfbbf24 : 0xd4af37,
-            metalness: 0.9,
-            roughness: 0.15,
-            emissive: isSelectedStart ? 0xfbbf24 : 0x000000,
-            emissiveIntensity: isSelectedStart ? 0.8 : 0.0
-          });
-          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.012, 16), postMat);
+          const post = new THREE.Mesh(sharedPostGeo, isSelectedStart ? sharedPostMatSelected : sharedPostMatNormal);
           post.position.y = 0.004;
           pinRoot.add(post);
 
-          // Top Terminal Contact
-          const contactMat = new THREE.MeshStandardMaterial({
-            color: isSelectedStart ? 0xfbbf24 : (p.color === 0x09090b || p.color === 0x18181b ? 0x27272a : p.color),
-            emissive: isSelectedStart ? 0xf59e0b : 0x000000,
-            emissiveIntensity: isSelectedStart ? 0.9 : 0.0,
-            metalness: 0.7,
-            roughness: 0.25
-          });
-          const contact = new THREE.Mesh(new THREE.SphereGeometry(0.007, 12, 12), contactMat);
+          const contactHex = isSelectedStart ? 0xfbbf24 : (p.color === 0x09090b || p.color === 0x18181b ? 0x27272a : p.color);
+          const contact = new THREE.Mesh(sharedContactGeo, getCachedPinMat(contactHex));
           contact.position.y = 0.01;
           pinRoot.add(contact);
 
-          // Attach pin user data to group and its children for reliable raycasting & magnetic snap
           const pinData = {
             is3DPin: true,
             compId: comp.id,
@@ -2077,7 +2368,7 @@ export default function ThreeCharacterWorld({
       });
 
       // ── Render Photorealistic 3D Component Models using Detailed3DComponents ──
-      const compModel = buildDetailed3DComponent(comp, isDamaged, isRunning, { voltage, current });
+      const compModel = buildDetailed3DComponent(comp, isDamaged, isRunning, { voltage: voltageRef.current, current });
       compModel.position.copy(pos3D);
       if (comp.rotation) {
         compModel.rotation.y = (comp.rotation * Math.PI) / 180;
@@ -2127,43 +2418,60 @@ export default function ThreeCharacterWorld({
       }
     });
 
-    // ── Physical 3D Wires Connecting Component Terminals with Catenary Sag / Custom Waypoints ──
-    wires.forEach((wire) => {
+    // ── Physical 3D Wires Connecting Component Terminals with Overhead Jumper Routing & Distinct Colors ──
+    wires.forEach((wire, wireIdx) => {
       const p1 = pinPosMap[`${wire.fromComp}:${wire.fromPin}`] || comp3dPosMap[wire.fromComp];
       const p2 = pinPosMap[`${wire.toComp}:${wire.toPin}`] || comp3dPosMap[wire.toComp];
       if (!p1 || !p2) return;
 
       const start = new THREE.Vector3(p1.x, p1.y + 0.012, p1.z);
       const end = new THREE.Vector3(p2.x, p2.y + 0.012, p2.z);
+      const laneOffset = (wireIdx % 5) * 0.008;
 
       const points = [start];
       if (wire.waypoints && Array.isArray(wire.waypoints) && wire.waypoints.length > 0) {
         wire.waypoints.forEach((wp) => {
           if (wp.z !== undefined) {
-            points.push(new THREE.Vector3(wp.x, (wp.y !== undefined ? wp.y : 0.895) + 0.012, wp.z));
+            points.push(new THREE.Vector3(wp.x, (wp.y !== undefined ? wp.y : 0.895) + 0.016, wp.z));
           } else if (wp.x !== undefined && wp.y !== undefined) {
             const cx = ((wp.x - 25) / 750) * 3.6 - 1.8;
             const cz = ((wp.y - 30) / 400) * 1.6 - 0.5;
-            points.push(new THREE.Vector3(cx, 0.895 + 0.012, cz));
+            points.push(new THREE.Vector3(cx, 0.96 + laneOffset, cz));
           }
         });
       } else {
         const dist = start.distanceTo(end);
-        const sag = Math.min(0.12, 0.03 + dist * 0.07);
-        const mid = new THREE.Vector3(
+        const topPinY = Math.max(start.y, end.y);
+        const liftY = topPinY + 0.075 + laneOffset;
+        const apexY = topPinY + Math.min(0.24, 0.125 + dist * 0.085 + laneOffset);
+        const lateralShift = ((wireIdx % 3) - 1) * 0.028;
+
+        points.push(new THREE.Vector3(start.x, liftY, start.z));
+        points.push(new THREE.Vector3(
           (start.x + end.x) / 2,
-          Math.max(start.y, end.y) + sag,
-          (start.z + end.z) / 2
-        );
-        points.push(mid);
+          apexY,
+          (start.z + end.z) / 2 + lateralShift
+        ));
+        points.push(new THREE.Vector3(end.x, liftY, end.z));
       }
       points.push(end);
 
-      const curve = new THREE.CatmullRomCurve3(points);
-      const segs = Math.max(22, points.length * 12);
-      const tubeGeo = new THREE.TubeGeometry(curve, segs, 0.0075, 8, false);
+      const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.35);
+      const segs = Math.max(24, points.length * 10);
+      const tubeGeo = new THREE.TubeGeometry(curve, segs, 0.007, 8, false);
+      const fallbackColor = getDistinctWireColor(wire.fromPin, wire.toPin, wireIdx);
+      const colorStr = (wire.color && wire.color !== '#22c55e' && wire.color !== '#16a34a')
+        ? wire.color
+        : fallbackColor;
+      const wireColorObj = new THREE.Color();
+      try {
+        wireColorObj.set(colorStr);
+      } catch {
+        wireColorObj.set(fallbackColor);
+      }
+
       const tubeMat = new THREE.MeshStandardMaterial({
-        color: wire.color === 'red' || wire.color === '#dc2626' ? 0xef4444 : (wire.color === 'blue' || wire.color === '#3b82f6' ? 0x3b82f6 : 0x22c55e),
+        color: wireColorObj,
         roughness: 0.35,
         metalness: 0.2
       });
@@ -2172,7 +2480,7 @@ export default function ThreeCharacterWorld({
       wireGroup.add(wireMesh);
     });
 
-  }, [placedComponents, wires, voltage, isRunning, failureReport, wire3DStart, is3DWiringMode, breadboardOffset]);
+  }, [placedComponents, wires, isRunning, failureReport, wire3DStart, is3DWiringMode, breadboardOffset]);
 
   return (
     <div className="w-full h-full flex overflow-hidden select-none bg-white text-slate-900">
@@ -2255,6 +2563,19 @@ export default function ThreeCharacterWorld({
             <Move className="w-3.5 h-3.5" />
             <span>{isRepositioningTable ? 'Click Ground to Place' : 'Move Workbench'}</span>
           </button>
+
+          {/* Undo Button in 3D Top Bar */}
+          {onUndo && (
+            <button
+              onClick={onUndo}
+              disabled={!canUndo}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border bg-white hover:bg-green-50 disabled:opacity-40 disabled:hover:bg-white text-slate-700 border-slate-300 cursor-pointer"
+              title="Undo Last Change (Ctrl+Z)"
+            >
+              <Undo2 className="w-3.5 h-3.5 text-green-700" />
+              <span>Undo</span>
+            </button>
+          )}
 
           {/* Sample Circuits Quick Loader */}
           <div className="relative">
@@ -2411,7 +2732,7 @@ export default function ThreeCharacterWorld({
 
           {/* Specs / Inspection Modal */}
           <button
-            onClick={() => setActiveModal({ name: selected3DComp.label || selected3DComp.type })}
+            onClick={() => setActiveModal(selected3DComp)}
             className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-lg text-[11px] font-semibold cursor-pointer"
             title="View telemetry & specifications"
           >
@@ -2447,6 +2768,18 @@ export default function ThreeCharacterWorld({
         </div>
       )}
 
+      {/* ── Hovered 3D Pin Label Chip (Easy Pin Visibility in 3D) ── */}
+      {hoveredPinInfo && !wire3DStart && (
+        <div className="pointer-events-none absolute top-16 left-1/2 -translate-x-1/2 z-40 bg-white border border-green-400 text-slate-900 px-3 py-1 rounded-full shadow-sm text-[11px] font-mono flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-green-600" />
+          <span className="font-bold text-slate-800">{hoveredPinInfo.compName}</span>
+          <span className="text-slate-400">→</span>
+          <span className="font-bold text-green-900 bg-green-100 px-1.5 py-0.5 rounded border border-green-300">
+            {hoveredPinInfo.pinName}
+          </span>
+        </div>
+      )}
+
       {/* ── Center Crosshair & Look Mode Hint (1st Person Mode) ── */}
       {cameraMode === 'fpp' && !is3DWiringMode && !activeModal && (
         <>
@@ -2460,10 +2793,10 @@ export default function ThreeCharacterWorld({
             />
           </div>
           <div className="pointer-events-none absolute bottom-14 left-3 z-20 bg-white/95 border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg text-[10px] font-sans shadow-sm">
-            {isPointerLocked ? (
-              <span><b className="text-green-800">360° Look Locked</b> • Move mouse to look • <b>WASD</b> Walk • <b>[E]</b> Inspect • <b>[Esc]</b> Free cursor</span>
+            {(isPointerLocked || isWorldLookActive) ? (
+              <span><b className="text-green-800">World Look Active</b> • Move mouse to look • <b>WASD</b> Walk • <b>[E]</b> Inspect • <b>Right-Click</b> Return to Normal</span>
             ) : (
-              <span>Move mouse to look • <b>Click</b> view for 360° lock • <b>WASD</b> Walk • Aim &amp; press <b>[E]</b> to interact</span>
+              <span><b>Normal Cursor</b> • <b>Left-Click</b> world to look &amp; move • <b>WASD</b> Walk • Aim + <b>[E]</b> to interact</span>
             )}
           </div>
         </>

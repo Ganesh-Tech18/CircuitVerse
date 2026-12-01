@@ -18,11 +18,13 @@ import {
   GraduationCap, Home, Sprout, Factory, Navigation, 
   MousePointer, Cpu, Radio, Cog, Gauge, Activity, SunMedium, Code, 
   Layers, Box, Sun, Cloud, MapPin, Zap, Settings, Printer, Users, ChevronDown, Sparkles,
-  Save, FolderOpen, User, LogOut, HelpCircle, ShieldCheck, Flame, Lightbulb, Usb
+  Save, FolderOpen, User, LogOut, HelpCircle, ShieldCheck, Flame, Lightbulb, Usb,
+  Undo2, Trash2, AlertTriangle, Volume2
 } from 'lucide-react';
 import IndianCostEstimatorModal from './components/IndianCostEstimatorModal';
 import SolveForIndiaModal from './components/SolveForIndiaModal';
 import AICircuitAssistant from './components/AICircuitAssistant';
+import VoiceSettingsModal from './components/VoiceSettingsModal';
 import { analyzeCircuitFailures } from './engine/CircuitFailureEngine';
 import { getActiveSessionUser } from './utils/authStorage';
 
@@ -85,12 +87,12 @@ const DEFAULT_PLACED_COMPONENTS = [
 ];
 
 const DEFAULT_WIRES = [
-  { id: 'w1', fromComp: 'sol_1', fromPin: 'pos', toComp: 'ctrl_1', toPin: 'pv_pos', color: '#22c55e' },
-  { id: 'w2', fromComp: 'sol_1', fromPin: 'neg', toComp: 'ctrl_1', toPin: 'pv_neg', color: '#22c55e' },
-  { id: 'w3', fromComp: 'ctrl_1', fromPin: 'out_pos', toComp: 'led_1', toPin: 'anode', color: '#22c55e' },
-  { id: 'w4', fromComp: 'ctrl_1', fromPin: 'out_neg', toComp: 'led_1', toPin: 'cathode', color: '#22c55e' },
-  { id: 'w5', fromComp: 'led_1', fromPin: 'anode', toComp: 'm_1', toPin: 'red', color: '#22c55e' },
-  { id: 'w6', fromComp: 'led_1', fromPin: 'cathode', toComp: 'm_1', toPin: 'com', color: '#22c55e' }
+  { id: 'w1', fromComp: 'sol_1', fromPin: 'pos', toComp: 'ctrl_1', toPin: 'pv_pos', color: '#ef4444' },
+  { id: 'w2', fromComp: 'sol_1', fromPin: 'neg', toComp: 'ctrl_1', toPin: 'pv_neg', color: '#1e293b' },
+  { id: 'w3', fromComp: 'ctrl_1', fromPin: 'out_pos', toComp: 'led_1', toPin: 'anode', color: '#f97316' },
+  { id: 'w4', fromComp: 'ctrl_1', fromPin: 'out_neg', toComp: 'led_1', toPin: 'cathode', color: '#334155' },
+  { id: 'w5', fromComp: 'led_1', fromPin: 'anode', toComp: 'm_1', toPin: 'red', color: '#2563eb' },
+  { id: 'w6', fromComp: 'led_1', fromPin: 'cathode', toComp: 'm_1', toPin: 'com', color: '#0d9488' }
 ];
 
 export default function App() {
@@ -159,13 +161,63 @@ export default function App() {
   });
 
   // Regional Indian Language and High-Impact Features State
-  const [currentLang, setCurrentLang] = useState('en');
+  const [voiceSettings, setVoiceSettings] = useState(() => {
+    try {
+      const saved = localStorage.getItem('pivot_voice_settings');
+      if (saved) {
+        return { lang: 'en', locale: 'en-IN', speechEnabled: true, rate: 1.0, ...JSON.parse(saved) };
+      }
+    } catch {}
+    return { lang: 'en', locale: 'en-IN', speechEnabled: true, rate: 1.0 };
+  });
+  const [currentLang, setCurrentLang] = useState(() => voiceSettings.lang || 'en');
+  const [isVoiceSettingsOpen, setIsVoiceSettingsOpen] = useState(false);
   const [isIndiaKitsOpen, setIsIndiaKitsOpen] = useState(false);
   const [isCostEstimatorOpen, setIsCostEstimatorOpen] = useState(false);
   const [isWaveformOpen, setIsWaveformOpen] = useState(false);
   const [isEnvDropdownOpen, setIsEnvDropdownOpen] = useState(false);
   const [isMoreFeaturesOpen, setIsMoreFeaturesOpen] = useState(false);
   const [isHILModalOpen, setIsHILModalOpen] = useState(false);
+
+  // Undo History Stack & Confirmation Dialog State
+  const [undoStack, setUndoStack] = useState([]);
+  const [confirmDialog, setConfirmDialog] = useState(null);
+  const [undoNotice, setUndoNotice] = useState('');
+
+  const handleUpdateVoiceSettings = (nextSettings) => {
+    setVoiceSettings(nextSettings);
+    if (nextSettings?.lang) {
+      setCurrentLang(nextSettings.lang);
+    }
+    try {
+      localStorage.setItem('pivot_voice_settings', JSON.stringify(nextSettings));
+    } catch {}
+  };
+
+  const pushUndoSnapshot = (label = 'Change') => {
+    const snap = {
+      label,
+      placedComponents: JSON.parse(JSON.stringify(placedComponents || [])),
+      wires: JSON.parse(JSON.stringify(wires || []))
+    };
+    setUndoStack((prev) => [...prev.slice(-24), snap]);
+  };
+
+  const handleUndo = () => {
+    setUndoStack((prev) => {
+      if (prev.length === 0) return prev;
+      const last = prev[prev.length - 1];
+      setPlacedComponents(last.placedComponents);
+      setWires(last.wires);
+      setUndoNotice(`Restored previous state (${last.label})`);
+      setTimeout(() => setUndoNotice(''), 2500);
+      return prev.slice(0, -1);
+    });
+  };
+
+  const requestConfirm = ({ title, message, confirmLabel = 'Confirm', variant = 'danger', onConfirm }) => {
+    setConfirmDialog({ title, message, confirmLabel, variant, onConfirm });
+  };
 
   // User Authentication & Saved Circuits State
   const [user, setUser] = useState(() => getActiveSessionUser());
@@ -209,18 +261,49 @@ export default function App() {
 
   const handleLoadIndianKit = (kit) => {
     if (!kit) return;
-    setPlacedComponents(kit.components || []);
-    setWires(kit.wires || []);
-    if (kit.scene) setActiveScene(kit.scene);
-    if (kit.weather) {
-      const formatted = kit.weather.charAt(0).toUpperCase() + kit.weather.slice(1);
-      setActiveWeather(formatted);
+    const applyKit = () => {
+      pushUndoSnapshot(`Replace with ${kit.title || 'Sample Kit'}`);
+      setPlacedComponents(kit.components || []);
+      setWires(kit.wires || []);
+      setIsIndiaKitsOpen(false);
+      if (kit.scene) setActiveScene(kit.scene);
+      if (kit.weather) {
+        const formatted = kit.weather.charAt(0).toUpperCase() + kit.weather.slice(1);
+        setActiveWeather(formatted);
+      }
+      setIsRunning(true);
+      setVoltage(4.98);
+      setCurrent(0.48);
+      setPower(2.39);
+    };
+
+    if (placedComponents.length > 0 || wires.length > 0) {
+      requestConfirm({
+        title: `Load "${kit.title}"?`,
+        message: `Loading this sample kit will replace your current circuit (${placedComponents.length} components, ${wires.length} wires). Your previous circuit is saved in Undo history.`,
+        confirmLabel: 'Load Sample Kit',
+        variant: 'warning',
+        onConfirm: applyKit
+      });
+    } else {
+      applyKit();
     }
-    setIsRunning(true);
-    setVoltage(4.98);
-    setCurrent(0.48);
-    setPower(2.39);
   };
+
+  // Global Ctrl+Z / Cmd+Z Undo Shortcut
+  useEffect(() => {
+    const handleGlobalUndo = (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        if (undoStack.length > 0) {
+          e.preventDefault();
+          handleUndo();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleGlobalUndo);
+    return () => window.removeEventListener('keydown', handleGlobalUndo);
+  }, [undoStack]);
 
   const captureAndSetTabletopPhoto = () => {
     let photo = null;
@@ -375,6 +458,18 @@ export default function App() {
       label: 'Instruments', 
       icon: Gauge, 
       action: () => { setActiveTool('instruments'); setActiveMode('proteus'); setActiveCategory('Instruments'); } 
+    },
+    { 
+      id: 'code', 
+      label: 'Code Writer', 
+      icon: Code, 
+      action: () => { setActiveTool('code'); setActiveMode('code'); } 
+    },
+    { 
+      id: 'voice_settings', 
+      label: 'Voice Lang', 
+      icon: Volume2, 
+      action: () => setIsVoiceSettingsOpen(true) 
     }
   ];
 
@@ -633,6 +728,21 @@ export default function App() {
                   </div>
                 </button>
 
+                {/* Voice & Language Settings */}
+                <button
+                  onClick={() => {
+                    setIsMoreFeaturesOpen(false);
+                    setIsVoiceSettingsOpen(true);
+                  }}
+                  className="w-full px-3 py-2 hover:bg-green-50 text-left flex items-center gap-2.5 text-slate-800 border-t border-slate-100 cursor-pointer"
+                >
+                  <Volume2 className="w-4 h-4 text-green-700 shrink-0" />
+                  <div>
+                    <div className="text-xs font-semibold text-slate-900">Voice Assistant &amp; Languages</div>
+                    <div className="text-[10px] text-slate-500">Mute toggle, 8 regional languages &amp; speech speed</div>
+                  </div>
+                </button>
+
                 {/* Print Manual */}
                 <button
                   onClick={() => {
@@ -653,8 +763,40 @@ export default function App() {
           </div>
         </div>
 
-        {/* Right Action Cluster: Waveform Monitor + Save Circuit + Auth Profile + Tour Help */}
+        {/* Right Action Cluster: Undo + Voice Settings + Waveform Monitor + Save Circuit + Auth Profile */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Global Undo Button */}
+          <button
+            onClick={handleUndo}
+            disabled={undoStack.length === 0}
+            className={`flex items-center gap-1 px-2 py-1.5 rounded-lg border font-semibold text-xs ${
+              undoStack.length > 0
+                ? 'bg-white hover:bg-green-50 text-slate-800 border-slate-300 cursor-pointer'
+                : 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed'
+            }`}
+            title={undoStack.length > 0 ? `Undo last action (${undoStack[undoStack.length - 1]?.label}) [Ctrl+Z]` : 'Nothing to undo'}
+          >
+            <Undo2 className="w-3.5 h-3.5 text-green-700" />
+            <span className="hidden lg:inline">Undo</span>
+            {undoStack.length > 0 && (
+              <span className="px-1 rounded bg-green-100 text-green-900 font-mono text-[10px] border border-green-300">
+                {undoStack.length}
+              </span>
+            )}
+          </button>
+
+          {/* Separate Voice Assistant & Multi-Language Settings Button */}
+          <button
+            onClick={() => setIsVoiceSettingsOpen(true)}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-green-50 text-slate-800 border border-slate-300 font-semibold text-xs cursor-pointer"
+            title="Voice Assistant Settings (Mute & Multi-Language)"
+          >
+            <Volume2 className={`w-3.5 h-3.5 ${voiceSettings.speechEnabled ? 'text-green-700' : 'text-red-600'}`} />
+            <span className="hidden md:inline">Voice</span>
+            <span className="px-1 rounded bg-slate-100 text-slate-700 font-mono text-[10px] uppercase border border-slate-200">
+              {voiceSettings.lang}
+            </span>
+          </button>
           {/* Waveform Monitor Button */}
           <button
             onClick={() => setIsWaveformOpen(true)}
@@ -834,6 +976,11 @@ export default function App() {
                 setActiveMode('world3d');
                 setActiveTool('power');
               }}
+              onToggleExecute2D={() => setIsRunning((prev) => !prev)}
+              canUndo={undoStack.length > 0}
+              onUndo={handleUndo}
+              onPushUndo={pushUndoSnapshot}
+              requestConfirm={requestConfirm}
               activeCategory={activeCategory}
               setActiveCategory={setActiveCategory}
               onOpenPrintModal={handleOpenPrintModal}
@@ -871,6 +1018,10 @@ export default function App() {
               currentLang={currentLang}
               activeCategory={activeCategory}
               setActiveCategory={setActiveCategory}
+              canUndo={undoStack.length > 0}
+              onUndo={handleUndo}
+              onPushUndo={pushUndoSnapshot}
+              requestConfirm={requestConfirm}
             />
             {activeMode === 'world3d' && (
               <>
@@ -902,7 +1053,11 @@ export default function App() {
 
           {/* MODE 3: FIRMWARE & DIAGNOSTIC COMPILER */}
           <div className={`w-full h-full overflow-hidden ${activeMode === 'code' ? 'block' : 'hidden'}`}>
-            <CodeCompilerView />
+            <CodeCompilerView
+              placedComponents={placedComponents}
+              voltage={voltage}
+              current={current}
+            />
           </div>
         </main>
       </div>
@@ -1034,6 +1189,68 @@ export default function App() {
         telemetry={{ voltage, current, power }}
       />
 
+      {/* Separate Voice Assistant & Multi-Language Settings Modal */}
+      <VoiceSettingsModal
+        isOpen={isVoiceSettingsOpen}
+        onClose={() => setIsVoiceSettingsOpen(false)}
+        voiceSettings={voiceSettings}
+        onUpdateVoiceSettings={handleUpdateVoiceSettings}
+      />
+
+      {/* Global Confirmation Modal for Deletions & Sample Circuit Replacement */}
+      {confirmDialog && (
+        <div className="fixed inset-0 z-[100] bg-slate-900/40 flex items-center justify-center p-4 font-sans">
+          <div className="w-full max-w-md bg-white border border-slate-300 rounded-xl shadow-xl overflow-hidden">
+            <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center gap-2.5">
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center border shrink-0 ${
+                confirmDialog.variant === 'danger'
+                  ? 'bg-red-50 border-red-200 text-red-700'
+                  : 'bg-green-100 border-green-400 text-green-900'
+              }`}>
+                {confirmDialog.variant === 'danger' ? <Trash2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">{confirmDialog.title}</h3>
+                <p className="text-[11px] text-slate-500">Previous state will remain available via Undo (Ctrl+Z)</p>
+              </div>
+            </div>
+            <div className="p-4 text-xs text-slate-700 leading-relaxed">
+              {confirmDialog.message}
+            </div>
+            <div className="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+              <button
+                onClick={() => setConfirmDialog(null)}
+                className="px-3.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-xs cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  const fn = confirmDialog.onConfirm;
+                  setConfirmDialog(null);
+                  if (fn) fn();
+                }}
+                className={`px-3.5 py-1.5 rounded-lg font-bold text-xs border cursor-pointer ${
+                  confirmDialog.variant === 'danger'
+                    ? 'bg-red-600 hover:bg-red-700 text-white border-red-700'
+                    : 'bg-green-100 hover:bg-green-200 text-green-900 border-green-400'
+                }`}
+              >
+                {confirmDialog.confirmLabel || 'Confirm'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Undo Restored Toast */}
+      {undoNotice && (
+        <div className="fixed top-14 left-1/2 -translate-x-1/2 z-[95] bg-white border border-green-400 text-green-900 px-3.5 py-1.5 rounded-lg shadow-sm flex items-center gap-2 text-xs font-semibold font-sans">
+          <Undo2 className="w-3.5 h-3.5 text-green-700" />
+          <span>{undoNotice}</span>
+        </div>
+      )}
+
       {/* Global AI Circuit Assistant Chatbot with Real-time Diagnostics, Voice alerts & Viva practice */}
       <AICircuitAssistant
         placedComponents={placedComponents}
@@ -1048,6 +1265,9 @@ export default function App() {
         currentLang={currentLang}
         failureReport={failureReport}
         onRepairComponents={handleRepairComponents}
+        voiceSettings={voiceSettings}
+        onUpdateVoiceSettings={handleUpdateVoiceSettings}
+        onOpenVoiceSettings={() => setIsVoiceSettingsOpen(true)}
       />
     </div>
   );

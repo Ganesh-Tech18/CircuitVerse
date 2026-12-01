@@ -3,7 +3,7 @@ import {
   Bot, MessageSquare, Send, Sparkles, X, Minimize2, Maximize2, 
   HelpCircle, CheckCircle2, AlertTriangle, Cpu, Zap, ArrowRight, 
   Layers, RefreshCw, Lightbulb, Compass, Mic, MicOff, Volume2, VolumeX,
-  GraduationCap, Award, HelpCircle as QuestionIcon
+  GraduationCap, Award, HelpCircle as QuestionIcon, Settings
 } from 'lucide-react';
 import { getTranslation } from '../utils/indianLanguages';
 
@@ -59,7 +59,10 @@ export default function AICircuitAssistant({
   isRunning = true,
   currentLang = 'en',
   failureReport = null,
-  onRepairComponents = null
+  onRepairComponents = null,
+  voiceSettings = null,
+  onUpdateVoiceSettings = null,
+  onOpenVoiceSettings = null
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -67,9 +70,40 @@ export default function AICircuitAssistant({
   const [inputMessage, setInputMessage] = useState('');
   const [isTyping, setIsTyping] = useState(false);
 
-  // Voice Interaction State
+  // Voice Interaction State (synced cleanly with global VoiceSettingsModal)
   const [isListening, setIsListening] = useState(false);
-  const [speechEnabled, setSpeechEnabled] = useState(true);
+  const [localSpeechEnabled, setLocalSpeechEnabled] = useState(true);
+  const speechEnabled = voiceSettings ? voiceSettings.speechEnabled !== false : localSpeechEnabled;
+  const activeVoiceLang = voiceSettings?.lang || currentLang || 'en';
+  const activeVoiceLocale = voiceSettings?.locale || ({
+    en: 'en-IN', hi: 'hi-IN', mr: 'mr-IN', kn: 'kn-IN',
+    ta: 'ta-IN', te: 'te-IN', gu: 'gu-IN', bn: 'bn-IN'
+  }[activeVoiceLang] || 'en-IN');
+  const activeSpeechRate = voiceSettings?.rate || 1.0;
+
+  const speechEnabledRef = useRef(speechEnabled);
+  useEffect(() => {
+    speechEnabledRef.current = speechEnabled;
+    if (!speechEnabled && typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+  }, [speechEnabled]);
+
+  const toggleMuteSpeech = () => {
+    const next = !speechEnabled;
+    speechEnabledRef.current = next;
+    if (!next && typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    setLocalSpeechEnabled(next);
+    if (onUpdateVoiceSettings) {
+      onUpdateVoiceSettings({
+        ...(voiceSettings || { lang: activeVoiceLang, locale: activeVoiceLocale, rate: activeSpeechRate }),
+        speechEnabled: next
+      });
+    }
+  };
+
   const recognitionRef = useRef(null);
 
   // Viva Practice State
@@ -133,14 +167,19 @@ export default function AICircuitAssistant({
 
   // Web Speech API: Voice Output (TTS)
   const speakText = (text) => {
-    if (!speechEnabled || typeof window === 'undefined' || !window.speechSynthesis) return;
+    if (!speechEnabledRef.current || typeof window === 'undefined' || !window.speechSynthesis) return;
     try {
       window.speechSynthesis.cancel();
       // Clean markdown symbols for natural speech
       const cleanText = text.replace(/[*#$`]/g, '').slice(0, 280);
       const utterance = new SpeechSynthesisUtterance(cleanText);
-      utterance.rate = 1.05;
+      utterance.lang = activeVoiceLocale;
+      utterance.rate = activeSpeechRate;
       utterance.pitch = 1.0;
+      const voices = window.speechSynthesis.getVoices?.() || [];
+      const matchingVoice = voices.find((v) => v.lang?.toLowerCase().startsWith(activeVoiceLocale.toLowerCase()))
+        || voices.find((v) => v.lang?.toLowerCase().startsWith(activeVoiceLang.toLowerCase()));
+      if (matchingVoice) utterance.voice = matchingVoice;
       window.speechSynthesis.speak(utterance);
     } catch (e) {
       console.warn('Speech synthesis error:', e);
@@ -169,17 +208,7 @@ export default function AICircuitAssistant({
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
       recognition.interimResults = false;
-      
-      // Map language code for recognition
-      const langMap = {
-        en: 'en-IN',
-        hi: 'hi-IN',
-        kn: 'kn-IN',
-        ta: 'ta-IN',
-        te: 'te-IN',
-        mr: 'mr-IN'
-      };
-      recognition.lang = langMap[currentLang] || 'en-IN';
+      recognition.lang = activeVoiceLocale;
 
       recognition.onstart = () => {
         setIsListening(true);
@@ -268,12 +297,25 @@ export default function AICircuitAssistant({
 
   const diagnosticResult = runCircuitDiagnosis();
 
+  // Localized voice prefix & greeting helper for regional languages
+  const LANG_GREETINGS = {
+    hi: 'नमस्ते! सर्किट निरीक्षण तैयार है। ',
+    mr: 'नमस्कार! सर्किट तपासणी तयार आहे. ',
+    kn: 'ನಮಸ್ಕಾರ! ಸರ್ಕ್ಯೂಟ್ ವಿಶ್ಲೇಷಣೆ ಸಿದ್ಧವಾಗಿದೆ. ',
+    ta: 'வணக்கம்! சுற்று பகுப்பாய்வு தயாராக உள்ளது. ',
+    te: 'నమస్కారం! సర్క్యూట్ విశ్లేషణ సిద్ధంగా ఉంది. ',
+    gu: 'નમસ્તે! સર્કિટ વિશ્લેષણ તૈયાર છે. ',
+    bn: 'নমস্কার! সার্কিট বিশ্লেষণ প্রস্তুত। ',
+    en: ''
+  };
+
   // AI Response Generator
   const generateBotReply = (userQuery) => {
     const q = userQuery.toLowerCase();
+    const langPrefix = LANG_GREETINGS[activeVoiceLang] || '';
 
     if (q.includes('led') || q.includes('diode')) {
-      return `### 💡 5mm LED Connection Guide:
+      return `${langPrefix}### 💡 5mm LED Connection Guide:
 1. **Identify Polarity**:
    - **Anode (+)**: Longer lead. Connects to **+5V** through a current-limiting resistor.
    - **Cathode (-)**: Shorter lead with a flat notch. Connects to **Ground (GND)**.
@@ -301,7 +343,7 @@ export default function AICircuitAssistant({
 
     if (q.includes('short') || q.includes('check') || q.includes('fault') || q.includes('diagnos')) {
       const d = runCircuitDiagnosis();
-      return `### 🔍 Circuit Diagnostics Report:
+      return `${langPrefix}### 🔍 Circuit Diagnostics Report:
 - **Placed Components**: ${d.componentCount}
 - **Jumper Wires**: ${d.wireCount}
 - **Operating Telemetry**: ${voltage.toFixed(2)} V @ ${current.toFixed(2)} A (${power.toFixed(2)} W)
@@ -321,7 +363,7 @@ ${d.recommendations.length > 0 ? `\n**💡 Recommendations:**\n` + d.recommendat
 - **Electrical Power**: $P = V \\times I = ${voltage.toFixed(2)} \\times ${current.toFixed(2)} = \\mathbf{${power.toFixed(2)}\\,\\text{W}}$`;
     }
 
-    return `I understand you are asking about: "${userQuery}".
+    return `${langPrefix}I understand you are asking about: "${userQuery}".
 
 To get the most accurate circuit behavior:
 1. Ensure components are connected via positive rail (Red) and ground rail (Blue) on the breadboard.
@@ -373,11 +415,11 @@ To get the most accurate circuit behavior:
 
   return (
     <>
-      {/* ── Floating Launcher Button (Bottom-right) ── */}
+      {/* ── Floating Launcher Button (Bottom-Left, clear of Oscilloscope & Scope View) ── */}
       {!isOpen && (
         <button
           onClick={() => { setIsOpen(true); setIsMinimized(false); }}
-          className={`absolute bottom-20 right-5 z-40 flex items-center gap-2.5 px-4 py-2.5 rounded-xl font-semibold border cursor-pointer shadow-sm ${
+          className={`fixed bottom-4 left-16 z-40 flex items-center gap-2.5 px-3.5 py-2 rounded-xl font-semibold border cursor-pointer shadow-sm ${
             failureReport?.failureAlerts?.length > 0
               ? 'bg-red-50 text-red-800 border-red-300 hover:bg-red-100'
               : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-50'
@@ -411,14 +453,14 @@ To get the most accurate circuit behavior:
         <div
           className={`fixed z-50 shadow-lg border border-slate-300 rounded-xl overflow-hidden flex flex-col bg-white ${
             isMinimized
-              ? 'bottom-20 right-5 w-72 h-14'
-              : 'top-14 bottom-20 right-4 w-[430px] max-w-[calc(100vw-2rem)]'
+              ? 'bottom-4 left-16 w-72 h-14'
+              : 'top-14 bottom-4 left-16 w-[410px] max-w-[calc(100vw-5rem)]'
           }`}
         >
-          {/* Quick Exit Floating Tab on Left Border */}
+          {/* Quick Exit Floating Tab on Right Border */}
           <button
             onClick={() => setIsOpen(false)}
-            className="absolute -left-9 top-3 w-9 h-8 rounded-l-lg bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center shadow-sm border-y border-l border-slate-300 cursor-pointer"
+            className="absolute -right-9 top-3 w-9 h-8 rounded-r-lg bg-white hover:bg-slate-100 text-slate-700 flex items-center justify-center shadow-sm border-y border-r border-slate-300 cursor-pointer"
             title="Exit Chatbot (Esc)"
           >
             <X className="w-4 h-4" />
@@ -438,19 +480,28 @@ To get the most accurate circuit behavior:
                 <div className="text-[10px] text-slate-500 flex items-center gap-1 font-mono">
                   <span>Voice Lab Co-Pilot</span>
                   <span>•</span>
-                  <span className="text-green-700 font-semibold">Online</span>
+                  <span className="text-green-700 font-semibold uppercase">{activeVoiceLang}</span>
                 </div>
               </div>
             </div>
 
-            {/* Window Controls: Speech Toggle + Minimize + Exit */}
+            {/* Window Controls: Language Settings + Speech Mute + Minimize + Exit */}
             <div className="flex items-center gap-1.5">
+              {onOpenVoiceSettings && (
+                <button
+                  onClick={onOpenVoiceSettings}
+                  className="w-7 h-7 rounded-lg bg-white hover:bg-green-50 text-slate-600 hover:text-green-900 border border-slate-200 flex items-center justify-center cursor-pointer"
+                  title="Voice Language & Speed Settings"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                </button>
+              )}
               <button
-                onClick={() => setSpeechEnabled(!speechEnabled)}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center border ${
+                onClick={toggleMuteSpeech}
+                className={`w-7 h-7 rounded-lg flex items-center justify-center border cursor-pointer ${
                   speechEnabled
                     ? 'bg-green-100 text-green-900 border-green-300 hover:bg-green-200'
-                    : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+                    : 'bg-red-50 text-red-700 border-red-300 hover:bg-red-100'
                 }`}
                 title={speechEnabled ? "Voice Output Active (Click to Mute)" : "Voice Muted (Click to Unmute)"}
               >

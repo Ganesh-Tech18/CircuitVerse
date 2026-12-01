@@ -19,69 +19,73 @@ function createSilkscreenCanvas(width, height, drawFn) {
   return tex;
 }
 
+// Cache generated canvas textures & shared pin geometries for fast 3D rendering
+const nameplateTexCache = new Map();
+const sharedPinGeoCache = new Map();
+const sharedDownwardPinMat = new THREE.MeshStandardMaterial({
+  color: 0xd4d4d8,
+  metalness: 0.9,
+  roughness: 0.2
+});
+
 /**
  * Creates high-contrast, photorealistic top silkscreen nameplate for components
  * mentioning Component Name and Type / Spec prominently on top face
  */
 function createTopNamePlate(title, subTitle, width = 0.28, length = 0.16, options = {}) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-
   const bg = options.bgColor || '#090e1a';
   const border = options.borderColor || '#38bdf8';
   const titleColor = options.titleColor || '#ffffff';
   const subColor = options.subColor || '#38bdf8';
+  const cacheKey = `${title}|${subTitle}|${bg}|${border}|${titleColor}|${subColor}`;
 
-  // Rounded rectangle background
-  ctx.fillStyle = bg;
-  ctx.beginPath();
-  if (ctx.roundRect) {
-    ctx.roundRect(4, 4, 504, 248, 16);
-  } else {
-    ctx.rect(4, 4, 504, 248);
+  let tex = nameplateTexCache.get(cacheKey);
+  if (!tex) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(4, 4, 504, 248, 16);
+    } else {
+      ctx.rect(4, 4, 504, 248);
+    }
+    ctx.fill();
+
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 6;
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(14, 14, 484, 228);
+
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(28, 28, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = titleColor;
+    ctx.font = '900 34px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText((title || 'COMPONENT').toUpperCase(), 256, 95);
+
+    ctx.fillStyle = subColor;
+    ctx.font = 'bold 22px monospace';
+    ctx.fillText((subTitle || 'ELECTRONICS MODULE').toUpperCase(), 256, 165);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.font = '16px monospace';
+    ctx.fillText('PIVOT HARDWARE · RoHS COMPLIANT', 256, 215);
+
+    tex = new THREE.CanvasTexture(canvas);
+    tex.minFilter = THREE.LinearFilter;
+    nameplateTexCache.set(cacheKey, tex);
   }
-  ctx.fill();
-
-  // High-contrast silkscreen border
-  ctx.strokeStyle = border;
-  ctx.lineWidth = 6;
-  ctx.stroke();
-
-  // Inner decorative accent frame
-  ctx.strokeStyle = 'rgba(255,255,255,0.18)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(14, 14, 484, 228);
-
-  // Pin 1 Index Dot
-  ctx.fillStyle = '#fbbf24';
-  ctx.beginPath();
-  ctx.arc(28, 28, 8, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Component Name (Large Bold Silkscreen)
-  ctx.fillStyle = titleColor;
-  ctx.font = '900 36px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  
-  const displayTitle = (title || 'COMPONENT').toUpperCase();
-  ctx.fillText(displayTitle, 256, 95);
-
-  // Component Type / Spec (Subtitle font)
-  ctx.fillStyle = subColor;
-  ctx.font = 'bold 24px monospace';
-  const displaySub = (subTitle || 'ELECTRONICS MODULE').toUpperCase();
-  ctx.fillText(displaySub, 256, 165);
-
-  // Bottom micro pinout / serial marking
-  ctx.fillStyle = 'rgba(255,255,255,0.4)';
-  ctx.font = '16px monospace';
-  ctx.fillText('PIVOT HARDWARE · RoHS COMPLIANT', 256, 215);
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.minFilter = THREE.LinearFilter;
 
   const plateMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(width, length),
@@ -93,22 +97,18 @@ function createTopNamePlate(title, subTitle, width = 0.28, length = 0.16, option
 
 /**
  * Adds visible downward connector pins extending below the component body
- * directly into the breadboard tie-points
+ * directly into the breadboard tie-points (reuses shared geometry & material for high FPS)
  */
 function addDownwardPins(group, pinPositions, pinLength = 0.045, pinRadius = 0.0035) {
-  const pinMat = new THREE.MeshStandardMaterial({
-    color: 0xd4d4d8,
-    metalness: 0.95,
-    roughness: 0.15
-  });
+  const geoKey = `${pinLength}_${pinRadius}`;
+  let pinGeo = sharedPinGeoCache.get(geoKey);
+  if (!pinGeo) {
+    pinGeo = new THREE.CylinderGeometry(pinRadius, pinRadius, pinLength, 6);
+    sharedPinGeoCache.set(geoKey, pinGeo);
+  }
   pinPositions.forEach(([px, pz]) => {
-    const leg = new THREE.Mesh(
-      new THREE.CylinderGeometry(pinRadius, pinRadius, pinLength, 10),
-      pinMat
-    );
-    // Position leg so it extends downwards from the underside of the component into the breadboard holes
+    const leg = new THREE.Mesh(pinGeo, sharedDownwardPinMat);
     leg.position.set(px, -pinLength / 2 + 0.015, pz);
-    leg.castShadow = true;
     group.add(leg);
   });
 }
@@ -1956,7 +1956,352 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
     }
 
     // ══════════════════════════════════════════════════════════════════════════
-    // 21. DEFAULT DYNAMIC IC / MODULE / BREAKOUT BOARD
+    // 21. 4x4 MATRIX MEMBRANE KEYPAD
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'keypad_4x4': {
+      const padMat = new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0x0f172a, roughness: 0.5 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.012, 0.34), padMat);
+      base.position.y = 0.008;
+      root.add(base);
+
+      const keys = ['1', '2', '3', 'A', '4', '5', '6', 'B', '7', '8', '9', 'C', '*', '0', '#', 'D'];
+      const keyBlueMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 });
+      const keyRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
+      const keyGeo = new THREE.BoxGeometry(0.058, 0.008, 0.058);
+
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          const isColD = c === 3;
+          const kMesh = new THREE.Mesh(keyGeo, isColD ? keyRedMat : keyBlueMat);
+          kMesh.position.set(-0.105 + c * 0.07, 0.016, -0.105 + r * 0.07);
+          root.add(kMesh);
+        }
+      }
+
+      const keypadTex = createSilkscreenCanvas(256, 256, (ctx) => {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, 256, 256);
+        keys.forEach((k, i) => {
+          const r = Math.floor(i / 4);
+          const c = i % 4;
+          ctx.fillStyle = c === 3 ? '#dc2626' : '#0284c7';
+          ctx.fillRect(16 + c * 58, 16 + r * 58, 48, 48);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 28px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(k, 40 + c * 58, 50 + r * 58);
+        });
+      });
+      const overlay = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.30, 0.30),
+        new THREE.MeshBasicMaterial({ map: keypadTex })
+      );
+      overlay.rotation.x = -Math.PI / 2;
+      overlay.position.set(0, 0.021, 0);
+      root.add(overlay);
+
+      // Flat ribbon cable + 8-pin header
+      const ribbon = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.005, 0.10),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+      );
+      ribbon.position.set(0, 0.008, 0.21);
+      root.add(ribbon);
+
+      const pins = [];
+      for (let x = -0.07; x <= 0.07; x += 0.02) pins.push([x, 0.25]);
+      addDownwardPins(root, pins, 0.04, 0.003);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 22. LCD 16x2 I2C DISPLAY
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'lcd_16x2_i2c': {
+      const pcbMat = new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0x15803d, roughness: 0.35 });
+      const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.02, 0.20), pcbMat);
+      pcb.position.y = 0.015;
+      root.add(pcb);
+
+      const bezel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.38, 0.032, 0.14),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3 })
+      );
+      bezel.position.set(0, 0.036, 0);
+      root.add(bezel);
+
+      const lcdTex = createSilkscreenCanvas(512, 192, (ctx) => {
+        ctx.fillStyle = isRunning ? '#84cc16' : '#365314';
+        ctx.fillRect(0, 0, 512, 192);
+        ctx.fillStyle = '#14532d';
+        ctx.font = 'bold 34px monospace';
+        ctx.fillText('PIVOT LAB  16x2', 24, 72);
+        ctx.fillText(isRunning ? `V:${voltVal.toFixed(1)}V  I2C:0x27` : 'DISPLAY READY', 24, 138);
+      });
+      const lcdFace = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.34, 0.11),
+        new THREE.MeshBasicMaterial({ map: lcdTex })
+      );
+      lcdFace.rotation.x = -Math.PI / 2;
+      lcdFace.position.set(0, 0.053, 0);
+      root.add(lcdFace);
+
+      addDownwardPins(root, [[-0.06, 0.09], [-0.02, 0.09], [0.02, 0.09], [0.06, 0.09]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 23. RFID READER & CARD (MFRC522)
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'rfid_rc522': {
+      const pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.018, 0.34),
+        new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0x0284c7, roughness: 0.35 })
+      );
+      pcb.position.y = 0.012;
+      root.add(pcb);
+
+      const rfidPlate = createTopNamePlate('RFID RC522', '13.56MHZ SPI', 0.22, 0.26, { borderColor: '#bae6fd', bgColor: '#0369a1' });
+      rfidPlate.position.set(0, 0.022, -0.02);
+      root.add(rfidPlate);
+
+      // White RFID Mifare Smart Card hovering slightly beside reader
+      const card = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.006, 0.26),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 })
+      );
+      card.position.set(0.18, 0.024, 0);
+      card.rotation.y = 0.15;
+      root.add(card);
+
+      const rcPins = [];
+      for (let x = -0.07; x <= 0.07; x += 0.02) rcPins.push([x, 0.15]);
+      addDownwardPins(root, rcPins, 0.04, 0.003);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 24. VL53L0X ToF LASER & MPU6050 6-AXIS IMU
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'vl53l0x_tof':
+    case 'mpu6050_imu': {
+      const isTof = comp.type === 'vl53l0x_tof';
+      const pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.016, 0.14),
+        new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : (isTof ? 0x7e22ce : 0x0369a1), roughness: 0.35 })
+      );
+      pcb.position.y = 0.012;
+      root.add(pcb);
+
+      const chip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.045, 0.014, 0.035),
+        new THREE.MeshStandardMaterial({ color: isTof ? 0x94a3b8 : 0x0f172a, roughness: 0.3 })
+      );
+      chip.position.set(0, 0.024, -0.01);
+      root.add(chip);
+
+      const plate = createTopNamePlate(
+        isTof ? 'VL53L0X TOF' : 'MPU6050 IMU',
+        isTof ? 'LASER 2M I2C' : '6-AXIS GYRO I2C',
+        0.15,
+        0.09,
+        { borderColor: isTof ? '#e9d5ff' : '#bae6fd', bgColor: isTof ? '#4c1d95' : '#0c4a6e' }
+      );
+      plate.position.set(0, 0.021, 0.01);
+      root.add(plate);
+
+      const pArr = [];
+      for (let x = -0.05; x <= 0.05; x += 0.02) pArr.push([x, 0.06]);
+      addDownwardPins(root, pArr, 0.04, 0.003);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 25. COIN VIBRATION MOTOR
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'coin_vibration_motor': {
+      const coinMat = new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.85, roughness: 0.25 });
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 20), coinMat);
+      disc.position.y = 0.014;
+      root.add(disc);
+
+      const plate = createTopNamePlate('COIN MOTOR', 'HAPTIC 3-5V', 0.09, 0.05, { borderColor: '#f59e0b', bgColor: '#1e293b' });
+      plate.position.set(0, 0.025, 0);
+      root.add(plate);
+
+      addDownwardPins(root, [[-0.03, 0.05], [0.03, 0.05]], 0.04, 0.003);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 26. 18650 LI-ION CELL + HOLDER
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'liion_18650': {
+      const holder = new THREE.Mesh(
+        new THREE.BoxGeometry(0.30, 0.065, 0.11),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.65 })
+      );
+      holder.position.y = 0.035;
+      root.add(holder);
+
+      const cell = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.042, 0.042, 0.26, 18),
+        new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0x16a34a, roughness: 0.35 })
+      );
+      cell.rotation.z = Math.PI / 2;
+      cell.position.set(0, 0.052, 0);
+      root.add(cell);
+
+      const plate = createTopNamePlate('18650 LI-ION', '3.7V 2600MAH', 0.22, 0.06, { borderColor: '#4ade80', bgColor: '#052e16' });
+      plate.position.set(0, 0.096, 0);
+      root.add(plate);
+
+      addDownwardPins(root, [[-0.12, 0], [0.12, 0]], 0.045, 0.0035);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 27. TP4056 CHARGER & MT3608 BOOST CONVERTER
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'tp4056_charger':
+    case 'mt3608_boost': {
+      const isTp = comp.type === 'tp4056_charger';
+      const pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.018, 0.14),
+        new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : (isTp ? 0x0369a1 : 0x1d4ed8), roughness: 0.35 })
+      );
+      pcb.position.y = 0.012;
+      root.add(pcb);
+
+      if (isTp) {
+        const usbc = new THREE.Mesh(
+          new THREE.BoxGeometry(0.055, 0.026, 0.065),
+          new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.85, roughness: 0.2 })
+        );
+        usbc.position.set(-0.095, 0.025, 0);
+        root.add(usbc);
+      } else {
+        const inductor = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 0.036, 0.06),
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
+        );
+        inductor.position.set(-0.03, 0.035, -0.02);
+        root.add(inductor);
+
+        const trimpot = new THREE.Mesh(
+          new THREE.BoxGeometry(0.04, 0.045, 0.04),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 })
+        );
+        trimpot.position.set(0.04, 0.04, 0.02);
+        root.add(trimpot);
+      }
+
+      const plate = createTopNamePlate(
+        isTp ? 'TP4056 CHARGER' : 'MT3608 BOOST',
+        isTp ? 'USB-C 1A BMS' : 'STEP-UP 2A',
+        0.18,
+        0.09,
+        { borderColor: '#38bdf8', bgColor: '#0f172a' }
+      );
+      plate.position.set(0, 0.024, 0);
+      root.add(plate);
+
+      addDownwardPins(root, [[-0.08, -0.05], [-0.08, 0.05], [0.08, -0.05], [0.08, 0.05]], 0.04, 0.003);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 28. PERFBOARD, SLIDE SWITCH, CONNECTORS & SMART CANE HOUSING
+    // ══════════════════════════════════════════════════════════════════════════
+    case 'perfboard': {
+      const perfMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.45 });
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.016, 0.26), perfMat);
+      board.position.y = 0.01;
+      root.add(board);
+
+      const plate = createTopNamePlate('PERFBOARD', '5x7CM PROTOTYPE PCB', 0.30, 0.16, { borderColor: '#fbbf24', bgColor: '#14532d' });
+      plate.position.set(0, 0.019, 0);
+      root.add(plate);
+      addDownwardPins(root, [[-0.14, -0.10], [-0.14, 0.10], [0.14, -0.10], [0.14, 0.10]], 0.04, 0.003);
+      break;
+    }
+
+    case 'slide_switch': {
+      const casing = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.045, 0.07),
+        new THREE.MeshStandardMaterial({ color: 0xd4d4d8, metalness: 0.8, roughness: 0.3 })
+      );
+      casing.position.y = 0.025;
+      root.add(casing);
+
+      const slider = new THREE.Mesh(
+        new THREE.BoxGeometry(0.03, 0.035, 0.035),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5 })
+      );
+      slider.position.set(-0.02, 0.06, 0);
+      root.add(slider);
+
+      addDownwardPins(root, [[-0.045, 0], [0, 0], [0.045, 0]], 0.045, 0.003);
+      break;
+    }
+
+    case 'jst_connector':
+    case 'jumper_wire_pack': {
+      const isJst = comp.type === 'jst_connector';
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.045, 0.09),
+        new THREE.MeshStandardMaterial({ color: isJst ? 0xf8fafc : 0x1e293b, roughness: 0.4 })
+      );
+      body.position.y = 0.025;
+      root.add(body);
+      const plate = createTopNamePlate(
+        isJst ? '4-PIN CONNECTOR' : 'JUMPER WIRE BUS',
+        isJst ? 'JST / SCREW HEADER' : 'DUPONT SPLICE',
+        0.16,
+        0.07,
+        { borderColor: '#22c55e', bgColor: '#0f172a' }
+      );
+      plate.position.set(0, 0.049, 0);
+      root.add(plate);
+      addDownwardPins(root, [[-0.06, 0], [-0.02, 0], [0.02, 0], [0.06, 0]], 0.04, 0.003);
+      break;
+    }
+
+    case 'smart_cane_housing': {
+      // Ergonomic 3D-Printed / PVC Handle Enclosure + Reflective Aluminum Cane Shaft
+      const handleMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
+      const shaftMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.4 });
+      const redBandMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35 });
+
+      const handleBox = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.085, 0.14), handleMat);
+      handleBox.position.set(-0.18, 0.048, 0);
+      root.add(handleBox);
+
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.48, 16), shaftMat);
+      shaft.rotation.z = Math.PI / 2;
+      shaft.position.set(0.16, 0.045, 0);
+      root.add(shaft);
+
+      const redStripe = new THREE.Mesh(new THREE.CylinderGeometry(0.0275, 0.0275, 0.10, 16), redBandMat);
+      redStripe.rotation.z = Math.PI / 2;
+      redStripe.position.set(0.32, 0.045, 0);
+      root.add(redStripe);
+
+      const sosBtn = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.018, 0.018, 0.02, 12),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.3 })
+      );
+      sosBtn.position.set(-0.18, 0.095, 0);
+      root.add(sosBtn);
+
+      const plate = createTopNamePlate('SMART CANE HOUSING', 'PVC / 3D HANDLE + SHAFT', 0.22, 0.11, { borderColor: '#22c55e', bgColor: '#0f172a' });
+      plate.position.set(-0.18, 0.092, 0);
+      root.add(plate);
+      break;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // 29. DEFAULT DYNAMIC IC / MODULE / BREAKOUT BOARD
     // ══════════════════════════════════════════════════════════════════════════
     default: {
       // Dark Epoxy Molded DIP IC Body

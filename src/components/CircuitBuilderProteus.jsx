@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { 
-  Play, Trash2, RotateCw, Cpu, CheckCircle2, ArrowRight, Printer,
+  Play, Square, Trash2, RotateCw, Undo2, Cpu, CheckCircle2, ArrowRight, Printer,
   ChevronDown, FileText, Camera, Edit3, X, Sliders, Check, Zap, Sparkles, Search
 } from 'lucide-react';
 import Oscilloscope2DWidget from './Oscilloscope2DWidget';
 import CircuitoComponentPicker from './CircuitoComponentPicker';
+import { getDistinctWireColor } from '../utils/wireColors';
 
 // Common presets for variable components
 const COMPONENT_VALUE_PRESETS = {
@@ -26,7 +27,13 @@ const COMPONENT_VALUE_PRESETS = {
   ammeter: ['0-1mA (µA)', '0-10mA', '0-100mA', '0-10A Range'],
   solar: ['5W 3V', '10W 5.2V', '25W 12V', '50W 18V'],
   led: ['Red 1.8V', 'Green 2.2V', 'Blue 3.2V', 'Yellow 2.0V', 'White 3.3V'],
-  battery: ['3.7V Li-Po', '7.4V 2S', '11.1V 3S', '12V Lead-Acid']
+  battery: ['3.7V Li-Po', '7.4V 2S', '11.1V 3S', '12V Lead-Acid'],
+  liion_18650: ['3.7V 2600mAh', '3.7V 3000mAh', '4.2V Charged'],
+  mt3608_boost: ['5.0V Boost Out', '9.0V Boost Out', '12.0V Boost Out'],
+  tp4056_charger: ['5V USB-C 1A', '5V Micro-USB 1A'],
+  lcd_16x2_i2c: ['0x27 Green 16x2', '0x27 Blue 16x2', '0x3F Blue 16x2'],
+  slide_switch: ['ON (Closed)', 'OFF (Open)'],
+  buzzer: ['Active 5V 2.3kHz', 'Active 3.3V', 'Passive Piezo']
 };
 
 export const COMPONENT_CATALOG = [
@@ -85,30 +92,103 @@ export const COMPONENT_CATALOG = [
 
   // Sensors
   { type: 'ldr_module', label: 'LDR Light Sensor', category: 'Sensors', pins: [
-    { id: 'vcc', name: 'VCC', x: 0, y: 14 }, { id: 'gnd', name: 'GND', x: 0, y: 34 }, { id: 'ao', name: 'AO', x: 100, y: 24 }
+    { id: 'vcc', name: 'VCC (+5V)', x: 0, y: 14 }, { id: 'gnd', name: 'GND (0V)', x: 0, y: 34 }, { id: 'ao', name: 'AO (Analog Out)', x: 100, y: 24 }
   ], val: 'Analog LDR' },
   { type: 'mq2_sensor', label: 'MQ-2 Gas / Smoke', category: 'Sensors', pins: [
-    { id: 'vcc', name: 'VCC', x: 0, y: 14 }, { id: 'gnd', name: 'GND', x: 0, y: 34 }, { id: 'ao', name: 'AO', x: 100, y: 24 }
+    { id: 'vcc', name: 'VCC (+5V)', x: 0, y: 14 }, { id: 'gnd', name: 'GND (0V)', x: 0, y: 34 }, { id: 'ao', name: 'AO (Gas Out)', x: 100, y: 24 }
   ], val: 'Smoke/Gas 5V' },
   { type: 'ultrasonic', label: 'HC-SR04 Ultrasonic', category: 'Sensors', pins: [
-    { id: 'vcc', name: 'VCC', x: 0, y: 12 }, { id: 'trig', name: 'TRIG', x: 0, y: 24 }, { id: 'echo', name: 'ECHO', x: 100, y: 24 }, { id: 'gnd', name: 'GND', x: 100, y: 36 }
+    { id: 'vcc', name: 'VCC (+5V)', x: 0, y: 12 }, { id: 'trig', name: 'TRIG (Trigger)', x: 0, y: 36 }, { id: 'echo', name: 'ECHO (Echo Out)', x: 100, y: 12 }, { id: 'gnd', name: 'GND (0V)', x: 100, y: 36 }
   ], val: '2cm - 400cm' },
+  { type: 'vl53l0x_tof', label: 'VL53L0X ToF Laser Sensor', category: 'Sensors', pins: [
+    { id: 'vcc', name: 'VIN (2.8-5V)', x: 0, y: 16 },
+    { id: 'gnd', name: 'GND (0V)', x: 0, y: 42 },
+    { id: 'xshut', name: 'XSHUT (Enable)', x: 0, y: 68 },
+    { id: 'scl', name: 'SCL (I2C Clk)', x: 145, y: 16 },
+    { id: 'sda', name: 'SDA (I2C Data)', x: 145, y: 42 },
+    { id: 'gpio1', name: 'GPIO1 (INT)', x: 145, y: 68 }
+  ], val: 'Laser 2m I2C' },
+  { type: 'mpu6050_imu', label: 'MPU6050 6-Axis IMU', category: 'Sensors', pins: [
+    { id: 'vcc', name: 'VCC (3.3-5V)', x: 0, y: 14 },
+    { id: 'gnd', name: 'GND (0V)', x: 0, y: 34 },
+    { id: 'scl', name: 'SCL (I2C Clk)', x: 0, y: 54 },
+    { id: 'sda', name: 'SDA (I2C Data)', x: 0, y: 74 },
+    { id: 'xda', name: 'XDA (Aux Data)', x: 145, y: 14 },
+    { id: 'xcl', name: 'XCL (Aux Clk)', x: 145, y: 34 },
+    { id: 'ad0', name: 'AD0 (I2C Addr)', x: 145, y: 54 },
+    { id: 'int', name: 'INT (Data Rdy)', x: 145, y: 74 }
+  ], val: 'GY-521 6-DOF' },
+  { type: 'rfid_rc522', label: 'RFID Reader + Card (RC522)', category: 'Sensors', pins: [
+    { id: 'sda', name: 'SDA / SS (CS)', x: 0, y: 14 },
+    { id: 'sck', name: 'SCK (SPI Clk)', x: 0, y: 34 },
+    { id: 'mosi', name: 'MOSI (SPI In)', x: 0, y: 54 },
+    { id: 'miso', name: 'MISO (SPI Out)', x: 0, y: 74 },
+    { id: 'irq', name: 'IRQ (Interrupt)', x: 145, y: 14 },
+    { id: 'gnd', name: 'GND (0V)', x: 145, y: 34 },
+    { id: 'rst', name: 'RST (Reset)', x: 145, y: 54 },
+    { id: 'vcc33', name: '3.3V (Power)', x: 145, y: 74 }
+  ], val: 'MFRC522 + Tag 13.56MHz' },
+  { type: 'keypad_4x4', label: '4x4 Matrix Membrane Keypad', category: 'Sensors', pins: [
+    { id: 'r1', name: 'R1 (Row 1)', x: 0, y: 14 },
+    { id: 'r2', name: 'R2 (Row 2)', x: 0, y: 34 },
+    { id: 'r3', name: 'R3 (Row 3)', x: 0, y: 54 },
+    { id: 'r4', name: 'R4 (Row 4)', x: 0, y: 74 },
+    { id: 'c1', name: 'C1 (Col 1)', x: 145, y: 14 },
+    { id: 'c2', name: 'C2 (Col 2)', x: 145, y: 34 },
+    { id: 'c3', name: 'C3 (Col 3)', x: 145, y: 54 },
+    { id: 'c4', name: 'C4 (Col 4)', x: 145, y: 74 }
+  ], val: '16-Key Matrix' },
   { type: 'dht11', label: 'DHT11 Temp/Humidity', category: 'Sensors', pins: [
-    { id: 'vcc', name: 'VCC', x: 0, y: 14 }, { id: 'data', name: 'DATA', x: 100, y: 24 }, { id: 'gnd', name: 'GND', x: 0, y: 34 }
+    { id: 'vcc', name: 'VCC (+5V)', x: 0, y: 14 }, { id: 'data', name: 'DATA (Signal)', x: 100, y: 24 }, { id: 'gnd', name: 'GND (0V)', x: 0, y: 34 }
   ], val: '0-50°C / 20-90%' },
 
-  // Actuators
+  // Actuators & Displays
   { type: 'servo_motor', label: 'SG90 Servo Motor', category: 'Actuators', pins: [
-    { id: 'pwm', name: 'SIG PWM', x: 0, y: 14 }, { id: 'vcc', name: '5V Red', x: 0, y: 34 }, { id: 'gnd', name: 'GND Brn', x: 100, y: 24 }
+    { id: 'pwm', name: 'SIG (PWM)', x: 0, y: 14 }, { id: 'vcc', name: 'VCC (+5V Red)', x: 0, y: 34 }, { id: 'gnd', name: 'GND (Brown)', x: 100, y: 24 }
   ], val: '0° - 180°' },
-  { type: 'dc_motor', label: 'DC Gear Motor', category: 'Actuators', pins: [{ id: 'm1', name: 'M+', x: 0, y: 24 }, { id: 'm2', name: 'M-', x: 100, y: 24 }], val: '6V / 200RPM' },
+  { type: 'dc_motor', label: 'DC Gear Motor', category: 'Actuators', pins: [{ id: 'm1', name: 'M+ (Pos)', x: 0, y: 24 }, { id: 'm2', name: 'M- (Neg)', x: 100, y: 24 }], val: '6V / 200RPM' },
+  { type: 'coin_vibration_motor', label: 'Coin Vibration Motor', category: 'Actuators', pins: [
+    { id: 'pos', name: 'VCC + (Red)', x: 0, y: 24 }, { id: 'neg', name: 'GND - (Blue)', x: 100, y: 24 }
+  ], val: '3V-5V Haptic' },
   { type: 'relay_module', label: '5V Relay Module', category: 'Actuators', pins: [
-    { id: 'vcc', name: 'VCC', x: 0, y: 14 }, { id: 'in', name: 'IN', x: 0, y: 34 }, { id: 'gnd', name: 'GND', x: 50, y: 48 },
-    { id: 'com', name: 'COM', x: 100, y: 16 }, { id: 'no', name: 'NO', x: 100, y: 34 }
+    { id: 'vcc', name: 'VCC (+5V)', x: 0, y: 14 }, { id: 'in', name: 'IN (Ctrl)', x: 0, y: 34 }, { id: 'gnd', name: 'GND (0V)', x: 50, y: 48 },
+    { id: 'com', name: 'COM (Common)', x: 100, y: 16 }, { id: 'no', name: 'NO (Norm Open)', x: 100, y: 34 }
   ], val: '5V / 10A' },
-  { type: 'buzzer', label: 'Active Piezo Buzzer', category: 'Actuators', pins: [{ id: 'pos', name: '+', x: 0, y: 24 }, { id: 'neg', name: '-', x: 100, y: 24 }], val: '5V / 2.3kHz' },
+  { type: 'buzzer', label: 'Active Piezo Buzzer', category: 'Actuators', pins: [
+    { id: 'pos', name: 'VCC + (Signal)', x: 0, y: 24 }, { id: 'neg', name: 'GND - (0V)', x: 100, y: 24 }
+  ], val: 'Active 5V / 2.3kHz' },
+  { type: 'lcd_16x2_i2c', label: 'LCD 16x2 I2C Display', category: 'Actuators', pins: [
+    { id: 'gnd', name: 'GND (0V)', x: 0, y: 12 },
+    { id: 'vcc', name: 'VCC (+5V)', x: 0, y: 36 },
+    { id: 'sda', name: 'SDA (I2C Data)', x: 100, y: 12 },
+    { id: 'scl', name: 'SCL (I2C Clk)', x: 100, y: 36 }
+  ], val: '16x2 I2C (0x27)' },
 
-  // Prototyping & Breadboard
+  // Power Storage, Chargers & Boost
+  { type: 'liion_18650', label: '18650 Li-Ion Cell + Holder', category: 'Power', pins: [
+    { id: 'pos', name: 'B+ (+3.7V)', x: 0, y: 24 }, { id: 'neg', name: 'B- (0V GND)', x: 100, y: 24 }
+  ], val: '3.7V 2600mAh' },
+  { type: 'tp4056_charger', label: 'TP4056 Li-Ion Charger', category: 'Power', pins: [
+    { id: 'in_pos', name: 'IN+ (5V USB)', x: 0, y: 16 },
+    { id: 'in_neg', name: 'IN- (USB GND)', x: 0, y: 68 },
+    { id: 'bat_pos', name: 'B+ (Cell +)', x: 55, y: 0 },
+    { id: 'bat_neg', name: 'B- (Cell -)', x: 55, y: 85 },
+    { id: 'out_pos', name: 'OUT+ (Load +)', x: 145, y: 16 },
+    { id: 'out_neg', name: 'OUT- (Load -)', x: 145, y: 68 }
+  ], val: '1A BMS USB-C' },
+  { type: 'mt3608_boost', label: 'MT3608 Step-Up Boost', category: 'Power', pins: [
+    { id: 'in_pos', name: 'VIN+ (In +)', x: 0, y: 12 },
+    { id: 'in_neg', name: 'VIN- (In -)', x: 0, y: 36 },
+    { id: 'out_pos', name: 'VOUT+ (+5V/+12V)', x: 100, y: 12 },
+    { id: 'out_neg', name: 'VOUT- (Out -)', x: 100, y: 36 }
+  ], val: '2V-24V -> 5V/12V 2A' },
+  { type: 'slide_switch', label: 'SPDT Power Slide Switch', category: 'Passives', pins: [
+    { id: 't1', name: 'PIN 1 (ON)', x: 0, y: 24 },
+    { id: 'com', name: 'COM (Mid)', x: 50, y: 48 },
+    { id: 't2', name: 'PIN 2 (OFF)', x: 100, y: 24 }
+  ], val: 'SPDT 500mA' },
+
+  // Prototyping, Perfboard, Connectors & Smart Cane Housing
   { 
     type: 'breadboard', 
     label: '830-Point Solderless Breadboard', 
@@ -121,6 +201,32 @@ export const COMPONENT_CATALOG = [
     ], 
     val: '830 Tie-Points' 
   },
+  { type: 'perfboard', label: 'Perfboard Prototype PCB', category: 'Prototyping', pins: [
+    { id: 'vcc_a', name: 'VCC Rail (+)', x: 0, y: 12 },
+    { id: 'gnd_a', name: 'GND Rail (-)', x: 0, y: 36 },
+    { id: 'sig_b', name: 'Bus B (Pad)', x: 100, y: 12 },
+    { id: 'sig_c', name: 'Bus C (Pad)', x: 100, y: 36 }
+  ], val: '5x7cm FR4 Matrix' },
+  { type: 'jst_connector', label: 'JST / Screw Terminal Header', category: 'Prototyping', pins: [
+    { id: 'p1', name: 'PIN 1 (VCC)', x: 0, y: 12 },
+    { id: 'p2', name: 'PIN 2 (GND)', x: 0, y: 36 },
+    { id: 'p3', name: 'PIN 3 (SIG1)', x: 100, y: 12 },
+    { id: 'p4', name: 'PIN 4 (SIG2)', x: 100, y: 36 }
+  ], val: '4-Pin Connector' },
+  { type: 'jumper_wire_pack', label: 'Dupont Jumper Ribbon Bus', category: 'Prototyping', pins: [
+    { id: 'w1', name: 'CH1 (Red)', x: 0, y: 12 },
+    { id: 'w2', name: 'CH2 (Blk)', x: 0, y: 36 },
+    { id: 'w3', name: 'CH3 (Grn)', x: 100, y: 12 },
+    { id: 'w4', name: 'CH4 (Yel)', x: 100, y: 36 }
+  ], val: '4-Wire Splice' },
+  { type: 'smart_cane_housing', label: 'Cane Shaft + Handle Housing', category: 'Robotics', pins: [
+    { id: 'pwr_in', name: 'BAT IN (+5V)', x: 0, y: 16 },
+    { id: 'gnd', name: 'CHASSIS GND', x: 0, y: 42 },
+    { id: 'btn_sos', name: 'HANDLE BTN (SOS)', x: 0, y: 68 },
+    { id: 'sonar_bay', name: 'FRONT BAY (ToF/Sonar)', x: 145, y: 16 },
+    { id: 'haptic_bay', name: 'GRIP BAY (Vibrate)', x: 145, y: 42 },
+    { id: 'audio_bay', name: 'TOP BAY (Buzzer)', x: 145, y: 68 }
+  ], val: 'PVC / 3D Handle + Shaft' },
 
   // Robotics & Autonomous Line Follower
   { 
@@ -195,12 +301,46 @@ export const COMPONENT_CATALOG = [
   ], val: '0-100mA Range' },
 
   // Microcontrollers
-  { type: 'esp32', label: 'ESP32 NodeMCU DevKit', category: 'Microcontrollers', pins: [
-    { id: '3v3', name: '3V3', x: 0, y: 15 }, { id: 'gnd1', name: 'GND', x: 0, y: 30 }, { id: 'd2', name: 'D2 LED', x: 0, y: 45 },
-    { id: 'd4', name: 'D4', x: 0, y: 60 }, { id: 'd18', name: 'D18 PWM', x: 0, y: 75 },
-    { id: 'a0', name: 'A0 VP', x: 145, y: 15 }, { id: 'a1', name: 'A1 VN', x: 145, y: 30 }, { id: 'a2', name: 'A2 G34', x: 145, y: 45 },
-    { id: 'gnd2', name: 'GND', x: 145, y: 60 }, { id: '5v', name: 'VIN 5V', x: 145, y: 75 }
-  ], val: 'ESP-WROOM-32' },
+  {
+    type: 'esp32',
+    label: 'ESP32 30-Pin DevKit (WROOM-32)',
+    category: 'Microcontrollers',
+    pins: [
+      // Left 15 Pins (Top to Bottom)
+      { id: 'en', name: 'EN (Reset)', x: 0, y: 18 },
+      { id: 'a0', name: 'VP / GPIO36 (ADC0)', x: 0, y: 35 },
+      { id: 'vn', name: 'VN / GPIO39 (ADC3)', x: 0, y: 52 },
+      { id: 'd34', name: 'D34 / GPIO34 (In)', x: 0, y: 69 },
+      { id: 'd35', name: 'D35 / GPIO35 (In)', x: 0, y: 86 },
+      { id: 'd32', name: 'D32 / GPIO32 (Touch)', x: 0, y: 103 },
+      { id: 'd33', name: 'D33 / GPIO33 (Touch)', x: 0, y: 120 },
+      { id: 'd25', name: 'D25 / GPIO25 (DAC1)', x: 0, y: 137 },
+      { id: 'd26', name: 'D26 / GPIO26 (DAC2)', x: 0, y: 154 },
+      { id: 'd27', name: 'D27 / GPIO27 (PWM)', x: 0, y: 171 },
+      { id: 'd14', name: 'D14 / GPIO14 (HSPI)', x: 0, y: 188 },
+      { id: 'd12', name: 'D12 / GPIO12 (MISO)', x: 0, y: 205 },
+      { id: 'd13', name: 'D13 / GPIO13 (MOSI)', x: 0, y: 222 },
+      { id: 'gnd1', name: 'GND (Ground 1)', x: 0, y: 239 },
+      { id: '5v', name: 'VIN (5V Supply)', x: 0, y: 256 },
+      // Right 15 Pins (Top to Bottom)
+      { id: 'd23', name: 'D23 / GPIO23 (VSPI)', x: 185, y: 18 },
+      { id: 'd22', name: 'D22 / GPIO22 (SCL)', x: 185, y: 35 },
+      { id: 'tx0', name: 'TX0 / GPIO1 (UART0)', x: 185, y: 52 },
+      { id: 'rx0', name: 'RX0 / GPIO3 (UART0)', x: 185, y: 69 },
+      { id: 'd21', name: 'D21 / GPIO21 (SDA)', x: 185, y: 86 },
+      { id: 'd19', name: 'D19 / GPIO19 (MISO)', x: 185, y: 103 },
+      { id: 'd18', name: 'D18 / GPIO18 (SCK)', x: 185, y: 120 },
+      { id: 'd5', name: 'D5 / GPIO5 (SS)', x: 185, y: 137 },
+      { id: 'tx2', name: 'TX2 / GPIO17 (UART2)', x: 185, y: 154 },
+      { id: 'rx2', name: 'RX2 / GPIO16 (UART2)', x: 185, y: 171 },
+      { id: 'd4', name: 'D4 / GPIO4 (PWM)', x: 185, y: 188 },
+      { id: 'd2', name: 'D2 / GPIO2 (LED)', x: 185, y: 205 },
+      { id: 'd15', name: 'D15 / GPIO15 (PWM)', x: 185, y: 222 },
+      { id: 'gnd2', name: 'GND (Ground 2)', x: 185, y: 239 },
+      { id: '3v3', name: '3V3 (3.3V Out)', x: 185, y: 256 }
+    ],
+    val: 'ESP-WROOM-32 Wi-Fi + BLE'
+  },
   { type: 'arduino_uno', label: 'Arduino Uno R3', category: 'Microcontrollers', pins: [
     { id: '5v', name: '5V', x: 0, y: 18 }, { id: '3v3', name: '3V3', x: 0, y: 34 }, { id: 'gnd', name: 'GND', x: 0, y: 50 },
     { id: 'a0', name: 'A0', x: 0, y: 66 }, { id: 'a1', name: 'A1', x: 0, y: 80 },
@@ -208,32 +348,36 @@ export const COMPONENT_CATALOG = [
   ], val: 'ATmega328P 16MHz' }
 ];
 
+export function getComponentDimensions(comp) {
+  const pinCount = comp?.pins?.length || 0;
+  if (comp?.type === 'esp32' || pinCount > 14) return { w: 185, h: 270 };
+  if (comp?.type === 'l298n_driver') return { w: 145, h: 135 };
+  if (pinCount > 4) return { w: 145, h: 85 };
+  return { w: 100, h: 48 };
+}
+
 /**
  * Ensures all pins snap strictly flush to outer perimeter edges (left: 0, right: w, top: 0, bottom: h)
  */
 export function getCompPinPos(comp, pin) {
-  const w = comp.pins && comp.pins.length > 4 ? 145 : 100;
-  const h = comp.type === 'l298n_driver' ? 135 : (comp.pins && comp.pins.length > 4 ? 85 : 48);
+  const { w, h } = getComponentDimensions(comp);
 
   let px = pin.x;
   let py = pin.y;
 
   // Horizontal edge clamping:
-  // If pin is near the left edge (<= 20), snap to 0.
-  // If pin is near or past middle (>= 35), snap to w.
   if (pin.x <= 15) {
     px = 0;
   } else if (pin.x >= 35 && pin.y > 6 && pin.y < (h - 6)) {
     px = w;
   }
 
-  // Vertical edge clamping for top/bottom pins (e.g. GND, Potentiometer wiper, Multimeter probes)
+  // Vertical edge clamping for top/bottom pins (e.g. GND, Potentiometer wiper, Multimeter probes, TP4056 B+/B-)
   if (pin.y <= 6) {
     py = 0;
   } else if (pin.y >= (h - 8)) {
     py = h;
   } else if (comp.pins && comp.pins.length <= 2) {
-    // Symmetrical 2-pin passives/sources are centered at exactly h/2
     py = Math.round(h / 2);
   }
 
@@ -245,8 +389,7 @@ export function getCompPinPos(comp, pin) {
  * Rotation center is the component's geometric center (w/2, h/2).
  */
 export function getAbsolutePinCoords(comp, pin) {
-  const w = comp.pins && comp.pins.length > 4 ? 145 : 100;
-  const h = comp.type === 'l298n_driver' ? 135 : (comp.pins && comp.pins.length > 4 ? 85 : 48);
+  const { w, h } = getComponentDimensions(comp);
   const localPos = getCompPinPos(comp, pin);
 
   const rotation = comp.rotation || 0;
@@ -742,6 +885,155 @@ export function ComponentGraphic({ type, val, width = 40, height = 24 }) {
           <text x="27" y="26" fontSize="5" fill="#fca5a5" fontFamily="monospace" fontWeight="bold" textAnchor="middle">120Vrms</text>
         </svg>
       );
+    case 'keypad_4x4':
+      return (
+        <svg width={width} height={height} viewBox="0 0 56 38" className="shrink-0">
+          <rect x="6" y="2" width="44" height="32" rx="2" fill="#0f172a" stroke="#475569" strokeWidth="1.2" />
+          {[0, 1, 2, 3].map((r) =>
+            [0, 1, 2, 3].map((c) => (
+              <rect
+                key={`${r}-${c}`}
+                x={10 + c * 9.5}
+                y={5 + r * 6.8}
+                width="7.5"
+                height="5"
+                rx="1"
+                fill={c === 3 ? '#dc2626' : '#0284c7'}
+              />
+            ))
+          )}
+          <rect x="20" y="34" width="16" height="3" fill="#e2e8f0" />
+        </svg>
+      );
+    case 'lcd_16x2_i2c':
+      return (
+        <svg width={width} height={height} viewBox="0 0 64 36" className="shrink-0">
+          <rect x="2" y="3" width="60" height="30" rx="2.5" fill="#15803d" stroke="#166534" strokeWidth="1.2" />
+          <rect x="7" y="7" width="50" height="22" rx="1.5" fill="#84cc16" stroke="#365314" strokeWidth="1" />
+          <text x="32" y="16" fontSize="5.5" fill="#14532d" fontFamily="monospace" fontWeight="bold" textAnchor="middle">PIVOT 16x2</text>
+          <text x="32" y="24" fontSize="5" fill="#14532d" fontFamily="monospace" textAnchor="middle">I2C 0x27 OK</text>
+        </svg>
+      );
+    case 'rfid_rc522':
+      return (
+        <svg width={width} height={height} viewBox="0 0 60 38" className="shrink-0">
+          <rect x="3" y="3" width="36" height="32" rx="2.5" fill="#0284c7" stroke="#38bdf8" strokeWidth="1.2" />
+          <rect x="7" y="7" width="22" height="18" rx="2" fill="none" stroke="#bae6fd" strokeWidth="1.4" />
+          <rect x="11" y="11" width="14" height="10" rx="1" fill="#0f172a" />
+          <text x="21" y="31" fontSize="4.5" fill="#ffffff" fontFamily="monospace" fontWeight="bold" textAnchor="middle">RC522</text>
+          <rect x="42" y="6" width="15" height="24" rx="2" fill="#f8fafc" stroke="#94a3b8" strokeWidth="1" />
+          <circle cx="49.5" cy="15" r="3" fill="none" stroke="#0284c7" strokeWidth="1" />
+        </svg>
+      );
+    case 'vl53l0x_tof':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 32" className="shrink-0">
+          <rect x="4" y="4" width="46" height="24" rx="3" fill="#7e22ce" stroke="#c084fc" strokeWidth="1.2" />
+          <rect x="20" y="9" width="14" height="12" rx="1.5" fill="#0f172a" stroke="#cbd5e1" strokeWidth="0.8" />
+          <circle cx="24" cy="15" r="2.2" fill="#ef4444" />
+          <circle cx="30" cy="15" r="2.2" fill="#38bdf8" />
+          <text x="27" y="26" fontSize="4.5" fill="#f3e8ff" fontFamily="monospace" fontWeight="bold" textAnchor="middle">VL53L0X</text>
+        </svg>
+      );
+    case 'mpu6050_imu':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 32" className="shrink-0">
+          <rect x="4" y="4" width="46" height="24" rx="2.5" fill="#0369a1" stroke="#38bdf8" strokeWidth="1.2" />
+          <rect x="20" y="9" width="12" height="12" rx="1" fill="#0f172a" />
+          <path d="M 10 22 L 10 10 M 10 22 L 18 22" stroke="#4ade80" strokeWidth="1.3" />
+          <text x="38" y="18" fontSize="5" fill="#e0f2fe" fontFamily="monospace" fontWeight="bold" textAnchor="middle">MPU</text>
+          <text x="38" y="24" fontSize="4.5" fill="#bae6fd" fontFamily="monospace" textAnchor="middle">6050</text>
+        </svg>
+      );
+    case 'coin_vibration_motor':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 32" className="shrink-0">
+          <circle cx="24" cy="16" r="11" fill="#cbd5e1" stroke="#64748b" strokeWidth="1.5" />
+          <circle cx="24" cy="16" r="6" fill="#94a3b8" />
+          <path d="M 34 13 L 48 11" stroke="#ef4444" strokeWidth="1.8" />
+          <path d="M 34 19 L 48 21" stroke="#2563eb" strokeWidth="1.8" />
+        </svg>
+      );
+    case 'liion_18650':
+      return (
+        <svg width={width} height={height} viewBox="0 0 58 32" className="shrink-0">
+          <rect x="3" y="4" width="52" height="24" rx="3" fill="#0f172a" stroke="#334155" strokeWidth="1.2" />
+          <rect x="8" y="7" width="40" height="18" rx="3" fill="#16a34a" stroke="#4ade80" strokeWidth="1" />
+          <rect x="48" y="11" width="4" height="10" fill="#cbd5e1" />
+          <text x="28" y="18" fontSize="6" fill="#ffffff" fontFamily="monospace" fontWeight="bold" textAnchor="middle">18650 3.7V</text>
+        </svg>
+      );
+    case 'tp4056_charger':
+      return (
+        <svg width={width} height={height} viewBox="0 0 56 32" className="shrink-0">
+          <rect x="5" y="4" width="46" height="24" rx="2" fill="#0369a1" stroke="#38bdf8" strokeWidth="1.2" />
+          <rect x="2" y="10" width="7" height="12" rx="1" fill="#cbd5e1" />
+          <rect x="22" y="10" width="11" height="12" rx="1" fill="#0f172a" />
+          <circle cx="42" cy="11" r="2.2" fill="#ef4444" />
+          <circle cx="42" cy="21" r="2.2" fill="#3b82f6" />
+          <text x="28" y="27" fontSize="4.5" fill="#e0f2fe" fontFamily="monospace" fontWeight="bold" textAnchor="middle">TP4056</text>
+        </svg>
+      );
+    case 'mt3608_boost':
+      return (
+        <svg width={width} height={height} viewBox="0 0 56 32" className="shrink-0">
+          <rect x="4" y="4" width="48" height="24" rx="2" fill="#1d4ed8" stroke="#60a5fa" strokeWidth="1.2" />
+          <rect x="10" y="9" width="12" height="12" rx="2" fill="#334155" stroke="#94a3b8" strokeWidth="1" />
+          <rect x="28" y="9" width="10" height="10" rx="1" fill="#0284c7" />
+          <circle cx="33" cy="14" r="2.5" fill="#eab308" />
+          <text x="28" y="26" fontSize="4.5" fill="#dbeafe" fontFamily="monospace" fontWeight="bold" textAnchor="middle">MT3608</text>
+        </svg>
+      );
+    case 'perfboard':
+      return (
+        <svg width={width} height={height} viewBox="0 0 58 34" className="shrink-0">
+          <rect x="3" y="3" width="52" height="28" rx="2" fill="#15803d" stroke="#22c55e" strokeWidth="1.2" />
+          {[0, 1, 2, 3].map((r) =>
+            [0, 1, 2, 3, 4, 5].map((c) => (
+              <circle key={`${r}-${c}`} cx={10 + c * 7.5} cy={8 + r * 6} r="1.4" fill="#fbbf24" />
+            ))
+          )}
+        </svg>
+      );
+    case 'slide_switch':
+      return (
+        <svg width={width} height={height} viewBox="0 0 52 30" className="shrink-0">
+          <rect x="8" y="7" width="36" height="14" rx="2" fill="#cbd5e1" stroke="#64748b" strokeWidth="1.2" />
+          <rect x="14" y="9" width="12" height="10" rx="1" fill="#0f172a" />
+          <line x1="16" y1="21" x2="16" y2="27" stroke="#94a3b8" strokeWidth="2" />
+          <line x1="26" y1="21" x2="26" y2="27" stroke="#94a3b8" strokeWidth="2" />
+          <line x1="36" y1="21" x2="36" y2="27" stroke="#94a3b8" strokeWidth="2" />
+        </svg>
+      );
+    case 'jst_connector':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 30" className="shrink-0">
+          <rect x="8" y="6" width="38" height="18" rx="2" fill="#f8fafc" stroke="#64748b" strokeWidth="1.3" />
+          {[14, 22, 30, 38].map((px) => (
+            <rect key={px} x={px} y="11" width="3" height="8" fill="#eab308" />
+          ))}
+        </svg>
+      );
+    case 'jumper_wire_pack':
+      return (
+        <svg width={width} height={height} viewBox="0 0 56 30" className="shrink-0">
+          <line x1="6" y1="7" x2="50" y2="7" stroke="#ef4444" strokeWidth="2.5" />
+          <line x1="6" y1="13" x2="50" y2="13" stroke="#0f172a" strokeWidth="2.5" />
+          <line x1="6" y1="19" x2="50" y2="19" stroke="#22c55e" strokeWidth="2.5" />
+          <line x1="6" y1="25" x2="50" y2="25" stroke="#eab308" strokeWidth="2.5" />
+          <rect x="4" y="4" width="6" height="24" fill="#334155" />
+          <rect x="46" y="4" width="6" height="24" fill="#334155" />
+        </svg>
+      );
+    case 'smart_cane_housing':
+      return (
+        <svg width={width} height={height} viewBox="0 0 60 36" className="shrink-0">
+          <rect x="4" y="10" width="16" height="16" rx="4" fill="#1e293b" stroke="#475569" strokeWidth="1.2" />
+          <rect x="20" y="14" width="34" height="8" rx="2" fill="#f8fafc" stroke="#94a3b8" strokeWidth="1.2" />
+          <rect x="38" y="14" width="8" height="8" fill="#ef4444" />
+          <circle cx="12" cy="18" r="3" fill="#22c55e" />
+        </svg>
+      );
     default:
       return (
         <div className="w-8 h-6 rounded bg-[#1e293b] border border-cyan-500/30 flex items-center justify-center text-[10px] text-cyan-300 font-bold shrink-0">
@@ -998,6 +1290,11 @@ export default function CircuitBuilderProteus({
   wires,
   setWires,
   onExecuteIn3D,
+  onToggleExecute2D = null,
+  canUndo = false,
+  onUndo = null,
+  onPushUndo = null,
+  requestConfirm = null,
   activeCategory,
   setActiveCategory,
   onOpenPrintModal,
@@ -1078,7 +1375,9 @@ export default function CircuitBuilderProteus({
   }, [selectedCompId, wiringStart, wiringWaypoints]);
 
   const handleClear = () => {
-    if (window.confirm('Clear all placed components?')) {
+    if (placedComponents.length === 0 && wires.length === 0) return;
+    const doClear = () => {
+      onPushUndo?.('Clear workbench');
       setPlacedComponents([]);
       setWires([]);
       setSelectedCompId(null);
@@ -1086,6 +1385,17 @@ export default function CircuitBuilderProteus({
       setWiringWaypoints([]);
       setContextMenu(null);
       setWireContextMenu(null);
+    };
+    if (requestConfirm) {
+      requestConfirm({
+        title: 'Clear Entire Workbench?',
+        message: `Are you sure you want to delete all ${placedComponents.length} component(s) and ${wires.length} wire(s)? You can restore them anytime with Undo.`,
+        confirmLabel: 'Clear All',
+        variant: 'danger',
+        onConfirm: doClear
+      });
+    } else if (window.confirm('Clear all placed components?')) {
+      doClear();
     }
   };
 
@@ -1123,7 +1433,13 @@ export default function CircuitBuilderProteus({
       setWireSnapTarget(null);
     } else {
       if (wiringStart.compId !== compId || wiringStart.pinId !== pinId) {
-        const color = '#16a34a';
+        const startCompObj = placedComponents.find((c) => c.id === wiringStart.compId);
+        const startPinObj = startCompObj?.pins?.find((p) => p.id === wiringStart.pinId);
+        const color = getDistinctWireColor(
+          startPinObj?.name || wiringStart.pinId,
+          pinObj?.name || pinId,
+          wires.length
+        );
 
         const lastPt = wiringWaypoints.length > 0 
           ? wiringWaypoints[wiringWaypoints.length - 1] 
@@ -1187,13 +1503,20 @@ export default function CircuitBuilderProteus({
         }
       }
 
+      const startCompObj = placedComponents.find((c) => c.id === wiringStart.compId);
+      const startPinObj = startCompObj?.pins?.find((p) => p.id === wiringStart.pinId);
+      const branchColor = getDistinctWireColor(
+        startPinObj?.name || wiringStart.pinId,
+        wire.fromPin,
+        wires.length
+      );
       const newWire = {
         id: `wire_${Date.now()}`,
         fromComp: wiringStart.compId,
         fromPin: wiringStart.pinId,
         toComp: wire.fromComp,
         toPin: wire.fromPin,
-        color: '#16a34a',
+        color: branchColor,
         waypoints: finalWaypoints,
         junction: { x: snapX, y: snapY, wireId: wire.id },
         ...(wiringStart.startPoint ? { startPoint: wiringStart.startPoint } : {})
@@ -1260,15 +1583,49 @@ export default function CircuitBuilderProteus({
 
   const handleDelete = () => {
     if (!selectedCompId) return;
-    setPlacedComponents((prev) => prev.filter((c) => c.id !== selectedCompId));
-    setWires((prev) => prev.filter((w) => w.fromComp !== selectedCompId && w.toComp !== selectedCompId));
-    setSelectedCompId(null);
-    setContextMenu(null);
+    const comp = placedComponents.find((c) => c.id === selectedCompId);
+    const attachedCount = wires.filter((w) => w.fromComp === selectedCompId || w.toComp === selectedCompId).length;
+    const doDelete = () => {
+      onPushUndo?.(`Delete ${comp?.label || 'component'}`);
+      setPlacedComponents((prev) => prev.filter((c) => c.id !== selectedCompId));
+      setWires((prev) => prev.filter((w) => w.fromComp !== selectedCompId && w.toComp !== selectedCompId));
+      setSelectedCompId(null);
+      setContextMenu(null);
+    };
+
+    if (requestConfirm) {
+      requestConfirm({
+        title: `Delete "${comp?.label || selectedCompId}"?`,
+        message: attachedCount > 0
+          ? `This will remove the component and ${attachedCount} connected wire(s). You can restore it via Undo.`
+          : 'This will remove the selected component from the workbench. You can restore it via Undo.',
+        confirmLabel: 'Delete Component',
+        variant: 'danger',
+        onConfirm: doDelete
+      });
+    } else if (window.confirm(`Delete "${comp?.label || selectedCompId}"?`)) {
+      doDelete();
+    }
   };
 
   const handleDeleteWire = (wireId, e) => {
-    e.stopPropagation();
-    setWires((prev) => prev.filter((w) => w.id !== wireId));
+    if (e && e.stopPropagation) e.stopPropagation();
+    const doDeleteWire = () => {
+      onPushUndo?.('Delete wire');
+      setWires((prev) => prev.filter((w) => w.id !== wireId));
+      setWireContextMenu(null);
+    };
+    if (requestConfirm) {
+      requestConfirm({
+        title: 'Delete Wire Connection?',
+        message: 'Are you sure you want to remove this jumper wire? You can restore it via Undo.',
+        confirmLabel: 'Delete Wire',
+        variant: 'danger',
+        onConfirm: doDeleteWire
+      });
+    } else if (window.confirm('Delete this wire connection?')) {
+      doDeleteWire();
+    }
   };
 
   const handleOpenContextMenu = (comp, e) => {
@@ -1296,26 +1653,45 @@ export default function CircuitBuilderProteus({
   };
 
   const handleLoadSolarSample = () => {
-    const p1 = COMPONENT_CATALOG.find(c => c.type === 'solar');
-    const p2 = COMPONENT_CATALOG.find(c => c.type === 'controller');
-    const p3 = COMPONENT_CATALOG.find(c => c.type === 'led');
-    const p4 = COMPONENT_CATALOG.find(c => c.type === 'multimeter');
+    const applySample = () => {
+      onPushUndo?.('Load Solar Sample Circuit');
+      const p1 = COMPONENT_CATALOG.find(c => c.type === 'solar');
+      const p2 = COMPONENT_CATALOG.find(c => c.type === 'controller');
+      const p3 = COMPONENT_CATALOG.find(c => c.type === 'led');
+      const p4 = COMPONENT_CATALOG.find(c => c.type === 'multimeter');
 
-    const c1 = { id: 'sol_1', type: p1.type, label: p1.label, category: p1.category, pins: p1.pins, x: 50, y: 90, rotation: 0, val: p1.val };
-    const c2 = { id: 'ctrl_1', type: p2.type, label: p2.label, category: p2.category, pins: p2.pins, x: 230, y: 90, rotation: 0, val: p2.val };
-    const c3 = { id: 'led_1', type: p3.type, label: p3.label, category: p3.category, pins: p3.pins, x: 420, y: 100, rotation: 0, val: p3.val };
-    const c4 = { id: 'm_1', type: p4.type, label: p4.label, category: p4.category, pins: p4.pins, x: 550, y: 70, rotation: 0, val: p4.val };
+      const c1 = { id: 'sol_1', type: p1.type, label: p1.label, category: p1.category, pins: p1.pins, x: 50, y: 90, rotation: 0, val: p1.val };
+      const c2 = { id: 'ctrl_1', type: p2.type, label: p2.label, category: p2.category, pins: p2.pins, x: 230, y: 90, rotation: 0, val: p2.val };
+      const c3 = { id: 'led_1', type: p3.type, label: p3.label, category: p3.category, pins: p3.pins, x: 420, y: 100, rotation: 0, val: p3.val };
+      const c4 = { id: 'm_1', type: p4.type, label: p4.label, category: p4.category, pins: p4.pins, x: 550, y: 70, rotation: 0, val: p4.val };
 
-    setPlacedComponents([c1, c2, c3, c4]);
-    setWires([
-      { id: 'w1', fromComp: 'sol_1', fromPin: 'pos', toComp: 'ctrl_1', toPin: 'pv_pos', color: '#ef4444' },
-      { id: 'w2', fromComp: 'sol_1', fromPin: 'neg', toComp: 'ctrl_1', toPin: 'pv_neg', color: '#0f172a' },
-      { id: 'w3', fromComp: 'ctrl_1', fromPin: 'out_pos', toComp: 'led_1', toPin: 'anode', color: '#ef4444' },
-      { id: 'w4', fromComp: 'ctrl_1', fromPin: 'out_neg', toComp: 'led_1', toPin: 'cathode', color: '#0f172a' },
-      { id: 'w5', fromComp: 'led_1', fromPin: 'anode', toComp: 'm_1', toPin: 'red', color: '#ef4444' },
-      { id: 'w6', fromComp: 'led_1', fromPin: 'cathode', toComp: 'm_1', toPin: 'com', color: '#0f172a' },
-    ]);
-    setSelectedCompId('sol_1');
+      setPlacedComponents([c1, c2, c3, c4]);
+      setWires([
+        { id: 'w1', fromComp: 'sol_1', fromPin: 'pos', toComp: 'ctrl_1', toPin: 'pv_pos', color: '#ef4444' },
+        { id: 'w2', fromComp: 'sol_1', fromPin: 'neg', toComp: 'ctrl_1', toPin: 'pv_neg', color: '#1e293b' },
+        { id: 'w3', fromComp: 'ctrl_1', fromPin: 'out_pos', toComp: 'led_1', toPin: 'anode', color: '#f97316' },
+        { id: 'w4', fromComp: 'ctrl_1', fromPin: 'out_neg', toComp: 'led_1', toPin: 'cathode', color: '#334155' },
+        { id: 'w5', fromComp: 'led_1', fromPin: 'anode', toComp: 'm_1', toPin: 'red', color: '#2563eb' },
+        { id: 'w6', fromComp: 'led_1', fromPin: 'cathode', toComp: 'm_1', toPin: 'com', color: '#0d9488' },
+      ]);
+      setSelectedCompId('sol_1');
+    };
+
+    if (placedComponents.length > 0 || wires.length > 0) {
+      if (requestConfirm) {
+        requestConfirm({
+          title: 'Replace with Sample Circuit?',
+          message: `You currently have ${placedComponents.length} component(s) and ${wires.length} wire(s). Loading the Sample Circuit will replace your workspace, but your previous circuit stays saved in Undo.`,
+          confirmLabel: 'Load Sample',
+          variant: 'warning',
+          onConfirm: applySample
+        });
+      } else if (window.confirm('Replace your current circuit with the Sample Circuit?')) {
+        applySample();
+      }
+    } else {
+      applySample();
+    }
   };
 
   const categories = ['All', 'Passives', 'Semiconductors', 'Power', 'Sensors', 'Actuators', 'Robotics', 'Instruments', 'Microcontrollers'];
@@ -1350,6 +1726,17 @@ export default function CircuitBuilderProteus({
 
         {/* Toolbar Controls */}
         <div className="flex items-center gap-1.5 shrink-0">
+          {onUndo && (
+            <button
+              onClick={onUndo}
+              disabled={!canUndo}
+              className="flex items-center gap-1 px-2.5 py-1 bg-white hover:bg-green-50 disabled:opacity-40 disabled:hover:bg-white text-slate-700 rounded-lg border border-slate-300 text-[11px] font-semibold cursor-pointer"
+              title="Undo Previous Action (Ctrl+Z)"
+            >
+              <Undo2 className="w-3 h-3 text-green-700" />
+              <span>Undo</span>
+            </button>
+          )}
           <button
             onClick={handleRotate}
             disabled={!selectedCompId}
@@ -1430,7 +1817,23 @@ export default function CircuitBuilderProteus({
             )}
           </div>
 
-          {/* Execute Button */}
+          {/* Execute in 2D Toggle Button */}
+          {onToggleExecute2D && (
+            <button
+              onClick={onToggleExecute2D}
+              className={`flex items-center gap-1.5 px-3 py-1 font-bold text-xs rounded-lg border cursor-pointer ${
+                isRunning
+                  ? 'bg-red-50 hover:bg-red-100 text-red-800 border-red-300'
+                  : 'bg-green-100 hover:bg-green-200 text-green-900 border-green-400'
+              }`}
+              title="Run or Stop Live 2D Schematic Simulation & CRO Oscilloscope"
+            >
+              {isRunning ? <Square className="w-3 h-3 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+              <span>{isRunning ? 'Stop 2D Sim' : 'Execute in 2D'}</span>
+            </button>
+          )}
+
+          {/* Execute in 3D Button */}
           <button
             onClick={onExecuteIn3D}
             className="flex items-center gap-1.5 px-3.5 py-1 bg-green-100 hover:bg-green-200 text-green-900 font-bold text-xs rounded-lg ml-1 border border-green-400 cursor-pointer"
@@ -1609,8 +2012,7 @@ export default function CircuitBuilderProteus({
           {/* Render All Components */}
           {placedComponents.map((comp) => {
             const isSelected = selectedCompId === comp.id;
-            const w = comp.pins.length > 4 ? 145 : 100;
-            const h = comp.pins.length > 4 ? 85 : 48;
+            const { w, h } = getComponentDimensions(comp);
 
             const damage = failureReport?.damagedComps?.get(comp.id);
 
@@ -1712,10 +2114,25 @@ export default function CircuitBuilderProteus({
                   </div>
                 )}
 
-                {/* Connection Pins strictly clamped to outer edges */}
+                {/* Connection Pins strictly clamped to outer edges with always-visible detailed labels */}
                 {comp.pins.map((pin) => {
                   const isPinWiringStart = wiringStart?.compId === comp.id && wiringStart?.pinId === pin.id;
                   const pinPos = getCompPinPos(comp, pin);
+                  const isLeftPin = pinPos.x <= 2;
+                  const isRightPin = pinPos.x >= w - 2;
+                  const isTopPin = pinPos.y <= 2;
+                  const isBottomPin = pinPos.y >= h - 2;
+
+                  let labelPosClass = 'left-3.5 -top-1.5';
+                  if (isTopPin) {
+                    labelPosClass = 'bottom-full mb-1 left-1/2 -translate-x-1/2';
+                  } else if (isBottomPin) {
+                    labelPosClass = 'top-full mt-1 left-1/2 -translate-x-1/2';
+                  } else if (isLeftPin) {
+                    labelPosClass = 'right-full mr-1.5 top-1/2 -translate-y-1/2';
+                  } else if (isRightPin) {
+                    labelPosClass = 'left-full ml-1.5 top-1/2 -translate-y-1/2';
+                  }
 
                   return (
                     <div
@@ -1726,13 +2143,19 @@ export default function CircuitBuilderProteus({
                       title={`Pin: ${pin.name} (Click to wire)`}
                     >
                       <div 
-                        className={`w-3 h-3 rounded-full border border-slate-700 cursor-pointer ${
+                        className={`w-2.5 h-2.5 rounded-full border border-slate-700 cursor-pointer ${
                           isPinWiringStart 
                             ? 'bg-green-500 ring-2 ring-green-300' 
-                            : 'bg-slate-700 hover:bg-green-600'
+                            : 'bg-slate-700 group-hover:bg-green-600'
                         }`} 
                       />
-                      <span className="absolute -top-4 left-3 text-[8px] bg-white px-1.5 py-0.5 rounded text-slate-900 opacity-0 group-hover:opacity-100 pointer-events-none whitespace-nowrap z-40 border border-slate-300 shadow-sm">
+                      <span
+                        className={`absolute ${labelPosClass} text-[8px] font-mono leading-none px-1 py-0.5 rounded pointer-events-none whitespace-nowrap z-30 border ${
+                          isPinWiringStart
+                            ? 'bg-green-100 text-green-900 border-green-500 font-bold'
+                            : 'bg-white/95 text-slate-800 border-slate-300 group-hover:bg-green-50 group-hover:border-green-400 group-hover:text-green-900'
+                        }`}
+                      >
                         {pin.name}
                       </span>
                     </div>

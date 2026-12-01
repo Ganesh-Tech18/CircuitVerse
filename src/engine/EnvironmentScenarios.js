@@ -1688,11 +1688,11 @@ function buildSmartRoadScene(group, isWet = false) {
     }
   }
 
-  // Primary Spotlight projecting onto the road
+  // Primary Spotlight projecting onto the road (shadow off for fast frame rate)
   const streetSpot = new THREE.SpotLight(0xfef08a, 4.0, 16, Math.PI / 4, 0.4);
   streetSpot.position.set(6.8, 6.3, -5);
   streetSpot.target.position.set(0, 0, -5);
-  streetSpot.castShadow = true;
+  streetSpot.castShadow = false;
   group.add(streetSpot);
   group.add(streetSpot.target);
 

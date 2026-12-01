@@ -37,11 +37,11 @@ export function getCircuitoCategory(comp) {
   if (['arduino_uno', 'esp32'].includes(comp.type) || comp.category === 'Microcontrollers' || comp.category === 'Controllers') return 'Controllers';
   if (['multimeter', 'oscilloscope', 'function_generator', 'cro_meter', 'ammeter'].includes(comp.type) || comp.category === 'Instruments') return 'Instruments';
   if (['diode', 'zener_diode', 'bridge_rectifier', 'transistor_npn', 'transistor_pnp', 'jfet_n', 'transistor_bc107', 'mosfet_n'].includes(comp.type) || comp.category === 'Semiconductors') return 'Semiconductors';
-  if (['ldr_module', 'mq2_sensor', 'ultrasonic', 'dht11'].includes(comp.type) || comp.category === 'Sensors') return 'Sensors';
-  if (['led', 'servo_motor', 'dc_motor', 'relay_module', 'buzzer'].includes(comp.type) || comp.category === 'Actuators') return 'Actuators';
-  if (['battery', 'dc_source', 'gnd', 'solar', 'controller', 'battery_7v4', 'ac_source', 'ac_mains', 'vref_source', 'vcc_rail'].includes(comp.type) || comp.category === 'Power') return 'Power';
-  if (['l298n_driver', 'ir_line_tracker', 'robot_drive'].includes(comp.type) || comp.category === 'Robotics') return 'Robotics';
-  if (['breadboard'].includes(comp.type) || comp.category === 'Prototyping') return 'Prototyping';
+  if (['ldr_module', 'mq2_sensor', 'ultrasonic', 'dht11', 'keypad_4x4', 'rfid_rc522', 'vl53l0x_tof', 'mpu6050_imu'].includes(comp.type) || comp.category === 'Sensors') return 'Sensors';
+  if (['led', 'servo_motor', 'dc_motor', 'relay_module', 'buzzer', 'lcd_16x2_i2c', 'coin_vibration_motor'].includes(comp.type) || comp.category === 'Actuators') return 'Actuators';
+  if (['battery', 'dc_source', 'gnd', 'solar', 'controller', 'battery_7v4', 'ac_source', 'ac_mains', 'vref_source', 'vcc_rail', 'liion_18650', 'tp4056_charger', 'mt3608_boost'].includes(comp.type) || comp.category === 'Power') return 'Power';
+  if (['l298n_driver', 'ir_line_tracker', 'robot_drive', 'smart_cane_housing'].includes(comp.type) || comp.category === 'Robotics') return 'Robotics';
+  if (['breadboard', 'perfboard', 'jst_connector', 'jumper_wire_pack'].includes(comp.type) || comp.category === 'Prototyping') return 'Prototyping';
   return 'Passives';
 }
 
@@ -91,8 +91,8 @@ export default function CircuitoComponentPicker({
   const filteredList = useMemo(() => {
     const normSelected = normalizeCategory(selectedCategory);
     return COMPONENT_CATALOG.filter((comp) => {
-      // Exclude breadboard from 2D mode completely
-      if (!is3D && (comp.type === 'breadboard' || comp.category === 'Prototyping')) {
+      // Exclude solderless breadboard from 2D mode (other prototyping parts stay available in 2D & 3D)
+      if (!is3D && comp.type === 'breadboard') {
         return false;
       }
 
