@@ -420,6 +420,71 @@ export function get3DComponentPins(comp, pos3D) {
     pins.push({ id: 'vcc', name: 'VCC', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.03, pos3D.z - 0.06), color: 0xef4444 });
     pins.push({ id: 'gnd', name: 'GND', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.03, pos3D.z - 0.02), color: 0x09090b });
     pins.push({ id: 'ao', name: 'AO', pos: new THREE.Vector3(pos3D.x + 0.10, pos3D.y + 0.03, pos3D.z + 0.02), color: 0x38bdf8 });
+  } else if (comp.type === 'dht22') {
+    pins.push({ id: 'vcc', name: 'VCC (3.3-5.5V)', pos: new THREE.Vector3(pos3D.x - 0.045, pos3D.y + 0.025, pos3D.z + 0.075), color: 0xef4444 });
+    pins.push({ id: 'data', name: 'DATA (1-Wire Out)', pos: new THREE.Vector3(pos3D.x - 0.015, pos3D.y + 0.025, pos3D.z + 0.075), color: 0x38bdf8 });
+    pins.push({ id: 'nc', name: 'NC (No Connect)', pos: new THREE.Vector3(pos3D.x + 0.015, pos3D.y + 0.025, pos3D.z + 0.075), color: 0x94a3b8 });
+    pins.push({ id: 'gnd', name: 'GND (0V)', pos: new THREE.Vector3(pos3D.x + 0.045, pos3D.y + 0.025, pos3D.z + 0.075), color: 0x09090b });
+  } else if (comp.type === 'ky038_sound') {
+    pins.push({ id: 'ao', name: 'AO (Analog Mic Out)', pos: new THREE.Vector3(pos3D.x + 0.11, pos3D.y + 0.03, pos3D.z - 0.045), color: 0x38bdf8 });
+    pins.push({ id: 'gnd', name: 'GND (0V)', pos: new THREE.Vector3(pos3D.x + 0.11, pos3D.y + 0.03, pos3D.z - 0.015), color: 0x09090b });
+    pins.push({ id: 'vcc', name: 'VCC (+5V)', pos: new THREE.Vector3(pos3D.x + 0.11, pos3D.y + 0.03, pos3D.z + 0.015), color: 0xef4444 });
+    pins.push({ id: 'do', name: 'DO (Digital Trig)', pos: new THREE.Vector3(pos3D.x + 0.11, pos3D.y + 0.03, pos3D.z + 0.045), color: 0xf97316 });
+  } else if (comp.type === 'sw420_vibration') {
+    pins.push({ id: 'vcc', name: 'VCC (3.3-5V)', pos: new THREE.Vector3(pos3D.x + 0.105, pos3D.y + 0.03, pos3D.z - 0.03), color: 0xef4444 });
+    pins.push({ id: 'gnd', name: 'GND (0V)', pos: new THREE.Vector3(pos3D.x + 0.105, pos3D.y + 0.03, pos3D.z), color: 0x09090b });
+    pins.push({ id: 'do', name: 'DO (Shock Out)', pos: new THREE.Vector3(pos3D.x + 0.105, pos3D.y + 0.03, pos3D.z + 0.03), color: 0xf97316 });
+  } else if (comp.type === 'adxl345_accel') {
+    const adxlPins = [
+      ['vcc', 'VCC (3.3-5V)'], ['gnd', 'GND (0V)'], ['cs', 'CS (Chip Select)'], ['int1', 'INT1 (Tap IRQ)'],
+      ['int2', 'INT2 (Freefall)'], ['sdo', 'SDO (MISO / 0x53)'], ['sda', 'SDA (I2C Data)'], ['scl', 'SCL (I2C Clk)']
+    ];
+    adxlPins.forEach(([pid, pname], idx) => {
+      pins.push({
+        id: pid,
+        name: pname,
+        pos: new THREE.Vector3(pos3D.x - 0.07 + idx * 0.02, pos3D.y + 0.03, pos3D.z + 0.075),
+        color: pid === 'vcc' ? 0xef4444 : pid === 'gnd' ? 0x09090b : 0x38bdf8
+      });
+    });
+  } else if (comp.type === 'gsm_sim800l') {
+    const gsmPins = [
+      ['vcc', 'VCC (3.7-4.4V)'], ['gnd', 'GND (0V)'], ['rst', 'RST (Reset)'],
+      ['txd', 'TXD (UART TX)'], ['rxd', 'RXD (UART RX)'], ['ring', 'RING (Call IRQ)']
+    ];
+    gsmPins.forEach(([pid, pname], idx) => {
+      pins.push({
+        id: pid,
+        name: pname,
+        pos: new THREE.Vector3(pos3D.x - 0.08 + idx * 0.032, pos3D.y + 0.03, pos3D.z + 0.095),
+        color: pid === 'vcc' ? 0xef4444 : pid === 'gnd' ? 0x09090b : 0xf97316
+      });
+    });
+  } else if (comp.type === 'logic_level_converter') {
+    const hvPins = [
+      ['hv1', 'HV1 (Ch1 5V)'], ['hv2', 'HV2 (Ch2 5V)'], ['hv', 'HV (+5V Ref)'],
+      ['gnd_hv', 'GND (HV 0V)'], ['hv3', 'HV3 (Ch3 5V)'], ['hv4', 'HV4 (Ch4 5V)']
+    ];
+    const lvPins = [
+      ['lv1', 'LV1 (Ch1 3.3V)'], ['lv2', 'LV2 (Ch2 3.3V)'], ['lv', 'LV (+3.3V Ref)'],
+      ['gnd_lv', 'GND (LV 0V)'], ['lv3', 'LV3 (Ch3 3.3V)'], ['lv4', 'LV4 (Ch4 3.3V)']
+    ];
+    hvPins.forEach(([pid, pname], idx) => {
+      pins.push({
+        id: pid,
+        name: pname,
+        pos: new THREE.Vector3(pos3D.x - 0.075 + idx * 0.03, pos3D.y + 0.03, pos3D.z - 0.07),
+        color: pid === 'hv' ? 0xef4444 : pid === 'gnd_hv' ? 0x09090b : 0xf97316
+      });
+    });
+    lvPins.forEach(([pid, pname], idx) => {
+      pins.push({
+        id: pid,
+        name: pname,
+        pos: new THREE.Vector3(pos3D.x - 0.075 + idx * 0.03, pos3D.y + 0.03, pos3D.z + 0.07),
+        color: pid === 'lv' ? 0xf59e0b : pid === 'gnd_lv' ? 0x09090b : 0x38bdf8
+      });
+    });
   } else if (comp.type === 'dc_source') {
     pins.push({ id: 'pos', name: 'VCC +', pos: new THREE.Vector3(pos3D.x - 0.05, pos3D.y + 0.03, pos3D.z), color: 0xef4444 });
     pins.push({ id: 'neg', name: 'GND -', pos: new THREE.Vector3(pos3D.x + 0.05, pos3D.y + 0.03, pos3D.z), color: 0x22c55e });

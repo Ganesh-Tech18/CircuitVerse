@@ -36,8 +36,8 @@ export function normalizeCategory(cat) {
 export function getCircuitoCategory(comp) {
   if (['arduino_uno', 'esp32'].includes(comp.type) || comp.category === 'Microcontrollers' || comp.category === 'Controllers') return 'Controllers';
   if (['multimeter', 'oscilloscope', 'function_generator', 'cro_meter', 'ammeter'].includes(comp.type) || comp.category === 'Instruments') return 'Instruments';
-  if (['diode', 'zener_diode', 'bridge_rectifier', 'transistor_npn', 'transistor_pnp', 'jfet_n', 'transistor_bc107', 'mosfet_n'].includes(comp.type) || comp.category === 'Semiconductors') return 'Semiconductors';
-  if (['ldr_module', 'mq2_sensor', 'ultrasonic', 'dht11', 'keypad_4x4', 'rfid_rc522', 'vl53l0x_tof', 'mpu6050_imu'].includes(comp.type) || comp.category === 'Sensors') return 'Sensors';
+  if (['diode', 'zener_diode', 'bridge_rectifier', 'transistor_npn', 'transistor_pnp', 'jfet_n', 'transistor_bc107', 'mosfet_n', 'logic_level_converter'].includes(comp.type) || comp.category === 'Semiconductors') return 'Semiconductors';
+  if (['ldr_module', 'mq2_sensor', 'ultrasonic', 'dht11', 'dht22', 'ky038_sound', 'sw420_vibration', 'adxl345_accel', 'gsm_sim800l', 'keypad_4x4', 'rfid_rc522', 'vl53l0x_tof', 'mpu6050_imu'].includes(comp.type) || comp.category === 'Sensors') return 'Sensors';
   if (['led', 'servo_motor', 'dc_motor', 'relay_module', 'buzzer', 'lcd_16x2_i2c', 'coin_vibration_motor'].includes(comp.type) || comp.category === 'Actuators') return 'Actuators';
   if (['battery', 'dc_source', 'gnd', 'solar', 'controller', 'battery_7v4', 'ac_source', 'ac_mains', 'vref_source', 'vcc_rail', 'liion_18650', 'tp4056_charger', 'mt3608_boost'].includes(comp.type) || comp.category === 'Power') return 'Power';
   if (['l298n_driver', 'ir_line_tracker', 'robot_drive', 'smart_cane_housing'].includes(comp.type) || comp.category === 'Robotics') return 'Robotics';

@@ -10,9 +10,12 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
     "@types/three": "^0.186.0",
     "canvas-confetti": "^1.9.4",
+    "esptool-js": "^0.7.1",
     "lucide-react": "^1.47.0",
+    "monaco-editor": "^0.58.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "three": "^0.186.0"

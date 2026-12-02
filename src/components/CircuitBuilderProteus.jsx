@@ -33,7 +33,13 @@ const COMPONENT_VALUE_PRESETS = {
   tp4056_charger: ['5V USB-C 1A', '5V Micro-USB 1A'],
   lcd_16x2_i2c: ['0x27 Green 16x2', '0x27 Blue 16x2', '0x3F Blue 16x2'],
   slide_switch: ['ON (Closed)', 'OFF (Open)'],
-  buzzer: ['Active 5V 2.3kHz', 'Active 3.3V', 'Passive Piezo']
+  buzzer: ['Active 5V 2.3kHz', 'Active 3.3V', 'Passive Piezo'],
+  ky038_sound: ['Mic Thresh 65dB', 'High Sens 45dB', 'Clap Trig 85dB'],
+  dht22: ['26.5°C / 62% RH', '32.0°C / 78% RH', '18.5°C / 40% RH'],
+  adxl345_accel: ['±2g I2C (0x53)', '±4g I2C (0x53)', '±16g SPI Mode'],
+  sw420_vibration: ['Shock Trig (HIGH)', 'Idle (LOW)'],
+  gsm_sim800l: ['SIM800L 2G 900/1800', 'SIM900A 5V UART'],
+  logic_level_converter: ['5V <-> 3.3V Bi-Dir', '3.3V <-> 1.8V Bi-Dir']
 };
 
 export const COMPONENT_CATALOG = [
@@ -75,6 +81,26 @@ export const COMPONENT_CATALOG = [
   { type: 'jfet_n', label: 'BFW10 N-Channel JFET', category: 'Semiconductors', pins: [{ id: 'g', name: 'G (Gate)', x: 0, y: 24 }, { id: 'd', name: 'D (Drain)', x: 100, y: 12 }, { id: 's', name: 'S (Source)', x: 100, y: 36 }], val: 'BFW10 N-JFET' },
   { type: 'transistor_bc107', label: 'BC107BP Metal-Can NPN', category: 'Semiconductors', pins: [{ id: 'b', name: 'B (Base)', x: 0, y: 24 }, { id: 'c', name: 'C (Coll)', x: 100, y: 12 }, { id: 'e', name: 'E (Emit)', x: 100, y: 36 }], val: 'BC107BP TO-18' },
   { type: 'mosfet_n', label: '2N7000 N-Channel MOSFET', category: 'Semiconductors', pins: [{ id: 'g', name: 'G (Gate)', x: 0, y: 24 }, { id: 'd', name: 'D (Drain)', x: 100, y: 12 }, { id: 's', name: 'S (Source)', x: 100, y: 36 }], val: '2N7000 N-Ch' },
+  {
+    type: 'logic_level_converter',
+    label: '4-Ch Logic Level Converter',
+    category: 'Semiconductors',
+    pins: [
+      { id: 'hv1', name: 'HV1 (Ch1 5V)', x: 0, y: 16 },
+      { id: 'hv2', name: 'HV2 (Ch2 5V)', x: 0, y: 38 },
+      { id: 'hv', name: 'HV (+5V Ref)', x: 0, y: 60 },
+      { id: 'gnd_hv', name: 'GND (HV 0V)', x: 0, y: 82 },
+      { id: 'hv3', name: 'HV3 (Ch3 5V)', x: 0, y: 104 },
+      { id: 'hv4', name: 'HV4 (Ch4 5V)', x: 0, y: 122 },
+      { id: 'lv1', name: 'LV1 (Ch1 3.3V)', x: 145, y: 16 },
+      { id: 'lv2', name: 'LV2 (Ch2 3.3V)', x: 145, y: 38 },
+      { id: 'lv', name: 'LV (+3.3V Ref)', x: 145, y: 60 },
+      { id: 'gnd_lv', name: 'GND (LV 0V)', x: 145, y: 82 },
+      { id: 'lv3', name: 'LV3 (Ch3 3.3V)', x: 145, y: 104 },
+      { id: 'lv4', name: 'LV4 (Ch4 3.3V)', x: 145, y: 122 }
+    ],
+    val: '5V <-> 3.3V Bi-Dir'
+  },
 
   // Power & Sources
   { type: 'battery', label: 'Battery Pack 12V', category: 'Power', pins: [{ id: 'pos', name: 'BAT +', x: 0, y: 24 }, { id: 'neg', name: 'BAT -', x: 100, y: 24 }], val: '12V 2200mAh' },
@@ -141,6 +167,41 @@ export const COMPONENT_CATALOG = [
   { type: 'dht11', label: 'DHT11 Temp/Humidity', category: 'Sensors', pins: [
     { id: 'vcc', name: 'VCC (+5V)', x: 0, y: 14 }, { id: 'data', name: 'DATA (Signal)', x: 100, y: 24 }, { id: 'gnd', name: 'GND (0V)', x: 0, y: 34 }
   ], val: '0-50°C / 20-90%' },
+  { type: 'dht22', label: 'DHT22 (AM2302) Temp/Humidity', category: 'Sensors', pins: [
+    { id: 'vcc', name: 'VCC (3.3-5.5V)', x: 0, y: 12 },
+    { id: 'data', name: 'DATA (1-Wire Out)', x: 100, y: 12 },
+    { id: 'nc', name: 'NC (No Connect)', x: 100, y: 36 },
+    { id: 'gnd', name: 'GND (0V)', x: 0, y: 36 }
+  ], val: '-40..80°C / 0-100%' },
+  { type: 'ky038_sound', label: 'KY-038 Sound Mic Sensor', category: 'Sensors', pins: [
+    { id: 'ao', name: 'AO (Analog Mic Out)', x: 0, y: 12 },
+    { id: 'gnd', name: 'GND (0V)', x: 0, y: 36 },
+    { id: 'vcc', name: 'VCC (+5V)', x: 100, y: 12 },
+    { id: 'do', name: 'DO (Digital Trig)', x: 100, y: 36 }
+  ], val: 'LM393 Mic + Trimpot' },
+  { type: 'sw420_vibration', label: 'SW-420 Vibration Sensor', category: 'Sensors', pins: [
+    { id: 'vcc', name: 'VCC (3.3-5V)', x: 0, y: 14 },
+    { id: 'gnd', name: 'GND (0V)', x: 0, y: 34 },
+    { id: 'do', name: 'DO (Shock Out)', x: 100, y: 24 }
+  ], val: 'NC Shock Switch' },
+  { type: 'adxl345_accel', label: 'ADXL345 3-Axis Accelerometer', category: 'Sensors', pins: [
+    { id: 'vcc', name: 'VCC (3.3-5V)', x: 0, y: 14 },
+    { id: 'gnd', name: 'GND (0V)', x: 0, y: 34 },
+    { id: 'cs', name: 'CS (Chip Select)', x: 0, y: 54 },
+    { id: 'int1', name: 'INT1 (Tap IRQ)', x: 0, y: 74 },
+    { id: 'int2', name: 'INT2 (Freefall)', x: 145, y: 14 },
+    { id: 'sdo', name: 'SDO (MISO / 0x53)', x: 145, y: 34 },
+    { id: 'sda', name: 'SDA (I2C Data)', x: 145, y: 54 },
+    { id: 'scl', name: 'SCL (I2C Clk)', x: 145, y: 74 }
+  ], val: '±16g GY-291 I2C/SPI' },
+  { type: 'gsm_sim800l', label: 'GSM Module (SIM800L GPRS)', category: 'Sensors', pins: [
+    { id: 'vcc', name: 'VCC (3.7-4.4V)', x: 0, y: 16 },
+    { id: 'gnd', name: 'GND (0V)', x: 0, y: 42 },
+    { id: 'rst', name: 'RST (Reset)', x: 0, y: 68 },
+    { id: 'txd', name: 'TXD (UART TX)', x: 145, y: 16 },
+    { id: 'rxd', name: 'RXD (UART RX)', x: 145, y: 42 },
+    { id: 'ring', name: 'RING (Call IRQ)', x: 145, y: 68 }
+  ], val: 'Quad-Band 2G GSM' },
 
   // Actuators & Displays
   { type: 'servo_motor', label: 'SG90 Servo Motor', category: 'Actuators', pins: [
@@ -351,7 +412,7 @@ export const COMPONENT_CATALOG = [
 export function getComponentDimensions(comp) {
   const pinCount = comp?.pins?.length || 0;
   if (comp?.type === 'esp32' || pinCount > 14) return { w: 185, h: 270 };
-  if (comp?.type === 'l298n_driver') return { w: 145, h: 135 };
+  if (comp?.type === 'l298n_driver' || comp?.type === 'logic_level_converter') return { w: 145, h: 135 };
   if (pinCount > 4) return { w: 145, h: 85 };
   return { w: 100, h: 48 };
 }
@@ -1032,6 +1093,69 @@ export function ComponentGraphic({ type, val, width = 40, height = 24 }) {
           <rect x="20" y="14" width="34" height="8" rx="2" fill="#f8fafc" stroke="#94a3b8" strokeWidth="1.2" />
           <rect x="38" y="14" width="8" height="8" fill="#ef4444" />
           <circle cx="12" cy="18" r="3" fill="#22c55e" />
+        </svg>
+      );
+    case 'ky038_sound':
+      return (
+        <svg width={width} height={height} viewBox="0 0 56 36" className="shrink-0">
+          <rect x="8" y="6" width="42" height="24" rx="2" fill="#dc2626" stroke="#991b1b" strokeWidth="1.2" />
+          <circle cx="15" cy="18" r="7" fill="#cbd5e1" stroke="#64748b" strokeWidth="1.2" />
+          <circle cx="15" cy="18" r="4.5" fill="#1e293b" />
+          <rect x="27" y="11" width="11" height="10" rx="1" fill="#2563eb" stroke="#1e40af" strokeWidth="0.8" />
+          <circle cx="32.5" cy="16" r="2.2" fill="#eab308" />
+          <rect x="42" y="13" width="5" height="9" fill="#0f172a" />
+        </svg>
+      );
+    case 'dht22':
+      return (
+        <svg width={width} height={height} viewBox="0 0 54 36" className="shrink-0">
+          <rect x="11" y="4" width="32" height="24" rx="2.5" fill="#f8fafc" stroke="#94a3b8" strokeWidth="1.4" />
+          <line x1="15" y1="10" x2="39" y2="10" stroke="#cbd5e1" strokeWidth="1.6" />
+          <line x1="15" y1="15" x2="39" y2="15" stroke="#cbd5e1" strokeWidth="1.6" />
+          <line x1="15" y1="20" x2="39" y2="20" stroke="#cbd5e1" strokeWidth="1.6" />
+          <line x1="16" y1="28" x2="16" y2="34" stroke="#64748b" strokeWidth="1.8" />
+          <line x1="23" y1="28" x2="23" y2="34" stroke="#64748b" strokeWidth="1.8" />
+          <line x1="31" y1="28" x2="31" y2="34" stroke="#64748b" strokeWidth="1.8" />
+          <line x1="38" y1="28" x2="38" y2="34" stroke="#64748b" strokeWidth="1.8" />
+        </svg>
+      );
+    case 'adxl345_accel':
+      return (
+        <svg width={width} height={height} viewBox="0 0 56 36" className="shrink-0">
+          <rect x="6" y="6" width="44" height="24" rx="2.5" fill="#1d4ed8" stroke="#60a5fa" strokeWidth="1.2" />
+          <rect x="22" y="12" width="12" height="12" rx="1" fill="#0f172a" stroke="#475569" strokeWidth="1" />
+          <circle cx="12" cy="11" r="2" fill="#eab308" />
+          <circle cx="44" cy="25" r="2" fill="#eab308" />
+          <text x="28" y="29" fontSize="5" fill="#e2e8f0" fontFamily="monospace" textAnchor="middle">ADXL345</text>
+        </svg>
+      );
+    case 'sw420_vibration':
+      return (
+        <svg width={width} height={height} viewBox="0 0 56 36" className="shrink-0">
+          <rect x="5" y="7" width="46" height="22" rx="2" fill="#15803d" stroke="#4ade80" strokeWidth="1.2" />
+          <rect x="9" y="12" width="14" height="12" rx="3" fill="#0284c7" stroke="#bae6fd" strokeWidth="1" />
+          <rect x="26" y="11" width="9" height="9" rx="1" fill="#2563eb" />
+          <circle cx="30.5" cy="15.5" r="2" fill="#eab308" />
+          <rect x="38" y="13" width="8" height="10" fill="#0f172a" />
+        </svg>
+      );
+    case 'gsm_sim800l':
+      return (
+        <svg width={width} height={height} viewBox="0 0 56 36" className="shrink-0">
+          <rect x="5" y="6" width="38" height="24" rx="2.5" fill="#b91c1c" stroke="#f87171" strokeWidth="1.2" />
+          <rect x="12" y="10" width="22" height="16" rx="1.5" fill="#cbd5e1" stroke="#64748b" strokeWidth="1" />
+          <text x="23" y="20" fontSize="5" fill="#0f172a" fontWeight="bold" fontFamily="monospace" textAnchor="middle">SIM800L</text>
+          <path d="M43 12 Q47 8 50 12 Q53 16 49 20 Q46 23 51 26" fill="none" stroke="#eab308" strokeWidth="2" />
+        </svg>
+      );
+    case 'logic_level_converter':
+      return (
+        <svg width={width} height={height} viewBox="0 0 56 36" className="shrink-0">
+          <rect x="6" y="6" width="44" height="24" rx="2" fill="#0284c7" stroke="#38bdf8" strokeWidth="1.2" />
+          {[14, 22, 30, 38].map((fx) => (
+            <rect key={fx} x={fx} y="14" width="5" height="8" rx="0.8" fill="#0f172a" />
+          ))}
+          <text x="28" y="12" fontSize="4.5" fill="#f8fafc" fontFamily="monospace" textAnchor="middle">HV 5V &lt;-&gt; LV 3.3V</text>
         </svg>
       );
     default:

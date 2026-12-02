@@ -2300,6 +2300,228 @@ export function buildDetailed3DComponent(comp, isDamaged = false, isRunning = fa
       break;
     }
 
+    case 'ky038_sound': {
+      // KY-038 High-Sensitivity Sound Microphone Sensor Module
+      const pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.018, 0.12),
+        new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0xb91c1c, roughness: 0.4 })
+      );
+      pcb.position.y = 0.015;
+      root.add(pcb);
+
+      const micBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.032, 0.032, 0.06, 16),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.25 })
+      );
+      micBody.rotation.z = Math.PI / 2;
+      micBody.position.set(-0.12, 0.045, 0);
+      root.add(micBody);
+
+      const felt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.026, 0.026, 0.008, 16),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 })
+      );
+      felt.rotation.z = Math.PI / 2;
+      felt.position.set(-0.152, 0.045, 0);
+      root.add(felt);
+
+      const pot = new THREE.Mesh(
+        new THREE.BoxGeometry(0.05, 0.045, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35 })
+      );
+      pot.position.set(-0.01, 0.042, 0);
+      root.add(pot);
+
+      const screw = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.01, 0.01, 0.012, 12),
+        new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.85, roughness: 0.2 })
+      );
+      screw.position.set(-0.01, 0.068, 0);
+      root.add(screw);
+
+      const lm393 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 0.016, 0.045),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45 })
+      );
+      lm393.position.set(0.06, 0.03, 0);
+      root.add(lm393);
+
+      const plate = createTopNamePlate('KY-038 SOUND', 'AO / GND / +5V / DO', 0.14, 0.09, { borderColor: '#f87171', bgColor: '#450a0a' });
+      plate.position.set(0.02, 0.026, 0);
+      root.add(plate);
+      addDownwardPins(root, [[0.11, -0.045], [0.11, -0.015], [0.11, 0.015], [0.11, 0.045]], 0.025, 0.003);
+      break;
+    }
+
+    case 'dht22': {
+      // DHT22 (AM2302) Precision Temperature & Humidity Sensor
+      const housing = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.085, 0.12),
+        new THREE.MeshStandardMaterial({ color: isDamaged ? 0x334155 : 0xf8fafc, roughness: 0.35 })
+      );
+      housing.position.y = 0.05;
+      root.add(housing);
+
+      for (let gz = -0.035; gz <= 0.035; gz += 0.022) {
+        const slot = new THREE.Mesh(
+          new THREE.BoxGeometry(0.11, 0.008, 0.01),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+        );
+        slot.position.set(0, 0.094, gz);
+        root.add(slot);
+      }
+
+      const tab = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 0.02, 0.06),
+        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.4 })
+      );
+      tab.position.set(-0.095, 0.025, 0);
+      root.add(tab);
+
+      const plate = createTopNamePlate('DHT22 AM2302', 'VCC DATA NC GND', 0.14, 0.08, { borderColor: '#38bdf8', bgColor: '#0f172a' });
+      plate.position.set(0, 0.095, 0);
+      root.add(plate);
+      addDownwardPins(root, [[-0.045, 0.075], [-0.015, 0.075], [0.015, 0.075], [0.045, 0.075]], 0.04, 0.003);
+      break;
+    }
+
+    case 'adxl345_accel': {
+      // ADXL345 3-Axis Digital Accelerometer Breakout (GY-291)
+      const pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.20, 0.018, 0.14),
+        new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0x1d4ed8, roughness: 0.38 })
+      );
+      pcb.position.y = 0.015;
+      root.add(pcb);
+
+      const chip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.05, 0.016, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+      );
+      chip.position.set(0, 0.032, 0);
+      root.add(chip);
+
+      const ldo = new THREE.Mesh(
+        new THREE.BoxGeometry(0.03, 0.016, 0.025),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45 })
+      );
+      ldo.position.set(-0.055, 0.03, -0.02);
+      root.add(ldo);
+
+      const plate = createTopNamePlate('ADXL345 GY-291', '3-AXIS ACCEL I2C/SPI', 0.16, 0.09, { borderColor: '#60a5fa', bgColor: '#0f172a' });
+      plate.position.set(0, 0.026, 0);
+      root.add(plate);
+      addDownwardPins(
+        root,
+        [[-0.07, 0.075], [-0.05, 0.075], [-0.03, 0.075], [-0.01, 0.075], [0.01, 0.075], [0.03, 0.075], [0.05, 0.075], [0.07, 0.075]],
+        0.035,
+        0.0025
+      );
+      break;
+    }
+
+    case 'sw420_vibration': {
+      // SW-420 Normally Closed Vibration & Shock Sensor Module
+      const pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.22, 0.018, 0.11),
+        new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0x15803d, roughness: 0.4 })
+      );
+      pcb.position.y = 0.015;
+      root.add(pcb);
+
+      const cyl = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.022, 0.022, 0.075, 14),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.3 })
+      );
+      cyl.rotation.z = Math.PI / 2;
+      cyl.position.set(-0.06, 0.042, 0);
+      root.add(cyl);
+
+      const pot = new THREE.Mesh(
+        new THREE.BoxGeometry(0.045, 0.04, 0.045),
+        new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35 })
+      );
+      pot.position.set(0.015, 0.038, 0);
+      root.add(pot);
+
+      const ic = new THREE.Mesh(
+        new THREE.BoxGeometry(0.035, 0.016, 0.04),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 })
+      );
+      ic.position.set(0.065, 0.028, 0);
+      root.add(ic);
+
+      const plate = createTopNamePlate('SW-420 VIBRATION', 'VCC / GND / DO', 0.16, 0.08, { borderColor: '#4ade80', bgColor: '#052e16' });
+      plate.position.set(0.01, 0.026, 0);
+      root.add(plate);
+      addDownwardPins(root, [[0.105, -0.03], [0.105, 0], [0.105, 0.03]], 0.025, 0.003);
+      break;
+    }
+
+    case 'gsm_sim800l': {
+      // SIM800L Quad-Band GSM / GPRS Cellular Module + Helical Antenna
+      const pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.018, 0.18),
+        new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0xb91c1c, roughness: 0.38 })
+      );
+      pcb.position.y = 0.015;
+      root.add(pcb);
+
+      const shield = new THREE.Mesh(
+        new THREE.BoxGeometry(0.13, 0.025, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.25 })
+      );
+      shield.position.set(-0.02, 0.036, 0);
+      root.add(shield);
+
+      const antMat = new THREE.MeshStandardMaterial({ color: 0xeab308, metalness: 0.85, roughness: 0.2 });
+      for (let i = 0; i < 4; i++) {
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.004, 8, 16), antMat);
+        coil.rotation.y = Math.PI / 2;
+        coil.position.set(0.115 + i * 0.018, 0.045, -0.045);
+        root.add(coil);
+      }
+
+      const plate = createTopNamePlate('GSM SIM800L', '3.7-4.4V UART GPRS', 0.12, 0.10, { borderColor: '#fca5a5', bgColor: '#1e293b' });
+      plate.position.set(-0.02, 0.05, 0);
+      root.add(plate);
+      addDownwardPins(
+        root,
+        [[-0.08, 0.095], [-0.048, 0.095], [-0.016, 0.095], [0.016, 0.095], [0.048, 0.095], [0.08, 0.095]],
+        0.03,
+        0.003
+      );
+      break;
+    }
+
+    case 'logic_level_converter': {
+      // 4-Channel Bi-Directional I2C/UART Logic Level Converter (HV 5V <-> LV 3.3V)
+      const pcb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.20, 0.016, 0.16),
+        new THREE.MeshStandardMaterial({ color: isDamaged ? 0x18181b : 0x0284c7, roughness: 0.35 })
+      );
+      pcb.position.y = 0.014;
+      root.add(pcb);
+
+      const fetMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
+      [-0.055, -0.018, 0.018, 0.055].forEach((fx) => {
+        const fet = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.014, 0.03), fetMat);
+        fet.position.set(fx, 0.028, 0);
+        root.add(fet);
+      });
+
+      const plate = createTopNamePlate('LOGIC SHIFTER 4CH', 'HV 5V <-> LV 3.3V', 0.18, 0.08, { borderColor: '#38bdf8', bgColor: '#0c4a6e' });
+      plate.position.set(0, 0.037, 0);
+      root.add(plate);
+      const railPins = [];
+      for (let i = 0; i < 6; i++) {
+        const px = -0.075 + i * 0.03;
+        railPins.push([px, -0.07], [px, 0.07]);
+      }
+      addDownwardPins(root, railPins, 0.025, 0.0025);
+      break;
+    }
+
     // ══════════════════════════════════════════════════════════════════════════
     // 29. DEFAULT DYNAMIC IC / MODULE / BREAKOUT BOARD
     // ══════════════════════════════════════════════════════════════════════════

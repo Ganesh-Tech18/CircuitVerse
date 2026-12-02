@@ -464,12 +464,6 @@ export default function App() {
       label: 'Code Writer', 
       icon: Code, 
       action: () => { setActiveTool('code'); setActiveMode('code'); } 
-    },
-    { 
-      id: 'voice_settings', 
-      label: 'Voice Lang', 
-      icon: Volume2, 
-      action: () => setIsVoiceSettingsOpen(true) 
     }
   ];
 

@@ -175,6 +175,30 @@ export function analyzeCircuitFailures(placedComponents = [], wires = [], source
     });
   });
 
+  // 3B. CHECK GSM SIM800L / 3.3V SENSOR OVERVOLTAGE (Direct 12V Battery Damage)
+  const lowVoltModules = placedComponents.filter((c) =>
+    ['gsm_sim800l', 'adxl345_accel', 'dht22', 'ky038_sound', 'sw420_vibration'].includes(c.type)
+  );
+  lowVoltModules.forEach((mod) => {
+    highVoltageSources.forEach((hv) => {
+      if (arePinsConnected(hv.id, 'pos', mod.id, 'vcc')) {
+        const failure = {
+          compId: mod.id,
+          compName: mod.label,
+          failureType: 'SENSOR_OVERVOLTAGE',
+          title: 'Overvoltage Module Regulator Burnout',
+          reason: `${hv.label} connected directly to ${mod.label} VCC (Max safe input: ${mod.type === 'gsm_sim800l' ? '4.4V' : '5.5V'}).`,
+          labConsequence: 'Input protection diode and baseband LDO overheat rapidly, causing brownout smoke and permanent IC damage.',
+          fixGuide: mod.type === 'gsm_sim800l'
+            ? 'Power SIM800L from an 18650 Li-Ion (3.7-4.2V) or MT3608 step-down supply, and bridge UART signals through a Logic Level Converter.'
+            : 'Feed module from a regulated 3.3V/5V rail and use the 4-Ch Logic Level Converter when interfacing 5V Arduino Uno to 3.3V logic.'
+        };
+        damagedComps.set(mod.id, failure);
+        failureAlerts.push(failure);
+      }
+    });
+  });
+
   // 4. CHECK TRANSISTOR BASE SATURATION OVERCURRENT
   const transistors = placedComponents.filter((c) =>
     ['transistor_npn', 'transistor_pnp'].includes(c.type)
