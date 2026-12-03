@@ -6,7 +6,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
-const PORT = Number(process.env.PIVOT_BUILD_PORT || 3001);
+const PORT = Number(process.env.PIVOT_BUILD_PORT || 9001);
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const FQBN_REGEX = /^[a-z0-9_.-]+:[a-z0-9_.-]+:[a-z0-9_.-]+(:[a-z0-9_.,=-]+)?$/i;
 const CORE_ID_REGEX = /^[a-z0-9_.-]+:[a-z0-9_.-]+$/i;
@@ -15,6 +15,21 @@ const PORT_REGEX = /^[A-Za-z0-9_./:-]{2,64}$/;
 const ALLOWED_EXT = new Set(['.ino', '.cpp', '.c', '.h', '.hpp']);
 
 let cachedCliCmd = null;
+let cachedPorts = [];
+let lastPortScanAt = 0;
+
+function refreshDetectedPortsInBackground(cmd) {
+  const now = Date.now();
+  if (now - lastPortScanAt < 5000) return;
+  lastPortScanAt = now;
+  execFileAsync(cmd, ['board', 'list', '--format', 'json'], { timeout: 6000 })
+    .then(({ stdout }) => {
+      const parsed = JSON.parse(stdout || '{}');
+      const list = parsed.detected_ports || parsed || [];
+      cachedPorts = Array.isArray(list) ? list : [];
+    })
+    .catch(() => {});
+}
 
 function scrubSecrets(text = '') {
   return String(text)
@@ -34,6 +49,9 @@ async function resolveArduinoCli() {
     process.env.ARDUINO_CLI_PATH,
     'arduino-cli',
     'C:\\Program Files\\Arduino CLI\\arduino-cli.exe',
+    'C:\\Program Files (x86)\\Arduino CLI\\arduino-cli.exe',
+    path.join(os.homedir(), 'AppData', 'Local', 'Programs', 'Arduino CLI', 'arduino-cli.exe'),
+    path.join(os.homedir(), 'AppData', 'Local', 'Microsoft', 'WinGet', 'Links', 'arduino-cli.exe'),
     path.join(os.homedir(), 'AppData', 'Local', 'Arduino15', 'arduino-cli.exe'),
     path.join(os.homedir(), 'bin', 'arduino-cli.exe')
   ].filter(Boolean);
@@ -51,13 +69,18 @@ async function resolveArduinoCli() {
   return null;
 }
 
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Private-Network': 'true'
+};
+
 function sendJson(res, status, payload) {
   const body = JSON.stringify(payload);
   res.writeHead(status, {
     'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type'
+    ...CORS_HEADERS
   });
   res.end(body);
 }
@@ -87,13 +110,13 @@ function sanitizeFileName(rawName, fallback = 'Sketch.ino') {
 
 function parseCompilerDiagnostics(output = '') {
   const diags = [];
-  const regex = /^(?:.*[/\\])?([^/\\:\r\n]+?\.(?:ino|cpp|c|h|hpp)):(\d+):(\d+):\s*(fatal error|error|warning|note):\s*(.+)$/gim;
+  const regex = /^(?:.*[/\\])?([^/\\:\r\n]+?\.(?:ino|cpp|c|h|hpp)):(\d+):(?:(\d+):)?\s*(fatal error|error|warning|note):\s*(.+)$/gim;
   let match;
   while ((match = regex.exec(output)) !== null) {
     diags.push({
       file: match[1],
       line: Number(match[2]),
-      column: Number(match[3]),
+      column: Number(match[3] || 1),
       severity: match[4].toLowerCase().includes('warn') ? 'warning' : match[4].toLowerCase().includes('note') ? 'info' : 'error',
       message: scrubSecrets(match[5].trim())
     });
@@ -122,20 +145,14 @@ async function handleHealth(_req, res) {
     });
   }
 
-  let boards = [];
-  try {
-    const { stdout } = await execFileAsync(cli.cmd, ['board', 'list', '--format', 'json'], { timeout: 6000 });
-    const parsed = JSON.parse(stdout || '{}');
-    boards = parsed.detected_ports || parsed || [];
-  } catch {
-    boards = [];
-  }
+  // Trigger non-blocking port refresh so /api/health always responds in <15ms
+  refreshDetectedPortsInBackground(cli.cmd);
 
   return sendJson(res, 200, {
     serviceOnline: true,
     cliInstalled: true,
     version: cli.info?.VersionString || cli.info?.version || 'detected',
-    detectedPorts: Array.isArray(boards) ? boards : []
+    detectedPorts: cachedPorts
   });
 }
 
@@ -172,10 +189,12 @@ async function handleCompile(req, res) {
     await fs.mkdir(outDir, { recursive: true });
 
     let wroteMainIno = false;
+    let primaryInoName = 'Sketch.ino';
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       let targetName = sanitizeFileName(f.name, `file_${i}.h`);
       if (targetName.endsWith('.ino') && !wroteMainIno) {
+        primaryInoName = targetName;
         // arduino-cli requires primary .ino filename to match sketch directory name
         targetName = `${sketchName}.ino`;
         wroteMainIno = true;
@@ -194,7 +213,7 @@ async function handleCompile(req, res) {
       const result = await execFileAsync(
         cli.cmd,
         ['compile', '--fqbn', fqbn, '--output-dir', outDir, '--warnings', 'default', sketchDir],
-        { timeout: 60000, maxBuffer: 4 * 1024 * 1024 }
+        { timeout: 180000, maxBuffer: 8 * 1024 * 1024 }
       );
       stdout = result.stdout || '';
       stderr = result.stderr || '';
@@ -204,8 +223,12 @@ async function handleCompile(req, res) {
       stderr = err.stderr || err.message || 'Compilation failed';
     }
 
-    const combinedOutput = scrubSecrets(`${stdout}\n${stderr}`.trim());
-    const diagnostics = parseCompilerDiagnostics(combinedOutput);
+    const remapFileNames = (txt) => txt.replaceAll(`${sketchName}.ino`, primaryInoName);
+    const combinedOutput = scrubSecrets(remapFileNames(`${stdout}\n${stderr}`.trim()));
+    const diagnostics = parseCompilerDiagnostics(combinedOutput).map((d) => ({
+      ...d,
+      file: d.file === `${sketchName}.ino` ? primaryInoName : d.file
+    }));
     const memory = parseMemoryUsage(combinedOutput);
 
     if (exitCode !== 0) {
@@ -373,18 +396,14 @@ async function handleInstallBoardCore(req, res) {
 
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type'
-    });
+    res.writeHead(204, CORS_HEADERS);
     res.end();
     return;
   }
 
   try {
     const urlPath = new URL(req.url, `http://127.0.0.1:${PORT}`).pathname;
-    if (req.method === 'GET' && urlPath === '/api/health') return await handleHealth(req, res);
+    if (req.method === 'GET' && (urlPath === '/' || urlPath === '/api/health')) return await handleHealth(req, res);
     if (req.method === 'POST' && urlPath === '/api/compile') return await handleCompile(req, res);
     if (req.method === 'POST' && urlPath === '/api/upload') return await handleUpload(req, res);
     if (req.method === 'GET' && urlPath === '/api/libraries') return await handleListLibraries(req, res);

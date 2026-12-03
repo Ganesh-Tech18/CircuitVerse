@@ -5,7 +5,7 @@ import editorWorker from 'monaco-editor/editor/editor.worker?worker';
 import {
   Play, AlertCircle, CheckCircle2, RefreshCw, Terminal, Code2,
   Cpu, Usb, Upload, FileCode, Send, Trash2, Plus, X, Download,
-  Package, Activity, Server, Copy, FolderOpen, Layers
+  Package, Activity, Server, Copy, FolderOpen, Layers, ChevronDown
 } from 'lucide-react';
 import {
   BOARD_PROFILES,
@@ -14,6 +14,7 @@ import {
   setSavedBuildServiceUrl,
   checkBuildServiceHealth,
   compileSketch,
+  analyzeSketchSyntaxOffline,
   listInstalledLibraries,
   manageLibrary,
   listBoardCores,
@@ -264,7 +265,9 @@ function getEditorLanguage(filename = '') {
 export default function CodeCompilerView({
   placedComponents = [],
   voltage = 4.98,
-  current = 0.48
+  current = 0.48,
+  virtualFirmware = null,
+  onDumpToVirtual2D = null
 }) {
   const [selectedTemplateId, setSelectedTemplateId] = useState(SKETCH_TEMPLATES[0].id);
   const [selectedBoardId, setSelectedBoardId] = useState(SKETCH_TEMPLATES[0].boardId);
@@ -307,6 +310,7 @@ export default function CodeCompilerView({
   const [serialInput, setSerialInput] = useState('');
   const [flashProgress, setFlashProgress] = useState(0);
   const [isFlashing, setIsFlashing] = useState(false);
+  const [showDumpMenu, setShowDumpMenu] = useState(false);
 
   // Plotter state
   const [plotSamples, setPlotSamples] = useState([]);
@@ -318,9 +322,49 @@ export default function CodeCompilerView({
   const serialSessionRef = useRef(null);
   const editorRef = useRef(null);
   const monacoRef = useRef(null);
+  const errorDecorationsRef = useRef([]);
 
   const activeBoard = BOARD_PROFILES.find((b) => b.id === selectedBoardId) || BOARD_PROFILES[0];
   const activeFile = files.find((f) => f.name === activeFileName) || files[0];
+
+  const jumpToCodeLocation = useCallback((targetFileName, lineNum = 1, colNum = 1) => {
+    const line = Math.max(1, Number(lineNum) || 1);
+    const col = Math.max(1, Number(colNum) || 1);
+    const matched = targetFileName
+      ? files.find((f) => f.name.toLowerCase() === String(targetFileName).toLowerCase())
+      : null;
+
+    if (matched && matched.name !== activeFile?.name) {
+      setActiveFileName(matched.name);
+    }
+
+    const applyJump = () => {
+      const ed = editorRef.current;
+      const m = monacoRef.current;
+      if (!ed) return;
+      ed.revealLineInCenter(line);
+      ed.setPosition({ lineNumber: line, column: col });
+      ed.focus();
+      if (m) {
+        errorDecorationsRef.current = ed.deltaDecorations(errorDecorationsRef.current, [
+          {
+            range: new m.Range(line, 1, line, 1),
+            options: {
+              isWholeLine: true,
+              className: 'pivot-error-line-highlight',
+              glyphMarginClassName: 'pivot-error-glyph'
+            }
+          }
+        ]);
+      }
+    };
+
+    if (matched && matched.name !== activeFile?.name) {
+      setTimeout(applyJump, 60);
+    } else {
+      applyJump();
+    }
+  }, [files, activeFile]);
 
   const appendCompilerLog = useCallback((msg) => {
     const clean = scrubSensitiveOutput(msg);
@@ -414,6 +458,9 @@ export default function CodeCompilerView({
 
   const handleUpdateFileContent = (nextVal) => {
     setFiles((prev) => prev.map((f) => (f.name === activeFile.name ? { ...f, content: nextVal ?? '' } : f)));
+    if (editorRef.current && errorDecorationsRef.current.length > 0) {
+      errorDecorationsRef.current = editorRef.current.deltaDecorations(errorDecorationsRef.current, []);
+    }
     if (compilerStatus !== 'idle') {
       setCompilerStatus('idle');
       setCompiledArtifacts({});
@@ -470,6 +517,14 @@ export default function CodeCompilerView({
       files
     });
 
+    if (result.serviceOnline) {
+      setServiceHealth((prev) => ({
+        ...prev,
+        serviceOnline: true,
+        cliInstalled: !result.toolchainMissing
+      }));
+    }
+
     if (result.compilerOutput) {
       appendCompilerLog(result.compilerOutput);
     }
@@ -486,7 +541,12 @@ export default function CodeCompilerView({
     } else {
       setCompilerStatus('error');
       setCompiledArtifacts({});
-      appendCompilerLog(`[BUILD FAILED] Exit code ${result.exitCode}. Fix issues or check companion build service.`);
+      if (result.diagnostics?.length > 0 && !result.serviceOnline) {
+        result.diagnostics.forEach((d) =>
+          appendCompilerLog(`${d.file}:${d.line}:${d.column}: error: ${d.message}`)
+        );
+      }
+      appendCompilerLog(`[BUILD FAILED] Exit code ${result.exitCode}. Click any highlighted error line below to jump directly to that line.`);
       return result;
     }
   };
@@ -530,14 +590,86 @@ export default function CodeCompilerView({
     }
   };
 
-  // Real Hardware Upload via esptool-js / companion CLI
-  const handleDumpToBoard = async () => {
+  // Option 1: Dump to Virtual Board in PIVOT 2D Workbench Simulator
+  const handleDumpTo2DBoard = async () => {
     if (isFlashing || compilerStatus === 'compiling') return;
+    setShowDumpMenu(false);
+    setRightTab('output');
+
+    let diags = [];
+    if (serviceHealth.serviceOnline && serviceHealth.cliInstalled) {
+      const buildRes = await handleVerifyCompile();
+      if (!buildRes?.ok) {
+        const firstErr = buildRes?.diagnostics?.[0];
+        if (firstErr) jumpToCodeLocation(firstErr.file, firstErr.line, firstErr.column);
+        return;
+      }
+    } else {
+      diags = analyzeSketchSyntaxOffline(files);
+      setDiagnostics(diags);
+      if (diags.length > 0) {
+        setCompilerStatus('error');
+        diags.forEach((d) => appendCompilerLog(`${d.file}:${d.line}:${d.column}: error: ${d.message}`));
+        jumpToCodeLocation(diags[0].file, diags[0].line, diags[0].column);
+        return;
+      }
+    }
+
+    setIsFlashing(true);
+    setFlashProgress(35);
+    appendCompilerLog(`[2D DEPLOY] Loading ${files[0]?.name || 'Sketch.ino'} into virtual ${activeBoard.name}...`);
+
+    setTimeout(() => {
+      setFlashProgress(100);
+      setIsFlashing(false);
+      onDumpToVirtual2D?.({
+        boardId: activeBoard.id,
+        boardName: activeBoard.name,
+        fqbn: customFqbn,
+        fileName: files[0]?.name || activeFile?.name || 'Sketch.ino',
+        files,
+        switchTo2D: true
+      });
+      appendCompilerLog(`[2D DEPLOY OK] Firmware deployed to Virtual 2D ${activeBoard.name}. Interactive simulation started!`);
+      appendSerialLine(`[2D SIMULATOR] Running ${files[0]?.name} @ ${baudRate} baud | V=${voltage.toFixed(2)}V | I=${current.toFixed(2)}A`);
+    }, 350);
+  };
+
+  // Option 2: Real Hardware Upload via Detected USB Port (esptool-js / companion CLI)
+  const handleDumpToUsbBoard = async (overridePortName = '') => {
+    if (isFlashing || compilerStatus === 'compiling') return;
+    setShowDumpMenu(false);
+
+    const targetCompanionPort = overridePortName || companionPortName;
+    if (overridePortName) {
+      setCompanionPortName(overridePortName);
+    }
+
+    const isEsp = customFqbn.startsWith('esp32:');
+    if (isEsp && !usbPortRef.current) {
+      if (!isWebSerialSupported()) {
+        setRightTab('output');
+        appendCompilerLog('[UPLOAD FAILED] Web Serial API unsupported in this browser. Use Desktop Chrome or Edge.');
+        return;
+      }
+      try {
+        const pickedPort = await requestUsbPort();
+        usbPortRef.current = pickedPort;
+      } catch (err) {
+        setRightTab('output');
+        appendCompilerLog(`[USB CANCELLED] ${formatSerialError(err)}`);
+        return;
+      }
+    }
 
     let artifactsToFlash = compiledArtifacts;
     if (compilerStatus !== 'verified' || lastCompiledFqbn !== customFqbn || Object.keys(artifactsToFlash).length === 0) {
       const buildRes = await handleVerifyCompile();
-      if (!buildRes?.ok) return;
+      if (!buildRes?.ok) {
+        const firstErr = buildRes?.diagnostics?.[0];
+        if (firstErr) jumpToCodeLocation(firstErr.file, firstErr.line, firstErr.column);
+        return;
+      }
       artifactsToFlash = buildRes.artifacts;
     }
 
@@ -556,7 +688,7 @@ export default function CodeCompilerView({
         boardProfile: { ...activeBoard, fqbn: customFqbn },
         artifacts: artifactsToFlash,
         serialPort: usbPortRef.current,
-        companionPortName,
+        companionPortName: targetCompanionPort,
         buildServiceUrl,
         onLog: appendCompilerLog,
         onProgress: setFlashProgress
@@ -692,7 +824,7 @@ export default function CodeCompilerView({
                   </div>
                 </div>
                 <div className="p-2 bg-slate-50 border border-slate-200 rounded text-[10px] font-mono text-slate-700 space-y-1">
-                  <div className="font-sans font-bold text-slate-800">Local Setup Commands:</div>
+                  <div className="font-sans font-bold text-slate-800">Local Setup Commands (Port 9001):</div>
                   <div>node backend/build-service/server.js</div>
                   <div>arduino-cli core install esp32:esp32</div>
                   <div>arduino-cli core install arduino:avr</div>
@@ -750,15 +882,83 @@ export default function CodeCompilerView({
             )}
           </button>
 
-          <button
-            onClick={handleDumpToBoard}
-            disabled={isFlashing || compilerStatus === 'compiling'}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-green-100 hover:bg-green-200 disabled:opacity-50 text-green-900 border border-green-400 rounded-lg font-bold text-[11px] cursor-pointer"
-            title="Compile Verified Binary and Flash to Physical Board"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            <span>{isFlashing ? `Uploading ${flashProgress}%` : 'Dump to Board'}</span>
-          </button>
+          {/* Professional Deployment Target Selector (2D Workbench Simulation / USB Hardware) */}
+          <div className="relative">
+            <button
+              onClick={() => setShowDumpMenu((v) => !v)}
+              disabled={isFlashing || compilerStatus === 'compiling'}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 bg-green-100 hover:bg-green-200 disabled:opacity-50 text-green-900 border border-green-400 rounded-lg font-bold text-[11px] cursor-pointer"
+              title="Deploy Firmware to Virtual 2D Simulator or Connected USB Hardware"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>{isFlashing ? `Uploading ${flashProgress}%` : 'Upload Firmware'}</span>
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+
+            {showDumpMenu && (
+              <div className="absolute right-0 top-full mt-1.5 w-80 bg-white border border-slate-300 rounded-xl shadow-lg p-1.5 z-50 text-left space-y-1">
+                <div className="px-2.5 py-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider border-b border-slate-100">
+                  Deployment Target
+                </div>
+
+                {/* Option 1: Simulate on 2D Workbench */}
+                <button
+                  onClick={handleDumpTo2DBoard}
+                  className="w-full text-left p-2.5 rounded-lg hover:bg-green-50 border border-transparent hover:border-green-300 cursor-pointer flex items-start gap-2.5"
+                >
+                  <div className="w-6 h-6 rounded-md bg-green-100 border border-green-300 flex items-center justify-center text-green-900 shrink-0">
+                    <Layers className="w-3.5 h-3.5" />
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold text-slate-900">Simulate on 2D Workbench</div>
+                    <div className="text-[10px] text-slate-500 leading-snug mt-0.5">
+                      Deploy logic to virtual {activeBoard.name} &amp; run interactive 2D simulation
+                      {virtualFirmware?.fileName ? ` • Active: ${virtualFirmware.fileName}` : ''}
+                    </div>
+                  </div>
+                </button>
+
+                {/* Option 2: Upload to Physical USB Hardware */}
+                <div className="border-t border-slate-100 pt-1">
+                  <button
+                    onClick={() => handleDumpToUsbBoard()}
+                    className="w-full text-left p-2.5 rounded-lg hover:bg-green-50 border border-transparent hover:border-green-300 cursor-pointer flex items-start gap-2.5"
+                  >
+                    <div className="w-6 h-6 rounded-md bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-800 shrink-0">
+                      <Usb className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-slate-900">Upload to USB Hardware</div>
+                      <div className="text-[10px] text-slate-500 leading-snug mt-0.5">
+                        Compile binary &amp; flash physical target via USB ({serialConnected ? 'Web Serial Active' : companionPortName || 'Select Port'})
+                      </div>
+                    </div>
+                  </button>
+
+                  {serviceHealth.detectedPorts?.length > 0 && (
+                    <div className="px-2 pb-1.5 pt-0.5 space-y-1">
+                      <div className="text-[9.5px] font-bold text-slate-500 uppercase">Detected Hardware Ports:</div>
+                      {serviceHealth.detectedPorts.map((p, idx) => {
+                        const addr = p?.port?.address || p?.address;
+                        const boardLabel = p?.matching_boards?.[0]?.name || p?.port?.protocol_label || 'USB Serial Device';
+                        if (!addr) return null;
+                        return (
+                          <button
+                            key={idx}
+                            onClick={() => handleDumpToUsbBoard(addr)}
+                            className="w-full text-left px-2 py-1 rounded bg-slate-50 hover:bg-green-100 border border-slate-200 hover:border-green-400 text-[10px] font-mono text-slate-800 flex items-center justify-between cursor-pointer"
+                          >
+                            <span className="font-bold text-green-900">{addr}</span>
+                            <span className="truncate ml-2 text-slate-600">{boardLabel}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -1045,6 +1245,7 @@ export default function CodeCompilerView({
               options={{
                 fontSize: 13,
                 lineHeight: 21,
+                glyphMargin: true,
                 minimap: { enabled: false },
                 scrollBeyondLastLine: false,
                 automaticLayout: true,
@@ -1110,25 +1311,21 @@ export default function CodeCompilerView({
           {rightTab === 'output' && (
             <div className="flex-1 flex flex-col min-h-0">
               {diagnostics.length > 0 && (
-                <div className="p-2 border-b border-slate-200 space-y-1 max-h-40 overflow-y-auto bg-white">
+                <div className="p-2 border-b border-slate-200 space-y-1 max-h-44 overflow-y-auto bg-white">
                   {diagnostics.map((d, idx) => (
                     <button
                       key={idx}
-                      onClick={() => {
-                        if (d.file && files.some((f) => f.name === d.file)) {
-                          setActiveFileName(d.file);
-                        }
-                        editorRef.current?.revealLineInCenter(d.line || 1);
-                        editorRef.current?.setPosition({ lineNumber: d.line || 1, column: d.column || 1 });
-                      }}
+                      onClick={() => jumpToCodeLocation(d.file || activeFile?.name, d.line || 1, d.column || 1)}
                       className={`w-full text-left p-2 rounded-lg border text-[10.5px] cursor-pointer ${
                         d.severity === 'warning'
-                          ? 'bg-amber-50 border-amber-200 text-amber-900'
-                          : 'bg-red-50 border-red-200 text-red-900'
+                          ? 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-900'
+                          : 'bg-red-50 hover:bg-red-100 border-red-200 text-red-900'
                       }`}
+                      title="Click to jump directly to this line in the editor"
                     >
-                      <div className="font-bold">
-                        {d.file || activeFile?.name} : Line {d.line}:{d.column} ({d.severity})
+                      <div className="font-bold flex items-center justify-between gap-2">
+                        <span>{d.file || activeFile?.name} : Line {d.line}:{d.column} ({d.severity})</span>
+                        <span className="text-[9.5px] underline font-normal">Go to line →</span>
                       </div>
                       <div className="font-mono mt-0.5 break-words">{d.message}</div>
                     </button>
@@ -1137,22 +1334,41 @@ export default function CodeCompilerView({
               )}
 
               <div className="flex-1 bg-white p-2.5 overflow-y-auto font-mono text-[10.5px] space-y-1">
-                {compilerLogs.map((log, i) => (
-                  <div
-                    key={i}
-                    className={
-                      log.includes('error:') || log.includes('[BUILD FAILED]') || log.includes('[UPLOAD FAILED]') || log.includes('[BUILD SERVICE OFFLINE]') || log.includes('[TOOLCHAIN MISSING]')
-                        ? 'text-red-700 font-semibold break-words'
-                        : log.includes('[VERIFIED') || log.includes('[UPLOAD OK]')
-                        ? 'text-green-800 font-semibold break-words'
-                        : log.includes('[BUILD]') || log.includes('[UPLOAD]')
-                        ? 'text-slate-900 font-semibold break-words'
-                        : 'text-slate-600 break-words'
-                    }
-                  >
-                    {log}
-                  </div>
-                ))}
+                {compilerLogs.map((log, i) => {
+                  const fileLineMatch = log.match(/([^/\\:\s]+\.(?:ino|cpp|c|h|hpp)):(\d+)(?::(\d+))?/i);
+                  const plainLineMatch = !fileLineMatch ? log.match(/\bLine\s+(\d+)/i) : null;
+                  const jumpFile = fileLineMatch ? fileLineMatch[1] : activeFile?.name;
+                  const jumpLine = fileLineMatch ? Number(fileLineMatch[2]) : plainLineMatch ? Number(plainLineMatch[1]) : null;
+                  const jumpCol = fileLineMatch && fileLineMatch[3] ? Number(fileLineMatch[3]) : 1;
+
+                  const toneClass =
+                    log.includes('error:') || log.includes('[BUILD FAILED]') || log.includes('[UPLOAD FAILED]') || log.includes('[BUILD SERVICE OFFLINE]') || log.includes('[TOOLCHAIN MISSING]')
+                      ? 'text-red-700 font-semibold break-words'
+                      : log.includes('[VERIFIED') || log.includes('[UPLOAD OK]') || log.includes('[2D DEPLOY OK]')
+                      ? 'text-green-800 font-semibold break-words'
+                      : log.includes('[BUILD]') || log.includes('[UPLOAD]') || log.includes('[2D DEPLOY]')
+                      ? 'text-slate-900 font-semibold break-words'
+                      : 'text-slate-600 break-words';
+
+                  if (jumpLine) {
+                    return (
+                      <button
+                        key={i}
+                        onClick={() => jumpToCodeLocation(jumpFile, jumpLine, jumpCol)}
+                        className={`${toneClass} block w-full text-left underline decoration-dotted hover:bg-red-50 px-1 -mx-1 rounded cursor-pointer`}
+                        title={`Click to jump to Line ${jumpLine}`}
+                      >
+                        {log}
+                      </button>
+                    );
+                  }
+
+                  return (
+                    <div key={i} className={toneClass}>
+                      {log}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

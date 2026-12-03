@@ -1429,7 +1429,8 @@ export default function CircuitBuilderProteus({
   sunlight = 800,
   activeWeather = 'Sunny',
   failureReport = null,
-  onRepairComponents = null
+  onRepairComponents = null,
+  virtualFirmware = null
 }) {
   const [selectedCompId, setSelectedCompId] = useState(null);
   const [wiringStart, setWiringStart] = useState(null);
@@ -1846,6 +1847,15 @@ export default function CircuitBuilderProteus({
             <span>|</span>
             <span>Parts: <b className="text-slate-900 font-mono">{placedComponents.length}</b></span>
           </div>
+          {virtualFirmware && (
+            <div
+              className="hidden md:flex items-center gap-1.5 text-[10px] bg-green-100 text-green-900 px-2 py-0.5 rounded border border-green-400 font-semibold"
+              title={`2D Firmware flashed at ${virtualFirmware.flashedAt} (${virtualFirmware.fqbn})`}
+            >
+              <Cpu className="w-3 h-3 text-green-800" />
+              <span>MCU FW: {virtualFirmware.fileName}</span>
+            </div>
+          )}
         </div>
 
         {/* Toolbar Controls */}

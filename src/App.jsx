@@ -183,6 +183,22 @@ export default function App() {
   const [undoStack, setUndoStack] = useState([]);
   const [confirmDialog, setConfirmDialog] = useState(null);
   const [undoNotice, setUndoNotice] = useState('');
+  const [virtualFirmware, setVirtualFirmware] = useState(null);
+
+  const handleDumpToVirtual2D = (fwPayload) => {
+    if (!fwPayload) return;
+    setVirtualFirmware({
+      ...fwPayload,
+      flashedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    });
+    setIsRunning(true);
+    if (fwPayload.switchTo2D) {
+      setActiveMode('proteus');
+      setActiveTool('select');
+    }
+    setUndoNotice(`Flashed "${fwPayload.fileName}" to Virtual 2D ${fwPayload.boardName}`);
+    setTimeout(() => setUndoNotice(''), 3000);
+  };
 
   const handleUpdateVoiceSettings = (nextSettings) => {
     setVoiceSettings(nextSettings);
@@ -986,6 +1002,7 @@ export default function App() {
               activeWeather={activeWeather}
               failureReport={failureReport}
               onRepairComponents={handleRepairComponents}
+              virtualFirmware={virtualFirmware}
             />
           </div>
 
@@ -1051,6 +1068,8 @@ export default function App() {
               placedComponents={placedComponents}
               voltage={voltage}
               current={current}
+              virtualFirmware={virtualFirmware}
+              onDumpToVirtual2D={handleDumpToVirtual2D}
             />
           </div>
         </main>

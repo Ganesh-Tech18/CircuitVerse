@@ -32,6 +32,18 @@ html, body, #root {
   background: #94a3b8;
 }
 
+/* Monaco compiler error click-to-jump line highlight */
+.pivot-error-line-highlight {
+  background-color: rgba(239, 68, 68, 0.14) !important;
+  border-left: 3px solid #dc2626;
+}
+.pivot-error-glyph {
+  background-color: #dc2626;
+  width: 4px !important;
+  margin-left: 3px;
+  border-radius: 2px;
+}
+
 /* ── CLEAN FULL-FIDELITY PRINT RULES ── */
 @media print {
   @page {

@@ -1,6 +1,6 @@
 // Arduino CLI & Isolated Build Service Client for PIVOT Studio
 
-export const DEFAULT_BUILD_SERVICE_URL = 'http://127.0.0.1:3001';
+export const DEFAULT_BUILD_SERVICE_URL = 'http://127.0.0.1:9001';
 
 export const BOARD_PROFILES = [
   {
@@ -62,10 +62,121 @@ export const CURATED_LIBRARIES = [
 
 export function getSavedBuildServiceUrl() {
   try {
-    return localStorage.getItem('pivot_build_service_url') || DEFAULT_BUILD_SERVICE_URL;
+    const saved = localStorage.getItem('pivot_build_service_url');
+    if (!saved || saved === 'http://127.0.0.1:3001') {
+      return DEFAULT_BUILD_SERVICE_URL;
+    }
+    return saved;
   } catch {
     return DEFAULT_BUILD_SERVICE_URL;
   }
+}
+
+export function analyzeSketchSyntaxOffline(files = []) {
+  const diagnostics = [];
+  const mainIno = files.find((f) => f.name?.toLowerCase().endsWith('.ino')) || files[0];
+  if (!mainIno) return diagnostics;
+
+  const src = String(mainIno.content || '');
+  if (!/\bvoid\s+setup\s*\(/.test(src)) {
+    diagnostics.push({
+      file: mainIno.name,
+      line: 1,
+      column: 1,
+      severity: 'error',
+      message: 'Missing required void setup() entry function.'
+    });
+  }
+  if (!/\bvoid\s+loop\s*\(/.test(src)) {
+    diagnostics.push({
+      file: mainIno.name,
+      line: Math.max(1, src.split('\n').length),
+      column: 1,
+      severity: 'error',
+      message: 'Missing required void loop() runtime function.'
+    });
+  }
+
+  files.forEach((f) => {
+    const lines = String(f.content || '').split('\n');
+    let braceBalance = 0;
+    let firstUnclosedLine = 1;
+    let inBlockComment = false;
+
+    lines.forEach((rawLine, idx) => {
+      const lineNum = idx + 1;
+      let line = rawLine;
+      if (inBlockComment) {
+        const endIdx = line.indexOf('*/');
+        if (endIdx === -1) return;
+        line = line.slice(endIdx + 2);
+        inBlockComment = false;
+      }
+      const startComment = line.indexOf('/*');
+      if (startComment !== -1) {
+        const endIdx = line.indexOf('*/', startComment + 2);
+        if (endIdx === -1) {
+          line = line.slice(0, startComment);
+          inBlockComment = true;
+        } else {
+          line = line.slice(0, startComment) + line.slice(endIdx + 2);
+        }
+      }
+      const slComment = line.indexOf('//');
+      if (slComment !== -1) line = line.slice(0, slComment);
+
+      for (const ch of line) {
+        if (ch === '{') {
+          if (braceBalance === 0) firstUnclosedLine = lineNum;
+          braceBalance++;
+        } else if (ch === '}') {
+          braceBalance--;
+          if (braceBalance < 0) {
+            diagnostics.push({
+              file: f.name,
+              line: lineNum,
+              column: 1,
+              severity: 'error',
+              message: "Unexpected closing brace '}'."
+            });
+            braceBalance = 0;
+          }
+        }
+      }
+
+      const trimmed = line.trim();
+      if (
+        trimmed &&
+        !trimmed.startsWith('#') &&
+        !trimmed.endsWith('{') &&
+        !trimmed.endsWith('}') &&
+        !trimmed.endsWith(';') &&
+        !trimmed.endsWith(':') &&
+        !trimmed.endsWith(',') &&
+        !/^(if|else|for|while|switch|void|class|struct|enum)\b/.test(trimmed)
+      ) {
+        diagnostics.push({
+          file: f.name,
+          line: lineNum,
+          column: Math.max(1, rawLine.length),
+          severity: 'error',
+          message: `Missing ';' or incomplete statement at "${trimmed.slice(0, 48)}".`
+        });
+      }
+    });
+
+    if (braceBalance > 0) {
+      diagnostics.push({
+        file: f.name,
+        line: firstUnclosedLine,
+        column: 1,
+        severity: 'error',
+        message: `Unclosed '{' block started on line ${firstUnclosedLine} (${braceBalance} missing '}').`
+      });
+    }
+  });
+
+  return diagnostics;
 }
 
 export function setSavedBuildServiceUrl(url) {
@@ -99,7 +210,7 @@ async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 8000) {
 
 export async function checkBuildServiceHealth(baseUrl = getSavedBuildServiceUrl()) {
   try {
-    const { ok, data } = await fetchJsonWithTimeout(`${baseUrl.replace(/\/$/, '')}/api/health`, {}, 3500);
+    const { ok, data } = await fetchJsonWithTimeout(`${baseUrl.replace(/\/$/, '')}/api/health`, {}, 8000);
     if (!ok) {
       return { serviceOnline: false, cliInstalled: false, message: 'Build service responded with HTTP error.' };
     }
@@ -122,7 +233,7 @@ export async function compileSketch({ baseUrl = getSavedBuildServiceUrl(), fqbn,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fqbn, files })
       },
-      65000
+      185000
     );
 
     if (status === 424 || data?.toolchainMissing) {
@@ -148,13 +259,14 @@ export async function compileSketch({ baseUrl = getSavedBuildServiceUrl(), fqbn,
       artifacts: data?.artifacts || {}
     };
   } catch (err) {
+    const offlineSyntaxDiags = analyzeSketchSyntaxOffline(files);
     return {
       ok: false,
       serviceOnline: false,
       toolchainMissing: false,
       exitCode: -1,
-      compilerOutput: `[BUILD SERVICE OFFLINE] Could not reach build service at ${baseUrl} (${err.message}). Real compilation cannot proceed without the backend build service.`,
-      diagnostics: [],
+      compilerOutput: `[BUILD SERVICE OFFLINE] Could not reach build service at ${baseUrl} (${err.message}). Real compilation requires the local companion build service on port 9001.`,
+      diagnostics: offlineSyntaxDiags,
       artifacts: {}
     };
   }
