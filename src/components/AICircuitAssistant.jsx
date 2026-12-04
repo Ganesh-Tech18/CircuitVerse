@@ -48,6 +48,8 @@ const VIVA_QUESTIONS = [
 ];
 
 export default function AICircuitAssistant({
+  isOpen: controlledIsOpen,
+  onOpenChange = null,
   placedComponents = [],
   wires = [],
   voltage = 4.98,
@@ -64,7 +66,13 @@ export default function AICircuitAssistant({
   onUpdateVoiceSettings = null,
   onOpenVoiceSettings = null
 }) {
-  const [isOpen, setIsOpen] = useState(false);
+  const [localIsOpen, setLocalIsOpen] = useState(false);
+  const isOpen = typeof controlledIsOpen === 'boolean' ? controlledIsOpen : localIsOpen;
+  const setIsOpen = (next) => {
+    const resolved = typeof next === 'function' ? next(isOpen) : next;
+    setLocalIsOpen(resolved);
+    if (onOpenChange) onOpenChange(resolved);
+  };
   const [isMinimized, setIsMinimized] = useState(false);
   const [activeTab, setActiveTab] = useState('chat'); // 'chat' | 'diagnostics' | 'viva' | 'guide'
   const [inputMessage, setInputMessage] = useState('');
@@ -415,40 +423,7 @@ To get the most accurate circuit behavior:
 
   return (
     <>
-      {/* ── Floating Launcher Button (Bottom-Left, clear of Oscilloscope & Scope View) ── */}
-      {!isOpen && (
-        <button
-          onClick={() => { setIsOpen(true); setIsMinimized(false); }}
-          className={`fixed bottom-4 left-16 z-40 flex items-center gap-2.5 px-3.5 py-2 rounded-xl font-semibold border cursor-pointer shadow-sm ${
-            failureReport?.failureAlerts?.length > 0
-              ? 'bg-red-50 text-red-800 border-red-300 hover:bg-red-100'
-              : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-50'
-          }`}
-          title="Open AI Circuit Assistant & Voice Lab"
-        >
-          <div className="relative">
-            <Bot className={`w-5 h-5 ${failureReport?.failureAlerts?.length > 0 ? 'text-red-600' : 'text-green-700'}`} />
-            <span className={`absolute -top-1 -right-1 w-2 h-2 rounded-full ${failureReport?.failureAlerts?.length > 0 ? 'bg-red-500' : 'bg-green-500'}`} />
-          </div>
-          <div className="text-left font-sans">
-            <div className="text-xs font-bold tracking-tight flex items-center gap-1">
-              {failureReport?.failureAlerts?.length > 0 ? 'Hardware Damaged' : 'Namaste CircuitBot'}
-              <span className={`text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold border ${
-                failureReport?.failureAlerts?.length > 0
-                  ? 'bg-red-100 text-red-800 border-red-300'
-                  : 'bg-green-100 text-green-900 border-green-300'
-              }`}>
-                {failureReport?.failureAlerts?.length > 0 ? `${failureReport.failureAlerts.length} FAULT` : 'AI'}
-              </span>
-            </div>
-            <div className="text-[10px] text-slate-500 font-normal">
-              {failureReport?.failureAlerts?.length > 0 ? 'Click to inspect root cause' : 'Voice Co-Pilot & Viva Prep'}
-            </div>
-          </div>
-        </button>
-      )}
-
-      {/* ── Main AI Assistant Window ── */}
+      {/* ── Main AI Assistant Window (Launched cleanly from compact top-header AI Bot button with zero content overlap) ── */}
       {isOpen && (
         <div
           className={`fixed z-50 shadow-lg border border-slate-300 rounded-xl overflow-hidden flex flex-col bg-white ${

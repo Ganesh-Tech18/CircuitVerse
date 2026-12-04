@@ -19,7 +19,7 @@ import {
   MousePointer, Cpu, Radio, Cog, Gauge, Activity, SunMedium, Code, 
   Layers, Box, Sun, Cloud, MapPin, Zap, Settings, Printer, Users, ChevronDown, Sparkles,
   Save, FolderOpen, User, LogOut, HelpCircle, ShieldCheck, Flame, Lightbulb, Usb,
-  Undo2, Trash2, AlertTriangle, Volume2
+  Undo2, Trash2, AlertTriangle, Volume2, Bot
 } from 'lucide-react';
 import IndianCostEstimatorModal from './components/IndianCostEstimatorModal';
 import SolveForIndiaModal from './components/SolveForIndiaModal';
@@ -178,6 +178,7 @@ export default function App() {
   const [isEnvDropdownOpen, setIsEnvDropdownOpen] = useState(false);
   const [isMoreFeaturesOpen, setIsMoreFeaturesOpen] = useState(false);
   const [isHILModalOpen, setIsHILModalOpen] = useState(false);
+  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
 
   // Undo History Stack & Confirmation Dialog State
   const [undoStack, setUndoStack] = useState([]);
@@ -795,17 +796,20 @@ export default function App() {
             )}
           </button>
 
-          {/* Separate Voice Assistant & Multi-Language Settings Button */}
+          {/* Compact High-Visibility AI Bot Toggle Button (replaces duplicate header Voice button cleanly) */}
           <button
-            onClick={() => setIsVoiceSettingsOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white hover:bg-green-50 text-slate-800 border border-slate-300 font-semibold text-xs cursor-pointer"
-            title="Voice Assistant Settings (Mute & Multi-Language)"
+            onClick={() => setIsAssistantOpen((prev) => !prev)}
+            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border font-bold text-xs cursor-pointer shadow-sm ${
+              failureReport?.failureAlerts?.length > 0
+                ? 'bg-red-600 hover:bg-red-700 text-white border-red-800'
+                : isAssistantOpen
+                ? 'bg-emerald-800 text-white border-emerald-950'
+                : 'bg-emerald-700 hover:bg-emerald-800 text-white border-emerald-900'
+            }`}
+            title="Open CircuitBot AI Assistant, Diagnostics & Voice Viva Prep"
           >
-            <Volume2 className={`w-3.5 h-3.5 ${voiceSettings.speechEnabled ? 'text-green-700' : 'text-red-600'}`} />
-            <span className="hidden md:inline">Voice</span>
-            <span className="px-1 rounded bg-slate-100 text-slate-700 font-mono text-[10px] uppercase border border-slate-200">
-              {voiceSettings.lang}
-            </span>
+            <Bot className="w-3.5 h-3.5 shrink-0" />
+            <span>{failureReport?.failureAlerts?.length > 0 ? `AI Fault (${failureReport.failureAlerts.length})` : 'AI Bot'}</span>
           </button>
           {/* Waveform Monitor Button */}
           <button
@@ -1266,6 +1270,8 @@ export default function App() {
 
       {/* Global AI Circuit Assistant Chatbot with Real-time Diagnostics, Voice alerts & Viva practice */}
       <AICircuitAssistant
+        isOpen={isAssistantOpen}
+        onOpenChange={setIsAssistantOpen}
         placedComponents={placedComponents}
         wires={wires}
         voltage={voltage}
